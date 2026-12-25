@@ -8316,6 +8316,195 @@ function dl06cP3LayerRows(entries,keys){
  return entries.map((v,i)=>'<div class="dl06c-indicator-row"><label><input type="checkbox" data-dllayer="'+i+'" '+(keys.has(v.key)!==v.invert?"checked":"")+'><span class="dl06c-layer-symbol">'+esc(v.tag)+'</span><span>'+esc(v.name)+'</span></label>'+(v.key.startsWith("minor:")?infoButton(keyIndex(v.key)):"")+'</div>').join("");
 }
 
+
+async function openAspectProfiles(){
+ if(!aspectProfileStore)
+  return msg("Açı profili depolaması kullanılamıyor.");
+
+ try{
+  const state=await aspectProfileStore.list();
+
+  const options=state.profiles.map((v,i)=>
+   '<option value="'+i+'"'+
+   (v.id===state.active?' selected':'')+
+   '>'+esc(v.name)+
+   (v.id===state.active?' · Aktif':'')+
+   '</option>'
+  ).join("");
+
+  show("Açı ve orb profilleri",
+   '<label>Profil<select id="anpProfileSelect">'+
+   options+'</select></label>'+
+   '<p id="anpProfileInfo"></p>'+
+   '<button type="button" id="anpProfileActivate">Profili etkinleştir</button>'+
+   '<hr>'+
+   '<label>Profil adı<input id="anpProfileName" maxlength="80"></label>'+
+   '<div class="row" style="flex-wrap:wrap">'+
+   '<button type="button" id="anpProfileCreate">Yeni profil</button>'+
+   '<button type="button" id="anpProfileCopy">Çoğalt</button>'+
+   '<button type="button" id="anpProfileRename">İsim değiştir</button>'+
+   '<button type="button" id="anpProfileDelete">Sil</button>'+
+   '</div><hr>'+
+   '<button type="button" id="anpProfileBack">Orb ayarlarına dön</button>'
+  );
+
+  const select=$("anpProfileSelect");
+  const input=$("anpProfileName");
+
+  const controls=[
+   select,input,
+   ...[
+    "anpProfileActivate",
+    "anpProfileCreate",
+    "anpProfileCopy",
+    "anpProfileRename",
+    "anpProfileDelete",
+    "anpProfileBack"
+   ].map(id=>$(id))
+  ];
+
+  let busy=false;
+
+  function selected(){
+   return state.profiles[Number(select.value)];
+  }
+
+  function refresh(){
+   const v=selected();
+
+   if(!v)return;
+
+   input.value=v.name;
+
+   $("anpProfileInfo").textContent=
+    v.id===state.active
+    ?"Bu profil şu anda kullanılıyor."
+    :"Bu profil henüz aktif değil.";
+
+   $("anpProfileDelete").disabled=
+    v.id==="default";
+
+   $("anpProfileRename").disabled=
+    v.id==="default";
+
+   $("anpProfileActivate").disabled=
+    v.id===state.active;
+  }
+
+  function name(){
+   const value=input.value.trim();
+
+   if(!value||value.length>80)
+    throw new Error("Geçerli bir profil adı girin.");
+
+   return value;
+  }
+
+  function newId(){
+   return "profile-"+crypto.randomUUID();
+  }
+
+  async function run(action){
+   if(busy)return;
+
+   busy=true;
+
+   controls.forEach(el=>el.disabled=true);
+
+   try{
+    await action();
+
+    const next=await aspectProfileStore.list();
+
+    const active=next.profiles.find(
+     v=>v.id===next.active
+    );
+
+    if(!active)
+     throw new Error("Aktif profil bulunamadı.");
+
+    activeAspectPolicy=active.policy;
+
+    render();
+
+    close();
+
+    await openAspectProfiles();
+
+    msg("Profil işlemi tamamlandı.");
+
+   }catch(error){
+    console.error(error);
+    msg(error.message||"Profil işlemi başarısız.");
+   }finally{
+    busy=false;
+
+    controls.forEach(el=>el.disabled=false);
+
+    if($("anpProfileSelect")===select)
+     refresh();
+   }
+  }
+
+  select.onchange=refresh;
+
+  $("anpProfileActivate").onclick=()=>run(
+   ()=>aspectProfileStore.activate(selected().id)
+  );
+
+  $("anpProfileCreate").onclick=()=>run(
+   ()=>aspectProfileStore.save({
+    id:newId(),
+    name:name(),
+    policy:{},
+    custom:[]
+   })
+  );
+
+  $("anpProfileCopy").onclick=()=>run(
+   ()=>aspectProfileStore.duplicate(
+    selected().id,newId(),name()
+   )
+  );
+
+  $("anpProfileRename").onclick=()=>run(
+   async()=>{
+    const v=selected();
+
+    if(v.id==="default")
+     throw new Error("Standart profil korunur.");
+
+    await aspectProfileStore.save({
+     ...v,name:name()
+    });
+   }
+  );
+
+  $("anpProfileDelete").onclick=()=>{
+   const v=selected();
+
+   if(!v||v.id==="default")return;
+
+   if(!confirm(v.name+" profili silinsin mi?"))
+    return;
+
+   run(()=>aspectProfileStore.remove(v.id));
+  };
+
+  $("anpProfileBack").onclick=()=>{
+   if(busy)return;
+   close();
+   openBodyOrbSettings();
+  };
+
+  refresh();
+
+ }catch(error){
+  console.error(error);
+  msg("Açı profilleri açılamadı.");
+ }
+}
+
 function openBodyOrbSettings(){
  if(!charts)return msg("Harita henüz hazır değil.");
  if(!aspectProfileStore)return msg("Açı profili depolaması kullanılamıyor.");
@@ -8349,6 +8538,7 @@ function openBodyOrbSettings(){
  ).join("");
 
  show("Özel orb ayarları",
+  '<button type="button" id="anpOpenProfiles">Açı ve orb profilleri</button><hr>'+
   '<label>Genel orb (derece)'+
   '<input id="anpGeneralOrb" type="number" min="0" max="180" step="any"></label>'+
   '<button type="button" id="anpGeneralSave">Genel orbu kaydet</button>'+
@@ -8394,6 +8584,11 @@ function openBodyOrbSettings(){
   '<small>Gösterge seçimleri ve diğer profil ayarları korunur.</small>'+
   '<button type="button" id="anpOrbBack">Göstergelere dön</button>'
  );
+
+ $("anpOpenProfiles").onclick=()=>{
+  close();
+  openAspectProfiles();
+ };
 
  const select=$("anpOrbBody");
  let busy=false;
@@ -8516,7 +8711,7 @@ function openBodyOrbSettings(){
    "anpOrbRemove","anpOrbReset","anpOrbBack",
    "anpAspectSave","anpAspectRemove","anpAspectReset",
    "anpPairSave","anpPairRemove","anpPairReset",
-   "anpAllOrbReset"
+   "anpAllOrbReset","anpOpenProfiles"
   ].map(id=>$(id));
 
   controls.forEach(el=>el.disabled=true);
