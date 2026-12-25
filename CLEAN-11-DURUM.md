@@ -1,0 +1,1 @@
+CLEAN-11: Natal ek gösterge halkasının stroke rengi gece temasına bağlandı. Etkileşim alanı şeffaf; otomatik grup seçimi kaldırıldı. Kaydedilmiş kullanıcı tercihleri korunur. Fiziksel cihaz testi bekliyor. Transit performansı değişmedi.

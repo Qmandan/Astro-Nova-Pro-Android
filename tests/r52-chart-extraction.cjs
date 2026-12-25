@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=f=>fs.readFileSync('src/'+f,'utf8');
+const ctx=vm.createContext({diff:(b,a)=>((b-a+540)%360)-180,mod2:x=>((x%360)+360)%360});
+vm.runInContext(read('charts/comparison-engine.js')+';const chartEngine={comparisonSelection};'+read('charts/ring-model.js')+read('charts/indicator-engine.js')+read('charts/indicator-catalog.js')+read('charts/indicator-selection.js')+read('registry/chart-view-options.js'),ctx);
+assert.equal(vm.runInContext('shortArcMidpoint(350,10)',ctx),0);
+assert.equal(vm.runInContext('shortArcMidpoint(0,180)',ctx),null);
+assert.equal(vm.runInContext('viewGroups.reduce((n,g)=>n+Object.keys(g[1]).length,0)',ctx),29);
+assert.equal(vm.runInContext('(()=>{let a=[0,1,2];replaceRing(a,0,2);return a.join()})()',ctx),'2,1,0');
+assert.equal(vm.runInContext('(()=>{let a=new Set();toggleKey(a,{key:"x",invert:false},true);return a.has("x")})()',ctx),true);
+console.log('R52: 5 headless checks passed');

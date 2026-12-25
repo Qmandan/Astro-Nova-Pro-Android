@@ -1,0 +1,2 @@
+// R201: canonical altitude classification from shared API.
+export {readEngineVersion,readEngineTimeScales,installMinorFile,removeMinorFile,readMinorName,readStarVector,readFixedStar,readLocalEclipse,readGlobalEclipse,readMoonIllumination,readAyanamsaVector,readPlanetVector,readHypotheticalMotion,readDirectionVector,readMinorVector,readHypotheticalLongitude,readObliquity,readHouseFrame,readSiderealHours,sectFromAltitude,readCheckedEphemeris,readTrueAltitude,lotSectCore} from '../../api/ephemeris-core.mjs';

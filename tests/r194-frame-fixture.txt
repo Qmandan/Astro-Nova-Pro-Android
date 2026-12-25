@@ -1,0 +1,22 @@
+  circle(edge, navy, "white", 1.25);
+  circle(259 + gap, navy, "white", 1.1);
+  circle(243, "#8b98ac");
+  s2 += extra.background || "";
+  circle(153, "#8798b1", "#f3f6fb");
+  circle(127, navy);
+  if (!dial && a2[17] && !keys.has("hideHouses"))
+    for (let i2 = 0; i2 < 12; i2++) {
+      let x = a2[17 + i2][0], y = a2[17 + (i2 + 1) % 12][0], mid = x + mod2(y - x) / 2;
+      if (V.hLines !== false) line(x, 127, x, 259 + gap, i2 % 3 ? "#a8b2c0" : navy, i2 % 3 ? 0.85 : 1.8);
+      if (V.hNums !== false) txt(mid, 140, i2 + 1, navy, 14);
+    }
+  if (!dial && a2[29] && !keys.has("hideAxes"))
+    for (let [x, n2] of [
+      [a2[29][0], "AC"],
+      [a2[30][0], "MC"],
+      [a2[29][0] + 180, "DC"],
+      [a2[30][0] + 180, "IC"]
+    ]) {
+      if (V.axes !== false) line(x, 127, x, 259 + gap, navy, 2);
+      if (V.axisNames !== false) s2 += axisMarker(x, xy, 259 + gap, n2);
+    }

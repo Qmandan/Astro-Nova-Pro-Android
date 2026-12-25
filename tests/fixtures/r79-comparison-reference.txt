@@ -1,0 +1,140 @@
+// Frozen R79 reference: canonical original comparison and adapter bodies.
+// R70: explicit calculation inputs; backend supplied by caller.
+const ephemerisCore = Object.freeze({
+  ids(node){return [0,1,2,3,4,5,6,7,8,9,node==='Gerçek'?11:10,17,18,19,20,15,16];},
+  sid(z){return z==='Tropikal'?0:65536;},
+  ayanamsa(z){return {Lahiri:1,Raman:3,Krishnamurti:5}[z]||0;},
+  withSettings(backend,settings,restore,fn){
+    if(typeof backend.swe_set_sid_mode!=="function")throw Error("Sideral mod ayarlanamadı.");
+    try {
+      backend.swe_set_sid_mode(ephemerisCore.ayanamsa(settings.z),0,0);
+      return fn();
+    } finally {backend.swe_set_sid_mode(ephemerisCore.ayanamsa(restore.z),0,0);}
+  },
+  point(backend,j,i,e,settings){
+    const flag=e?4:2, sid=ephemerisCore.sid(settings.z);
+    try {const a=backend.swe_calc_ut(j,ephemerisCore.ids(settings.node)[i],flag+256+sid);
+      if((a[6]&7)!==flag||!(a[6]&256)||(a[6]&65536)!==sid||!Number.isFinite(a[0])||a[0]<0||a[0]>=360||!Number.isFinite(a[3]))return null;
+      return [a[0],a[3]];
+    }catch{return null;}
+  },
+  calculate(backend,j,e,settings){
+    const a=ephemerisCore.ids(settings.node).map((_,i)=>ephemerisCore.point(backend,j,i,e,settings));
+    try{
+      const system='PKEWRC'[['Placidus','Koch','Eşit','Tam burç','Regiomontanus','Campanus'].indexOf(settings.h)];
+      if(!system||!Number.isFinite(j)||!Number.isFinite(+settings.lat)||Math.abs(+settings.lat)>=90||!Number.isFinite(+settings.lon)||Math.abs(+settings.lon)>180)throw Error('Geçersiz ev hesaplama girdisi');
+      const h=backend.swe_houses_ex(j,ephemerisCore.sid(settings.z),+settings.lat,+settings.lon,system);
+      const values=[...h.cusps.slice(1),...h.ascmc.slice(0,2)];
+      if(values.length!==14||values.some(x=>!Number.isFinite(x)||x<0||x>=360))throw Error('Geçersiz ev sonucu');
+      a.push(...values.map(x=>[x,0]));
+    }catch{while(a.length<31)a.push(null);}
+    return a;
+  }
+});
+
+// Angular contract: zodiac positions in [0,360), selected dial period D.
+// Midpoint equations solve 2M = A+B (mod 360); the two roots are 180° apart.
+function uNorm(x,m=360){const r=x%m;return r<0?(r+m)%m:r===0?0:r;}
+function uValid(x){return Number.isFinite(x)&&x>=0&&x<360;}
+function uDial(d){return [360,90,45,22.5].includes(d);}
+function uGap(a,b,d=360){const r=(a-b)%d;return r>=d/2?r-d:r< -d/2?r+d:r===0?0:r;}
+
+function birthTimeStatus(value){return ['Belirtilmemiş','Biliniyor','Yaklaşık','Bilinmiyor'].includes(value)?value:'Belirtilmemiş';}
+function birthTimeUncertain(value){return birthTimeStatus(value)!=='Biliniyor';}
+function chartDisplayTimeFilter(raw,status){return birthTimeStatus(status)==='Bilinmiyor'?chartTimeFilter(raw,status):raw;}
+function chartTimeNotice(status){const t=birthTimeStatus(status);return t==='Bilinmiyor'?' | Doğum saati bilinmiyor: evler ve eksenler gizli.':t==='Biliniyor'?'':' | Evler ve eksenler geçici: doğum saati '+t.toLowerCase()+'.';}
+function chartTimeFilter(raw,status){if(!birthTimeUncertain(status))return raw;const out=raw.slice();for(let i=17;i<=30;i++)out[i]=null;return out;}
+
+// Pure comparison data model; callers supply calculated positions and archive resolver.
+function comparisonLayers(views, order, resolveArchive) {
+  if (!Array.isArray(order) || order.length < 1 || order.length > 4 || new Set(order).size !== order.length) throw new RangeError('Invalid ring order');
+  return order.map(i => {
+    if (!Number.isInteger(i) || i < 0) throw new RangeError('Invalid ring index');
+    const layer = views[i] || (resolveArchive && resolveArchive(i));
+    if (!layer || !Array.isArray(layer.v)) throw new RangeError('Missing ring data');
+    return layer;
+  });
+}
+function comparisonRows(layers, list) {
+  return list.map(i => ({ index:i, cells:layers.map(layer => ({ longitude:layer.v[i], retrograde:layer.speed?.[i]<0 })) }));
+}
+function comparisonSelection(order, slot, index, available) {
+  if (!Number.isInteger(slot)||slot<0||slot>=order.length||!Number.isInteger(index)||index<0||index>=available) throw new RangeError('Invalid ring selection');
+  const next=order.slice(), old=next.indexOf(index);
+  if(old>=0) next[old]=next[slot];
+  next[slot]=index;
+  return next;
+}
+
+function comparisonMainLayers({natal,transit,dates,names,notice,calculate,filter,extendRing,uValid,uNorm,solarArcSigned}) {
+  const a2 = natal, b = transit;
+  const prog = calculate(dates[0] + (dates[1] - dates[0]) / 365.2422);
+  function shift(delta) {
+    return a2.map((q) => uValid(q?.[0]) && Number.isFinite(delta) ? [uNorm(q[0] + delta), null] : null);
+  }
+  return [a2, b, prog, shift(solarArcSigned(a2[0]?.[0],prog[0]?.[0])), shift(a2[10] ? -a2[10][0] : null)].map((raw,i2)=>i2===1?raw:filter(raw)).map((raw, i2) => ({ name: names[i2]+(i2===1?"":notice), raw, v: raw.map((q) => q?.[0]), speed: raw.map((q) => q?.[1]) })).map((v,i)=>extendRing(v,[dates[0],dates[1],dates[0]+(dates[1]-dates[0])/365.2422,dates[0],dates[0]][i],i===3?(prog[0]&&a2[0]?prog[0][0]-a2[0][0]:NaN):i===4?(a2[10]?-a2[10][0]:NaN):null))
+}
+
+// Archive profile preparation and calculation orchestration, without UI state.
+function comparisonProfileLayer(profile, {settings, julianDay, calculate, filter, extend, escape, notice}) {
+  const context = {...settings, lat:profile.lat, lon:profile.lon};
+  const date = julianDay(profile.date, profile.time, profile.zone);
+  const raw = filter(calculate(date, context), profile.birthTimeStatus, context).slice();
+  return extend({name:escape(profile.name)+notice(profile.birthTimeStatus), raw, v:raw.map(x=>x?.[0]), speed:raw.map(x=>x?.[1])}, date, context);
+}
+function comparisonProfiles(existing, cases, normalizeStatus) {
+  const next=existing.slice();
+  for(const {p:q,name} of cases){
+    const profile={name,date:q.date,time:q.time,zone:q.zone,lat:q.lat,lon:q.lon,birthTimeStatus:normalizeStatus(q.birthTimeStatus)};
+    if(!next.some(x=>Object.keys(profile).every(k=>x[k]===profile[k]))) next.push(profile);
+  }
+  return next;
+}
+
+// True solar arc = ecliptic motion of the secondary progressed Sun;
+// Naibod is a different, fixed mean key. Both preserve all angular separations.
+function solarArcSigned(natal,progressed){return uValid(natal)&&uValid(progressed)?uGap(progressed,natal,360):null;}
+function solarArcShift(V,arc){return V.map(x=>uValid(x)&&Number.isFinite(arc)?uNorm(x+arc):null);}
+
+const chartEngine={comparisonProfileLayer,comparisonProfiles,comparisonMainLayers,comparisonSelection};
+var sid=()=>ephemerisCore.sid(p.z);
+function point(j,i,e){return ephemerisCore.point(sw,j,i,e,p);}
+function calc(j,e,settings=p){return ephemerisCore.calculate(sw,j,e,settings);}
+
+function skyPoint(j, i2, engine) {
+  if (i2 < 17) return point(j, i2, engine??E2);
+  const id = minorIds[i2 - 17] ?? userBodies[i2 - 17 - minorIds.length]?.id;
+  if (!Number.isInteger(id) || id < 5 || !Number.isFinite(j)) return null;
+  try {
+    const a2 = sw.swe_calc_ut(j, 1e4 + id, 258 + sid());
+    return Number.isFinite(a2[0]) && a2[0] >= 0 && a2[0] < 360 && Number.isFinite(a2[3]) && (a2[6] & 7) === 2 && (a2[6] & 256) && (a2[6]&65536)===sid() ? [a2[0], a2[3]] : null;
+  } catch {
+    return null;
+  }
+}
+
+function updateProfiles() {
+  const next=chartEngine.comparisonProfiles(ringProfiles,cases,birthTimeStatus);
+  ringProfiles.push(...next.slice(ringProfiles.length));
+}
+function profileLayer(q,displayOnly=false) {
+  const before=p;
+  const inContext=(context,fn)=>{try {p=context;return fn();} finally {p=before;}};
+  return ephemerisCore.withSettings(sw,before,before,()=>chartEngine.comparisonProfileLayer(q,{settings:before,julianDay:jd,calculate:(date,context)=>ephemerisCore.calculate(sw,date,E2,context),filter:(raw,status,context)=>inContext(context,()=>(displayOnly?chartDisplayTimeFilter:chartTimeFilter)(raw,status)),extend:(layer,date,context)=>inContext(context,()=>extendRing(layer,date)),escape:esc,notice:chartTimeNotice}));
+}
+function mainLayers(displayOnly=false) {
+  return chartEngine.comparisonMainLayers({natal:charts[0][E2],transit:charts[1][E2],dates,names:chartNames,notice:chartTimeNotice(p.birthTimeStatus),calculate:t=>calc(t,E2),filter:raw=>(displayOnly?chartDisplayTimeFilter:chartTimeFilter)(raw,p.birthTimeStatus),extendRing,uValid,uNorm,solarArcSigned});
+}
+
+function replaceRing(order, i2, k) {
+  const next = chartEngine.comparisonSelection(order, i2, k, Math.max(k, ...order)+1);
+  order.splice(0, order.length, ...next);
+}
+function ringMinorEntries(){
+ const seen=new Set();return names.slice(11,17).concat(builtNames,userBodies.map(o=>o.n)).flatMap((n,j)=>{const id=[1,2,3,4,2060,5145][j]??minorIds[j-6]??userBodies[j-6-minorIds.length]?.id;if(!layerKeys.includes('minor:'+n)||!Number.isInteger(id)||seen.has(id))return [];seen.add(id);return [{id,n,j,i:j<6?j+11:j+25}];});
+}
+function extendRing(view,epoch,delta=null){
+ const v=view.v.slice(),speed=(view.speed||[]).slice(),raw=(view.raw||[]).slice();
+ for(const e of ringMinorEntries())if(e.j>=6){const q=Number.isFinite(epoch)?skyPoint(epoch,e.j+11):null;const x=q&&Number.isFinite(q[0])&&(delta===null||Number.isFinite(delta))?(delta===null?q[0]:((q[0]+delta)%360+360)%360):null;v[e.i]=x;speed[e.i]=x===null||delta!==null?null:q[1];raw[e.i]=x===null?null:[x,speed[e.i]];}
+ return {...view,v,speed,raw};
+}

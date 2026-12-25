@@ -1,0 +1,6 @@
+{
+  "appId": "com.astronovapro.app",
+  "appName": "Astro Nova Pro",
+  "webDir": "native-www",
+  "server": { "hostname": "localhost", "androidScheme": "https", "iosScheme": "capacitor" }
+}

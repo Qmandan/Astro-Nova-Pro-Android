@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+(async()=>{const {chartEngine:e}=await import('../src/api/chart-engine.mjs');
+assert.deepEqual(e.chartViewportCommand(1,false,'in'),{zoom:1.25,fullscreen:false});
+assert.equal(e.chartViewportCommand(.7,false,'out').zoom,.7);
+assert.equal(e.chartViewportCommand(3,false,'in').zoom,3);
+assert.equal(e.chartViewportCommand(2,false,'reset').zoom,1);
+assert.equal(e.chartViewportCommand(2,false,'toggle').fullscreen,true);
+assert.equal(e.chartViewportCommand(2,true,'exit').fullscreen,false);
+const d={x:0,y:0,k:0,step:10,active:false,next:0};
+assert.equal(e.chartScrubMove(d,2,1).status,'wait');
+assert.equal(e.chartScrubMove(d,2,20).status,'cancel');
+assert.equal(e.chartScrubMove(d,25,1).drag.next,3);
+assert.equal(e.chartScrubMove({...d,k:179},100,0).drag.next,180);
+assert.equal(d.active,false);
+assert.deepEqual(e.uranianViewChange({clockwise:true},'uDialDirection',null,'ccw',false),{clockwise:false});
+assert.deepEqual(e.uranianViewChange({},'other','labels','',true),{labels:true});
+assert.deepEqual(e.chartExportPayload('<svg/>',{mime:'image/svg+xml',filename:'a.svg'}),{content:'<svg/>',mime:'image/svg+xml',filename:'a.svg'});
+console.log('R60: 14 checks PASS');})().catch(e=>{console.error(e);process.exit(1)});

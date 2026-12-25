@@ -1,0 +1,246 @@
+[
+  {
+    "module": 47,
+    "input": {
+      "start": 2451545,
+      "days": 1,
+      "z": "Tropikal",
+      "node": "Gerçek",
+      "engine": 0,
+      "movers": [
+        1
+      ],
+      "angles": [
+        0,
+        60,
+        90,
+        120,
+        180
+      ],
+      "targets": [
+        2
+      ],
+      "method": 0,
+      "J": 2447893,
+      "natal": [
+        280.81426462481164,
+        null,
+        229.31720528231082,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "birthTimeStatus": "Biliniyor"
+    },
+    "expected": [
+      {
+        "j": 2451545.5,
+        "i": 1,
+        "k": 2,
+        "x": 229.31720528231082,
+        "angle": 0,
+        "speed": 11.954740635537464,
+        "error": 0
+      }
+    ]
+  },
+  {
+    "module": 47,
+    "input": {
+      "start": 2451545,
+      "days": 1,
+      "z": "Tropikal",
+      "node": "Gerçek",
+      "engine": 0,
+      "movers": [
+        1
+      ],
+      "angles": [
+        0,
+        60,
+        90,
+        120,
+        180
+      ],
+      "targets": [
+        2
+      ],
+      "method": 1,
+      "J": 2447893,
+      "natal": [
+        280.81426462481164,
+        null,
+        114.80045273132805,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "birthTimeStatus": "Biliniyor"
+    },
+    "expected": [
+      {
+        "j": 2451545.5,
+        "i": 1,
+        "k": 2,
+        "x": 114.80045273132805,
+        "angle": 0,
+        "speed": 0.03799855849123927,
+        "error": 0
+      }
+    ]
+  },
+  {
+    "module": 47,
+    "input": {
+      "start": 2451545,
+      "days": 1,
+      "z": "Tropikal",
+      "node": "Gerçek",
+      "engine": 0,
+      "movers": [
+        1
+      ],
+      "angles": [
+        0,
+        60,
+        90,
+        120,
+        180
+      ],
+      "targets": [
+        2
+      ],
+      "method": 2,
+      "J": 2447893,
+      "natal": [
+        280.81426462481164,
+        null,
+        343.45836038911597,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "birthTimeStatus": "Biliniyor"
+    },
+    "expected": [
+      {
+        "j": 2451545.4999999157,
+        "i": 1,
+        "k": 2,
+        "x": 343.458360389116,
+        "angle": 0,
+        "speed": 0.002788733540266919,
+        "error": 0
+      }
+    ]
+  },
+  {
+    "module": 67,
+    "input": {
+      "start": 2451545,
+      "days": 1,
+      "z": "Tropikal",
+      "node": "Gerçek",
+      "engine": 0,
+      "movers": [
+        1
+      ],
+      "angles": [
+        0,
+        60,
+        90,
+        120,
+        180
+      ],
+      "targets": [
+        7
+      ]
+    },
+    "expected": [
+      {
+        "j": 2451545.1241762964,
+        "i": 1,
+        "k": 7,
+        "x": 224.81544183937896,
+        "angle": 90,
+        "speed": 12.003383449225854,
+        "error": 0.000009614632290322334
+      }
+    ]
+  }
+]

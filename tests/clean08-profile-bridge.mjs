@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import {createProfileStorage} from '../src/web/app/data/profile-storage-bridge.mjs';
+const map=new Map(), old=new Map();const legacy={getItem:k=>old.get(k)??null,setItem:(k,v)=>old.set(k,v),removeItem:k=>old.delete(k)};
+const open=async()=>({getItem:async k=>map.get(k)??null,writeBatch:async batch=>{for(const [k,v] of Object.entries(batch))v===null?map.delete(k):map.set(k,v)}});
+let a=await createProfileStorage(legacy,{open});assert.equal(a.storage.anCases,undefined);a.storage.anCases='[1]';a.storage.setItem('anDesignGroups','["A"]');await a.flush();assert.equal(old.size,0);a=await createProfileStorage(legacy,{open});assert.equal(a.storage.anCases,'[1]');assert.equal(a.storage.getItem('anDesignGroups'),'["A"]');a.storage.anCases='[]';await a.flush();assert.equal(map.get('anCases'),'[]');old.set('anRuns','[2]');a=await createProfileStorage(legacy,{open});assert.equal(a.storage.anRuns,'[2]');assert.equal(old.has('anRuns'),false);a.storage.setItem('theme','dark');assert.equal(old.get('theme'),'dark');console.log('8 bridge assertions PASS (mock database)');

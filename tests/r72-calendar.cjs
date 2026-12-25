@@ -1,0 +1,15 @@
+const a=require('node:assert/strict');
+(async()=>{const c=await import('../src/api/calendar-core.mjs');
+a.equal(c.jd('01.01.2000','12:00','+00:00'),2451545);
+a.equal(c.stampUTC(2451545),'01.01.2000 12:00:00');
+a.throws(()=>c.jd('29.02.1900','12:00','+00:00'));
+a.throws(()=>c.jd('01.01.2000','12:00','+14:01'));
+a.throws(()=>c.jd('01.01.1800','12:00','+00:00'));
+a.deepEqual(c.timezoneChoices('27.10.2024','01:30','Europe/London'),['+01:00','+00:00']);
+a.deepEqual(c.timezoneChoices('31.03.2024','01:30','Europe/London'),[]);
+a.throws(()=>c.timezoneAt('27.10.2024','01:30','Europe/London'),/Çakışan/);
+a.throws(()=>c.timezoneAt('31.03.2024','01:30','Europe/London'),/Atlanan/);
+a.equal(c.timezoneAt('01.01.2024','12:00','Europe/Istanbul'),'+03:00');
+a.equal(c.offsetLabel(7016000),'+01:56:56');
+a.equal(c.rectLocal(2451545,'',3/24),'01.01.2000 15:00:00 UTC+03:00');
+console.log('R72 calendar 12/12 PASS');})().catch(e=>{console.error(e);process.exitCode=1});

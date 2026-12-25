@@ -1,0 +1,20 @@
+name: iOS simulator build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run ios:prepare
+      - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO build
+      - run: ditto -c -k --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app Astro-Nova-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Astro-Nova-iOS-Simulator
+          path: Astro-Nova-iOS-Simulator.zip

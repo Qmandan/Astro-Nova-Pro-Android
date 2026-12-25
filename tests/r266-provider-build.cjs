@@ -1,0 +1,3 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'anp-provider-'));
+try{const out=path.join(dir,'provider.mjs');execFileSync(process.execPath,[path.join(__dirname,'../scripts/build-swiss-provider.cjs'),out]);assert.deepEqual(fs.readFileSync(out),fs.readFileSync(path.join(__dirname,'../src/api/swiss-provider.mjs')));execFileSync(process.execPath,['--check',out]);console.log('R266 PASS: byte identity and syntax');}finally{fs.rmSync(dir,{recursive:true,force:true});}

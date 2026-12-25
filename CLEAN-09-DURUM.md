@@ -1,0 +1,1 @@
+Transit ve Natal (20) ve Transit gökyüzü (19) taramaları Web Worker üzerinden ortak study-runtime API ile yürütülür. Aralık değişiminde önceki worker sonlandırılır. Harita önce gösterilir; sonuçlar hazır olunca yenilenir. Tarama adımları değiştirilmedi. Yüzde ilerleme ve fiziksel cihaz testi henüz yok.

@@ -1,0 +1,10 @@
+const current=require('./read-current-medical.cjs');
+const a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),m=require('../src/astrology/lilly-temperament.js');
+const s=require('./read-app-source.cjs')();const ui=vm.runInNewContext(s.slice(0,s.indexOf('const elementIdsF'))+';medLillyR');
+const p=[120,210,110,100,40,70,280];p[29]=0;
+for(const profile of ['A','B'])for(const lord of [-1,0,4])a.equal(JSON.stringify(current.core.medLillyR.chartRows(p,4,lord,profile)),JSON.stringify(m.chartRows(p,4,lord,profile)));
+a.equal(m.chartRows([], -1,-1).find(r=>r.id==='ruler').weight,1);
+a.equal(m.score(m.chartRows([], -1,-1)).result,'Yetersiz veri');
+a.equal(m.chartRows(p,4,4).find(r=>r.id==='ruler').weight,3);
+a.ok(current.wiring());
+console.log('MED51Z: 10 assertions OK');

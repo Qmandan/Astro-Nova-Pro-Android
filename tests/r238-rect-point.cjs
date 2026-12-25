@@ -1,0 +1,6 @@
+const assert=require("node:assert/strict");
+(async()=>{const {resolveRectModelPoint}=await import("../www/app/calc/birth-time-study.mjs");
+let count=0;
+for(const E2 of [false,true])for(const mode of [0,65536])for(const value of [0,123,359,-1,360,NaN])for(const mismatch of [false,true])for(const i of [0,10,40,47,60,61,62]){const sid=()=>mode,long=(j,i)=>i+0.5,sw={swe_get_ayanamsa_ex_ut:()=>value,swe_calc_ut:(j,i,f)=>[value,0,0,0,0,0,mismatch?0:f]};
+function rectModelRead(j,i) {if(i===60)return sid()?((360-sw.swe_get_ayanamsa_ex_ut(j,E2?4:2))%360+360)%360:0;if(i===61||i===62){const flag=E2?4:2;const a=sw.swe_calc_ut(j,11,flag+256+sid());if(!Number.isFinite(a[0])||a[0]<0||a[0]>=360||(a[6]&7)!==flag||!(a[6]&256)||(a[6]&65536)!==sid())throw Error("Ay düğümü hesaplanamadı.");return (a[0]+(i===62?180:0))%360;}if(i<40)return long(j,i);const flag=E2?4:2;const a=sw.swe_calc_ut(j,i,flag+256+sid());if((a[6]&7)!==flag||!(a[6]&256)||(a[6]&65536)!==sid()||!Number.isFinite(a[0])||a[0]<0||a[0]>=360)throw Error('Uranyen efemeris sonucu geçersiz.');return a[0];}
+const capture=f=>{try{return ["ok",f()]}catch(e){return ["error",e.message]}};assert.deepEqual(capture(()=>resolveRectModelPoint(2451545,i,{sid,engine:E2,sw,long})),capture(()=>rectModelRead(2451545,i)));count++;}console.log("R238 PASS",count);})().catch(e=>{console.error(e);process.exit(1)});

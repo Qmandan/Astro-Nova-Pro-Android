@@ -1,0 +1,2 @@
+const fs=require("node:fs"),path=require("node:path");
+module.exports=()=>['src/ui/app-part-3873.js', 'src/charts/profection-overlay.js', 'src/ui/app-part-3873-r52-1.js', 'src/registry/chart-view-options.js', 'src/ui/app-part-3873-r52-2.js', 'src/charts/indicator-engine.js', 'src/charts/indicator-catalog.js', 'src/charts/indicator-selection.js', 'src/ui/app-part-3873-r52-3.js', 'src/charts/natal-overlay.js', 'src/ui/app-part-3873-r52-4.js'].map(f=>fs.readFileSync(path.join(__dirname,"..",f),"utf8")).join("");

@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict');
+(async()=>{const {readObliquity}=await import('../src/api/ephemeris-core.mjs');let n=0;for(const j of [0,2305447.5,2451545,2597641.5,NaN])for(const f of [0,2])for(const v of [0,23.4,NaN,undefined]){const b={swe_calc_ut(...a){assert.deepEqual(a,[j,-1,f]);return [v]}};assert.equal(readObliquity(b,j,f),v);n++}const e=Error('backend');assert.throws(()=>readObliquity({swe_calc_ut(){throw e}},0),x=>x===e);console.log('R256 PASS',n,'+ 1 error');})().catch(e=>{console.error(e);process.exitCode=1});

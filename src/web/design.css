@@ -1,0 +1,684 @@
+
+*{box-sizing:border-box}:root{color-scheme:dark;--bg:#151820;--panel:#1d212b;--line:#303542;--text:#e8eaf0;--muted:#969dad;--accent:#b6a0e5}body.light{color-scheme:light;--bg:#f4f5f8;--panel:#fff;--line:#dce0e7;--text:#252938;--muted:#687080;--accent:#7055a6}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif}button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 14px;cursor:pointer}button:hover,button.active{border-color:var(--accent);color:var(--accent)}header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line)}.brand{font-weight:650;letter-spacing:.3px}.logo{font-size:26px;color:var(--accent)}.spacer{flex:1}.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 240px;min-height:calc(100dvh - 70px)}nav,aside{padding:16px;background:var(--panel)}nav{border-right:1px solid var(--line)}aside{border-left:1px solid var(--line)}nav button{display:flex;width:100%;gap:12px;text-align:left;margin-bottom:5px;border-color:transparent}nav button.active{background:var(--bg);border-color:var(--line);color:var(--accent)}main{padding:22px;min-width:0;background:var(--bg)}.personbar,.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.muted{color:var(--muted)}.small{font-size:12px}h2{font-size:18px;font-weight:600}.chart{width:min(100%,640px);margin:16px auto;touch-action:auto;overflow:hidden}.chart svg{display:block;width:100%;user-select:none}.planet{cursor:pointer;font-size:20px}.planet:hover{fill:var(--accent)}.planet-row{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid var(--line);cursor:pointer}.planet-row:hover{color:var(--accent)}.planet-symbol{width:22px;font-size:21px;color:var(--accent)}.toolbar{justify-content:center}.tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:18px}dialog{width:min(90vw,400px);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:24px}dialog::backdrop{background:#0008}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.chip{padding:8px 12px;border:1px solid var(--line);border-radius:8px}.mobile-nav{display:none}@media(max-width:1000px){.layout{grid-template-columns:185px minmax(0,1fr)}aside{display:none}}@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){header{padding:10px 12px}.layout{display:block}main{padding:12px 12px 90px}nav{display:none;position:fixed;inset:65px auto 70px 0;width:min(280px,85vw);z-index:20;overflow:auto;box-shadow:0 10px 40px #0005}nav.open{display:block}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}.mobile-nav button{border:0;padding:7px;font-size:12px}.brand{font-size:13px}.chart{margin:12px auto}}
+
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){
+ body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ header{flex:none;padding:5px 12px;gap:8px;min-height:44px;position:relative}
+ header button{padding:5px 10px;min-height:34px}.logo{font-size:20px}
+ .layout{flex:1;min-height:0;display:flex;flex-direction:column}
+ main{flex:1;min-height:0;padding:6px 8px;display:flex;flex-direction:column;gap:5px;overflow:auto}
+ .personbar{flex:none;gap:5px}.personbar button{padding:5px 12px;min-height:32px}
+ #screenTitle{font-size:15px;margin:0;flex:none}
+ .chart{flex:1 1 0;min-height:100px;width:100%;margin:0;display:flex;align-items:center;justify-content:center}
+ .chart svg{width:100%;height:100%;max-width:640px;max-height:640px}
+ .toolbar,.tabs{flex:none;gap:4px;margin:0;flex-wrap:nowrap}
+ .toolbar button,.tabs button{padding:6px 7px;min-height:34px;font-size:12px;white-space:nowrap}
+ main>p{margin:0;font-size:9px;flex:none}
+ .mobile-nav{position:relative;flex:none;padding:3px 4px calc(3px + env(safe-area-inset-bottom));gap:4px}
+ .mobile-nav button{padding:3px 8px;min-height:40px;font-size:11px}
+ nav{inset:44px auto 48px 0}
+ main:is(:fullscreen,.anp-fullscreen){height:100dvh;width:100%;padding:8px}
+}
+
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){
+ html,body{height:100%;overflow:hidden;margin:0}
+ body{height:100dvh;display:grid;grid-template-rows:44px minmax(0,1fr) auto}
+ header{height:44px;min-height:0;padding:4px 10px}
+ .layout{display:block;min-height:0;height:100%;overflow:hidden}
+ main{height:100%;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;gap:4px;padding:5px 8px;overflow:hidden}
+ .chart{min-height:0;height:100%;width:100%;margin:0}
+ .chart svg{width:100%;height:100%;min-height:0}
+ .personbar button{min-height:30px;padding:4px 12px}
+ .toolbar,.tabs{display:flex;flex-wrap:nowrap;gap:4px;margin:0}
+ .toolbar button,.tabs button{min-height:32px;padding:4px 6px;font-size:11px}
+ .tabs button{flex:1;min-width:0;white-space:normal}
+ .mobile-nav{position:relative;inset:auto;padding:2px 4px calc(2px + env(safe-area-inset-bottom));min-height:44px}
+ main:is(:fullscreen,.anp-fullscreen){height:100dvh}
+}
+svg text{font-family: "DejaVu Sans", "Noto Sans Symbols 2", sans-serif;font-variant-emoji:text}
+
+main:is(:fullscreen,.anp-fullscreen){display:flex!important;flex-direction:column;justify-content:center;gap:6px;overflow:auto;padding:8px;min-height:0;background:var(--bg)}
+main:is(:fullscreen,.anp-fullscreen) .personbar,main:is(:fullscreen,.anp-fullscreen) #screenTitle,main:is(:fullscreen,.anp-fullscreen) > p{display:none}
+main:is(:fullscreen,.anp-fullscreen) .chart{flex:0 1 auto;width:min(100%,calc(100dvh - 110px),900px);height:auto;aspect-ratio:1;min-height:0;margin:0 auto}
+main:is(:fullscreen,.anp-fullscreen) .chart svg{width:100%;height:100%;max-width:none;max-height:none}
+main:is(:fullscreen,.anp-fullscreen) .toolbar,main:is(:fullscreen,.anp-fullscreen) .tabs{flex-shrink:0;margin:0}
+
+body{--raised-top:#353e50;--raised-bottom:#202633;--raised-edge:#4a5365}body.light{--raised-top:#fff;--raised-bottom:#d4dae5;--raised-edge:#bfc8d7}
+button{background:linear-gradient(160deg,var(--raised-top),var(--raised-bottom));border-color:var(--raised-edge);box-shadow:inset 0 1px 1px #ffffff35,inset 0 -2px 3px #0003,0 3px 0 #080b1255,0 4px 7px #0003}button:active{transform:translateY(2px);box-shadow:inset 0 3px 7px #0005}
+#catalog{display:none;min-width:0;padding:18px;overflow:auto;background:var(--bg)}body.catalog-open #catalog{display:block;grid-column:2/-1}body.catalog-open #workspace,body.catalog-open aside{display:none}.catalog-head{display:flex;align-items:center;gap:12px}.catalog-head h2{margin:0}.catalog-search{display:flex;align-items:center;gap:10px;margin:15px 0;padding:12px;border:1px solid var(--raised-edge);border-radius:12px;background:var(--raised-bottom);box-shadow:inset 3px 3px 8px #0004}.catalog-search input{min-width:0;width:100%;background:transparent;border:0;color:var(--text);font:inherit;outline:none}.module-group{margin:20px 0}.module-group h3{display:flex;align-items:center;gap:10px;color:var(--group);font-size:15px}.module-group h3:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,var(--group),transparent)}.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.module-tile{min-height:60px;display:flex;align-items:center;text-align:left;gap:9px;padding:10px;font-size:13px}.module-symbol{color:var(--group);font-size:23px;flex:none}.module-arrow{margin-left:auto;color:var(--group)}body.light .module-group{--group:#52617d!important}.mobile-nav button{border:1px solid var(--raised-edge);flex:1}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){#catalog{height:100%;padding:12px;overscroll-behavior:contain}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.module-tile{font-size:12px;min-height:60px;padding:8px}.module-symbol{font-size:20px}.catalog-head button{padding:7px 10px}.mobile-nav button{padding:3px 4px}}
+
+.catalog-sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:1px 0 9px;box-shadow:0 5px 8px -6px #0008}.catalog-sticky .catalog-search{margin:8px 0 10px}#categoryJump{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:thin}#categoryJump button{flex:none;white-space:nowrap;padding:7px 11px;font-size:12px}#catalogTop{position:sticky;bottom:8px;display:block;margin-left:auto;padding:9px 14px;z-index:4}#catalogTop[hidden]{display:none}
+.catalog-sticky{top:0;margin-top:0}.catalog-sticky:before{content:"";position:absolute;left:-20px;right:-20px;top:-24px;height:24px;background:var(--bg);pointer-events:none}#personEditor{width:min(520px,94vw);max-height:85dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:16px}#personEditor::backdrop{background:#0009}#personEditor form{display:grid;gap:12px}#personEditor label{display:grid;gap:5px;min-width:0}#personEditor input,#personEditor select{width:100%;min-width:0;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;box-shadow:inset 1px 2px 5px #0003}.person-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.person-actions{display:flex;flex-wrap:wrap;gap:8px}.person-actions button{flex:1}#personName{cursor:pointer}#personEditor p{margin:4px 0}#savedPeople{display:grid;gap:8px}#savedPeople article{border:1px solid var(--line);padding:10px;border-radius:10px;overflow-wrap:anywhere}#personEditor h2{margin:0 0 12px}#personSummary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw}#personEditor{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;background:var(--bg)}#personEditor[open]{display:flex;flex-direction:column}#peopleHead{flex:none;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}#peopleHead h2{margin:0 0 10px}#peopleBody{overflow:auto;flex:1;min-height:0;padding:12px 16px}#peopleBody[hidden],#savedTab[hidden],#personForm[hidden]{display:none}#peopleHead .person-actions{margin:6px 0}#peopleHead button{min-height:38px}#personForm .person-actions button{width:100%}#cityResults{display:grid;gap:5px;max-height:220px;overflow:auto}#cityResults button{text-align:left;padding:9px}#zoneInfo{font-size:12px;color:var(--muted)}#peopleHead .active{border-color:var(--accent);color:var(--accent)}#personEditor input{min-width:0} 
+#personInfo{position:absolute;top:0;left:0;z-index:2;max-width:48%;font-size:11px;line-height:1.35;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 3px 9px #0003;padding:5px;overflow-wrap:anywhere}#personInfo button{padding:4px 7px;font-size:11px;box-shadow:none}#personInfoDetails{white-space:pre-line;margin:5px 2px;color:var(--muted)}#personInfo[hidden],#personInfoDetails[hidden]{display:none} .chart{position:relative}#personInfo.expanded{max-width:min(85%,260px)}#personInfo.expanded #personInfoDetails{background:var(--panel)}#personInfoToggle{margin-left:3px}#personInfoOpen{color:var(--accent)}@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){#personInfo{font-size:10px;max-width:45%;padding:3px}#personInfo button{font-size:10px;padding:3px 5px}}main:is(:fullscreen,.anp-fullscreen) #personInfo{display:none}
+
+.layout{grid-template-columns:220px minmax(0,1fr)}aside[hidden]{display:none!important}#analysisPanel{min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:5px}#analysisTabs{overflow-x:auto;justify-content:flex-start;flex-wrap:nowrap;margin:0}#analysisTabs button{white-space:nowrap;flex:none}#analysisRows{max-height:210px;overflow:auto}.resultRow{display:flex;align-items:center;gap:9px;padding:7px;border-bottom:1px solid var(--line)}.resultRow span{flex:1}.resultRow input{accent-color:var(--accent);width:18px;height:18px}.resultRow button{padding:4px 8px}#chartOptions{margin:0}#chartOptions button{flex:1}.optionRow{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}@media(max-width:1000px){.layout{grid-template-columns:185px minmax(0,1fr)}}@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){main{display:flex;overflow:auto;gap:5px}.chart{flex:none;height:min(75vw,42dvh);min-height:160px}#analysisPanel{flex:none}#analysisRows{max-height:180px}.layout{display:block}}main:is(:fullscreen,.anp-fullscreen) #analysisPanel,main:is(:fullscreen,.anp-fullscreen) #chartOptions{display:none}
+
+/* DL-05A: width-driven mobile chart; analysis scrolls below */
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){main:not(:fullscreen):not(.anp-fullscreen) .chart{flex:0 0 auto;width:100%;height:auto;aspect-ratio:1;min-height:0;max-width:640px;margin:0 auto;touch-action:auto}main:not(:fullscreen):not(.anp-fullscreen) .chart svg{width:100%;height:100%;max-width:none;max-height:none}main:not(:fullscreen):not(.anp-fullscreen) .personbar>div:first-child{display:none}main:not(:fullscreen):not(.anp-fullscreen) .personbar{justify-content:flex-end}main:not(:fullscreen):not(.anp-fullscreen) #analysisRows{max-height:none;overflow:visible}main:not(:fullscreen):not(.anp-fullscreen) #analysisPanel{flex-shrink:0}main:not(:fullscreen):not(.anp-fullscreen){overflow-y:auto;overflow-x:hidden}}
+
+#screenTitle{display:none!important}.personbar .legacy-person{display:none!important}.personbar #personInfo{position:static;max-width:none;flex:1;min-width:0;box-shadow:none;background:transparent;border:0;padding:0}.personbar #personInfoDetails{margin:3px 0;background:transparent;white-space:pre-line}.personbar{align-items:flex-start}.personbar .spacer{display:none}.personbar #personInfoToggle{display:none}.personbar #personInfoOpen{padding:3px 6px}.personbar #personInfoDetails{font-size:11px}.personbar #personInfo{display:block!important}main:is(:fullscreen,.anp-fullscreen) .personbar{display:none!important}
+
+/* DL-05T */
+header{flex-wrap:wrap;gap:5px 8px;padding:6px 10px}header .personbar{flex-basis:100%;order:10;align-items:center}header #personInfo{display:flex!important;align-items:center;gap:6px;flex-wrap:wrap}header #personInfoDetails{white-space:normal!important;margin:0!important;flex:1;min-width:120px}header #personInfoOpen{flex:none}header .personbar .spacer{display:none}header .personbar button{padding:4px 9px}header .personbar #personInfoToggle{display:none}header .legacy-person{display:none!important}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){body{grid-template-rows:auto minmax(0,1fr) auto}header{height:auto;min-height:44px}#catalog{padding-top:0}.catalog-head{padding-top:10px}.catalog-sticky:before{display:none}main:not(:fullscreen):not(.anp-fullscreen){padding-top:2px}}
+#inlineSettings{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel);flex:none;min-width:0}#inlineSettings[hidden]{display:none}#settingsCats{display:flex;overflow-x:auto;gap:5px;margin:6px 0}#settingsCats button{white-space:nowrap;flex:none;padding:6px 9px}#settingsRows{max-height:260px;overflow:auto}#settingsSearch{width:100%;padding:8px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;margin:5px 0}#settingsRows input[type=number]{width:65px;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:5px}#settingsRows input[type=color]{width:35px;height:30px}#settingsRows .optionRow{flex-wrap:wrap}#settingsRows .optionRow span{flex:1}#settingsRows input[type=checkbox]{accent-color:var(--accent)}main:is(:fullscreen,.anp-fullscreen) #inlineSettings{display:none}
+
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){main:not(:fullscreen):not(.anp-fullscreen) .chart{aspect-ratio:auto;width:100%;flex:none}main:not(:fullscreen):not(.anp-fullscreen) .chart svg{width:100%;height:100%}#analysisRows{margin-top:0!important}#analysisPanel{min-height:0}}
+
+/* DL-05T: maximize the mobile wheel without stretching it. */
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){
+#workspace:not(:fullscreen):not(.anp-fullscreen) .chart{width:calc(100% + 2 * var(--wheel-inset, 0px));margin-inline:calc(-1 * var(--wheel-inset, 0px));max-width:none;align-self:center;}
+#workspace:not(:fullscreen):not(.anp-fullscreen) .chart svg{max-width:none;max-height:none;}
+}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){#workspace:not(:fullscreen):not(.anp-fullscreen) .chart{width:100%;max-width:100%;margin-inline:auto;min-width:0;box-sizing:border-box;}#workspace:not(:fullscreen):not(.anp-fullscreen) .chart svg{width:100%;height:100%;max-width:100%;flex:none;display:block;margin-inline:auto;box-sizing:border-box;}}
+
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){#workspace:not(:fullscreen):not(.anp-fullscreen){display:flex;flex-direction:column;justify-content:flex-start;overflow-anchor:none}#workspace:not(:fullscreen):not(.anp-fullscreen) .chart,#workspace:not(:fullscreen):not(.anp-fullscreen) #chartOptions,#workspace:not(:fullscreen):not(.anp-fullscreen) #analysisPanel,#workspace:not(:fullscreen):not(.anp-fullscreen) > p{flex:0 0 auto}#workspace:not(:fullscreen):not(.anp-fullscreen) .chart svg{width:100%;height:100%;max-width:100%;max-height:none}#workspace:not(:fullscreen):not(.anp-fullscreen) #analysisRows{max-height:none;overflow:visible}#workspace:not(:fullscreen):not(.anp-fullscreen) #analysisTabs{flex:none}#workspace:not(:fullscreen):not(.anp-fullscreen) #analysisPanel{overflow:visible}}
+/* DL-05Y: library uses existing app colors and mobile-person layout. */
+#peopleHead .peopleHeading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#peopleHead .peopleHeading h2{margin:0;font-size:20px}
+#peopleHead .peopleHeading button{flex:none}
+.peopleSlots{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;margin:9px 0;align-items:stretch}
+.peopleSlots button{white-space:normal;overflow-wrap:anywhere;font-size:13px;text-align:center;padding:7px}
+.peopleTabs button{font-size:12px;flex:1 1 110px}
+.peopleFilters{display:grid;gap:8px;margin-bottom:8px}
+#savedPeople article .person-card-name{font-size:16px;font-weight:700;display:block}
+#savedPeople article .person-card-meta{color:var(--muted);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
+#savedPeople article .person-actions{margin-top:9px;gap:5px}
+#savedPeople article button{font-size:12px;padding:7px 9px;min-height:34px;flex:1 1 auto}
+#personEditor textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;resize:vertical;min-height:80px}
+#personStatus:not(:empty){padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+#personForm[hidden],#groupsTab[hidden],#savedTab[hidden]{display:none!important}
+#personForm h3,#groupsTab h3{margin:0 0 5px}
+.peopleGroupCreate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin-bottom:12px}
+#peopleGroupList{display:grid;gap:8px}
+#peopleGroupList article{border:1px solid var(--line);border-radius:9px;padding:10px;overflow-wrap:anywhere}
+#peopleGroupList .person-actions{margin-top:6px}
+@media(max-width:440px){#peopleHead{padding:8px 10px}#peopleBody{padding:10px}#peopleHead .peopleTabs{gap:4px}#peopleHead .peopleTabs button{min-height:34px;flex:1 1 44%}.peopleSlots button{min-height:34px!important}}
+/* DL-05Y: shared full-screen analysis form. Existing chart rendering stays untouched. */
+#moduleStudio{box-sizing:border-box;width:min(960px,96vw);max-height:92dvh;padding:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#moduleStudio[open]{display:flex;flex-direction:column}
+#moduleStudio::backdrop{background:#000a}
+#studioYHead{padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#studioYHead h2{font-size:20px;line-height:1.2;margin:0;flex:1;min-width:120px;overflow-wrap:anywhere}
+#studioYHead button{min-height:36px;font-size:12px;padding:7px 10px;flex:none}
+#studioYBody{padding:14px 16px;overflow:auto;min-height:0;flex:1}
+.studioYScope{font-size:12px;color:var(--muted);margin:0 0 8px}
+.studioYTabs,.studioYActions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.studioYTabs button,.studioYActions button{font-size:13px;padding:7px 10px;min-height:36px;flex:0 1 auto;white-space:normal}
+.studioYTabs .active{color:var(--accent);border-color:var(--accent)}
+.studioYForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--panel);padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.studioYField{display:grid;gap:5px;min-width:0;font-size:13px}
+.studioYField input,.studioYField select,.studioYField textarea,.studioYSearch{width:100%;min-width:0;color:var(--text);font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px;min-height:38px}
+.studioYField textarea{min-height:80px}
+.studioYField.wide{grid-column:1/-1}
+.studioYField.check{display:flex;align-items:center;gap:8px;min-height:38px;flex-direction:row}
+.studioYField.check input{width:18px;min-height:18px}
+.studioYEmpty{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:18px 12px;text-align:center;color:var(--muted);margin:12px 0;font-size:13px}
+.studioYEmpty.chart{min-height:160px;display:flex;align-items:center;justify-content:center}
+.studioYTable{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:9px;margin:10px 0}
+.studioYTable table{border-collapse:collapse;min-width:max-content;width:100%;font-size:12px;color:var(--text)}
+.studioYTable th,.studioYTable td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;max-width:340px;white-space:normal;overflow-wrap:anywhere}
+.studioYTable th{position:sticky;top:0;background:var(--panel)}
+.studioYTable tbody tr:last-child td{border-bottom:0}
+.studioYStatus{color:var(--muted);font-size:12px;min-height:18px}
+.studioYCard{padding:10px;border:1px solid var(--line);border-radius:9px;margin:8px 0;overflow-wrap:anywhere}
+.studioYCard h3{margin:0 0 5px;font-size:15px}
+.studioYCard textarea,.studioYCard input,.studioYCard select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
+.studioYCard .studioYActions{margin-bottom:0}
+.studioYCheckList{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:6px}
+.studioYCheckList label{display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid var(--line)}
+.studioYCheckList input{width:18px;height:18px}
+.ySubTitle{font-size:15px;margin:14px 0 6px}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){#moduleStudio{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0}#studioYHead{padding:9px 10px;gap:6px}#studioYHead h2{font-size:18px;flex-basis:100%}#studioYBody{padding:10px}#studioYHead button{flex:1} .studioYForm{padding:8px;gap:8px}}
+@media(max-width:370px){.studioYForm{grid-template-columns:1fr}}
+
+
+.chart svg{touch-action:auto;cursor:grab;user-select:none;-webkit-user-select:none}.chart svg:active{cursor:grabbing}main:is(:fullscreen,.anp-fullscreen) #chartOptions{display:flex!important}main:is(:fullscreen,.anp-fullscreen) #indicatorOptions{display:none}main:is(:fullscreen,.anp-fullscreen) .chart{width:min(100%,calc(100dvh - 65px),900px)}.chart-gesture-note{font-size:11px;color:var(--muted)}
+
+header{flex-wrap:nowrap;align-items:flex-start}header .brand{white-space:nowrap;align-self:flex-start;margin-top:8px}header .logo{margin-top:5px}#compactRight{display:flex;flex-direction:column;align-items:flex-end;min-width:0;max-width:60%;gap:2px}#compactButtons{display:flex;gap:5px}header #compactRight .personbar{display:block;width:100%;min-width:0}header #compactRight #personInfo{display:flex!important;flex-direction:column;align-items:flex-end;gap:1px;padding:0;max-width:none;text-align:right}header #compactRight #personInfoOpen{padding:1px 3px;border:0;background:none;min-height:0;font-size:11px}header #compactRight #personInfoDetails{min-width:0;font-size:10px;line-height:1.2;overflow-wrap:anywhere}header #compactRight #personInfoDetails:empty{display:none}header #compactRight #personInfoToggle{display:none}#analysisRows{scroll-margin-top:8px}@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){header{gap:4px;padding:4px 8px}header .brand{font-size:12px}#compactRight{max-width:57%}#compactButtons button{min-height:30px;padding:3px 9px}#analysisPanel{padding-bottom:0}#analysisRows{max-height:none;overflow:visible}}
+
+#analysisTabs{overflow-x:auto;flex-wrap:nowrap;min-width:0}#analysisTabs button{flex:0 0 auto;white-space:nowrap}.technicalScroll{overflow:auto;max-width:100%}.technicalScroll table{border-collapse:collapse;font-size:12px;width:100%}.technicalScroll th,.technicalScroll td{padding:7px;border:1px solid var(--line);text-align:center;white-space:nowrap}.technicalScroll button{padding:5px}#analysisRows select{width:100%;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
+#triWheel{width:min(96vw,720px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px}#triWheel .triHead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--panel);z-index:1;padding:5px}#triPreview{display:block;width:min(100%,440px);margin:auto}#triControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}#triWheel fieldset{min-width:0;border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:8px}#triWheel label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}#triWheel select,#triWheel input:not([type=checkbox]){min-width:0;max-width:65%;color:var(--text);background:var(--bg);border:1px solid var(--line);padding:5px;border-radius:5px}#triWheel details label,#triPairs label{justify-content:flex-start}
+
+#workspace.anp-fullscreen{position:fixed!important;inset:0!important;z-index:9999;width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;box-sizing:border-box}
+#workspace.anp-fullscreen .chart{width:min(100%,calc(100dvh - 78px),900px)!important;max-width:none!important;height:auto!important;aspect-ratio:1;flex:0 1 auto!important}
+#workspace.anp-fullscreen #chartOptions{display:flex!important;width:100%;max-width:900px;align-self:center;flex:0 0 auto;margin:0;padding:0}
+#workspace.anp-fullscreen #viewOptions{min-height:44px;flex:1}
+#workspace.anp-fullscreen #inlineSettings,#workspace.anp-fullscreen #analysisPanel,#workspace.anp-fullscreen .personbar,#workspace.anp-fullscreen #indicatorOptions{display:none!important}
+body.anp-fullscreen-fallback{overflow:hidden!important}
+
+
+#workspace[hidden],#catalog[hidden],body.catalog-open #workspace{display:none!important}
+body:not(.catalog-open) #catalog{display:none!important}
+#inlineSettings[hidden]{display:none!important}
+#inlineSettings:not([hidden]) ~ #analysisPanel,#inlineSettings:not([hidden]) ~ p{display:none!important}
+#settingsRows{overscroll-behavior-y:contain}
+#nativeRuntime{position:fixed;inset:auto auto 0 -12000px;width:1100px;height:850px;pointer-events:none;visibility:hidden;border:0}
+#workspace .chart svg{object-fit:contain;width:100%;height:100%;max-height:100%;overflow:visible}
+#workspace .chart svg text{user-select:none}
+#workspace:not(.anp-fullscreen) .chart{flex:none;aspect-ratio:1;max-height:calc(100dvh - 185px)}
+main[hidden],section[hidden],form[hidden]{display:none!important}
+#studioYBody .native-work,#detailContent .native-work{max-width:100%;overflow:auto}
+.native-work table,#analysisRows table{border-collapse:collapse;width:100%;font-size:12px}
+.native-work td,.native-work th,#analysisRows td,#analysisRows th{border-bottom:1px solid var(--line);padding:7px;text-align:left}
+.native-work select,.native-work input:not([type=checkbox]):not([type=radio]),.native-work textarea{max-width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:7px;border-radius:7px}
+.native-work svg{max-width:100%;height:auto;display:block;margin:auto}.native-work label{display:inline-block;margin:4px}.native-work button{margin:3px}.native-work .note{color:var(--muted);font-size:12px}
+.native-work [hidden]{display:none!important}.native-work .row,.native-work .bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.native-work details{margin:4px 0;border:1px solid var(--line);border-radius:8px;padding:6px}.native-work summary{cursor:pointer}
+#settingsCats{overflow:auto;white-space:nowrap;display:flex;gap:5px}
+#settingsCats button{flex:none}
+#settingsRows .optionRow{display:flex;gap:12px;align-items:center}
+#settingsRows input[type=checkbox]{accent-color:var(--accent)}
+#settingsRows .native-work{overflow:visible}#settingsRows button{margin:4px 0}
+
+/* Design-first working controls; shared by chart and analysis, isolated from native styling. */
+#chartWorkControls,#studioYTools{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px;margin:6px 0;flex:none;min-width:0}
+#chartWorkControls[hidden],#studioYTools[hidden]{display:none!important}
+.workToolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.workToolbar button{flex:none}
+.workForm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
+.workForm label{min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.workForm input,.workForm select,.workToolbar input,.ringControls select{width:100%;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px;font:inherit}
+.workForm .workApply,.workForm .workNotice{grid-column:1/-1}
+.workNotice{font-size:12px;color:var(--muted);margin:0}
+.ringControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.ringControls label{font-size:12px;min-width:0;color:var(--muted)}
+.ringControls button{width:100%;margin-top:4px}
+#studioYTools .tabs{margin:0 0 6px;overflow-x:auto;flex-wrap:nowrap}
+#studioYTools .tabs button{white-space:nowrap}
+#studioYBody .native-work .twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}
+#studioYBody .native-work table{min-width:100%;width:max-content;max-width:none}
+#studioYBody .native-work svg{max-width:100%;height:auto;display:block}
+#workspace.anp-fullscreen #chartWorkControls,#workspace:fullscreen #chartWorkControls{display:none!important}
+@media(max-width:520px){#studioYTools{padding:7px;margin:4px 0}.workForm input,.workForm select{padding:6px}.ringControls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Stage 3: selection and archive controls use the approved design. */
+#moduleStudio .archiveStudy{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;gap:4px;padding:12px;margin-bottom:8px}
+#moduleStudio .archiveStudy small{opacity:.75;white-space:normal}
+#studioYTools select{max-width:100%;min-width:0}
+#studioYTools .workForm button:disabled{opacity:.5;cursor:not-allowed}
+#studioYBody .partner17[hidden]{display:none!important}
+
+/* Stage 4: one native result section per approved menu card. */
+#studioYBody [hidden],#studioYTools [hidden]{display:none!important}
+#studioYBody .medCaution{margin:0 0 12px;padding:9px;border:1px solid var(--line);border-radius:8px;line-height:1.4}
+#studioYBody [data-med-panel]{margin-top:0!important;min-width:0}
+#studioYBody [data-med-panel] input[type=search]{width:100%;max-width:100%}
+#studioYBody .elementWeights{margin-top:12px}
+#studioYBody #native-ui-elementF [data-result] svg{height:auto}
+#studioYBody #native-ui-r33Map,#studioYBody #native-ui-r33ParanMap{width:100%;height:auto}
+.relocationForm .wideField,.relocationResults{grid-column:1/-1}
+.relocationResults{display:grid;gap:4px;max-height:156px;overflow:auto}
+.relocationResults:empty{display:none}
+.relocationResults button{text-align:left;white-space:normal}
+
+.personCard{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.personCard p{margin:0}.personNote{white-space:pre-wrap;overflow-wrap:anywhere}.personCard .person-actions{display:flex;flex-wrap:wrap;gap:6px}.personCard .person-actions button{flex:1 1 auto;font-size:12px;min-height:36px}.personCard input{width:100%}#detailContent{display:grid;gap:10px}#detailContent label{display:grid;gap:5px}#detailContent input,#detailContent select{max-width:100%}
+
+/* Stage 6: small controls use existing theme and do not modify the native SVG. */
+.chartZoom{display:flex;justify-content:center;gap:6px;flex:none;padding:2px 0}.chartZoom button{min-width:44px;min-height:34px;font-size:13px}.chartZoom button:disabled{opacity:.45}
+#workspace .chart{touch-action:pan-y;overflow:hidden}#workspace .chart svg{touch-action:pan-y}
+#workspace.anp-fullscreen .chart{max-height:calc(100dvh - 126px)!important}
+#workspace.anp-fullscreen #chartZoom{flex:none}#offlineStatus[data-state=error],#offlineStatus[data-state=update]{color:var(--accent)}
+#archiveSearch{width:100%;margin-bottom:8px}#studioYBody .stackImg{touch-action:pan-y}
+#studioYBody .native-work a{color:var(--accent)}
+#detailContent .native-work #native-ui-inspector{display:block;padding:10px;line-height:1.6}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){body{padding-top:env(safe-area-inset-top,0px)}#workspace:not(.anp-fullscreen) .chart{max-height:calc(100dvh - 220px)}#studioYHead{padding-top:max(8px,env(safe-area-inset-top,0px))}#moduleStudio{padding-bottom:env(safe-area-inset-bottom,0px)}}
+@media(max-width:950px) and (orientation:landscape) and (max-height:500px){#workspace:not(.anp-fullscreen) .chart{max-height:none;width:min(100%,440px)}#moduleStudio{max-height:100dvh}#personEditor{max-height:92dvh}#workspace.anp-fullscreen .chart{max-height:calc(100dvh - 110px)!important}}
+
+/* Physical mobile acceptance corrections */
+#workspace .chart,#workspace .chart svg{touch-action:pan-y}
+.numericPositions{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.numericPositions td,.numericPositions th{padding:7px;text-align:left;border-bottom:1px solid var(--line)}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){body{height:100dvh;overflow:hidden;display:flex;flex-direction:column}header,.mobile-nav{flex:none}.layout{flex:1;min-height:0;overflow:hidden}#workspace{min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain}#analysisPanel{padding-bottom:12px}.mobile-nav{position:relative;inset:auto;z-index:15;background:var(--panel);isolation:isolate}header #compactRight #personInfoDetails{font-size:11px}}
+
+/* Fixed square viewport: visual scaling never participates in layout. */
+#workspace:not(.anp-fullscreen) .chart{height:auto;aspect-ratio:1/1;max-height:none;position:relative;overflow:hidden;display:block}
+#workspace .chart svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;transform-origin:50% 50%;touch-action:pan-y}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){
+body{height:100dvh;min-height:0;max-height:100dvh;overflow:hidden}
+.layout{height:0;min-height:0;flex:1 1 0;display:flex;flex-direction:column;overflow:hidden}
+#workspace:not(.anp-fullscreen){height:100%;max-height:100%;min-height:0;flex:1 1 0;overflow:auto;box-sizing:border-box;padding-bottom:20px}
+#workspace:not(.anp-fullscreen) .chart{width:100%;height:auto;aspect-ratio:1/1;max-height:none;flex:0 0 auto}
+.mobile-nav{position:relative;flex:0 0 auto;bottom:auto;inset:auto;margin:0}
+}
+
+.dialViewport{position:relative;width:100%;max-width:640px;aspect-ratio:1;overflow:hidden;touch-action:pan-y;margin:auto}.dialViewport svg{position:absolute;inset:0;width:100%!important;height:100%!important;max-height:none!important;max-width:none!important;transform-origin:center;touch-action:pan-y}.dialViewport + .tabs{margin:5px 0;justify-content:center}.dialViewport + .tabs button{min-width:44px}
+
+/* Shared module section design */
+#studioYBody .anpSection{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0;margin:8px 0;overflow:hidden}
+#studioYBody .anpSectionTitle,#studioYTools summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;font-weight:500}
+#studioYBody summary::-webkit-details-marker,#studioYTools summary::-webkit-details-marker{display:none}
+#studioYBody .anpSectionTitle::before{content:'☷';color:var(--accent);font-size:17px}
+#studioYBody .anpSectionTitle::after,#studioYTools summary::after{content:'›';margin-left:auto;color:var(--muted);font-size:22px;line-height:1}
+#studioYBody details[open]>.anpSectionTitle::after,#studioYTools details[open]>summary::after{transform:rotate(90deg)}
+#studioYBody .anpSectionContent{padding:10px;max-height:min(60dvh,540px);overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line);min-width:0}
+#studioYBody .anpSectionContent table{max-width:none}
+#studioYBody .anpDialSettings>.anpSectionContent{max-height:65dvh}
+#studioYBody .native-work:has(.dialViewport) .twocol{display:flex;flex-direction:column;gap:8px}
+#studioYBody .native-work:has(.dialViewport) .wheel{width:100%;min-width:0}
+#studioYTools{position:relative;top:auto;flex-shrink:0}
+
+/* Independent aspect matrix scrolling; preserve row and column labels. */
+#studioYBody, #studioYBody .native-work {min-width:0;max-width:100%}
+#studioYBody .aspectMatrixScroll {width:100%;max-width:100%;min-width:0;max-height:min(60dvh,540px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;isolation:isolate}
+#studioYBody .aspectMatrixScroll table {width:max-content;min-width:100%;max-width:none;border-collapse:separate;border-spacing:0}
+#studioYBody .aspectMatrixScroll :is(td,th){white-space:nowrap;min-width:3rem}
+#studioYBody .aspectMatrixScroll tr > :first-child {position:sticky;left:0;z-index:2;background:var(--panel,#fff)}
+#studioYBody .aspectMatrixScroll :is(thead tr,tbody tr:first-child) > th {position:sticky;top:0;z-index:3;background:var(--panel,#fff)}
+#studioYBody .aspectMatrixScroll :is(thead tr,tbody tr:first-child) > th:first-child {left:0;z-index:4}
+
+/* Technical tables — same cards and isolated scrolling as the module studios. */
+#analysisRows .technicalContext,#analysisRows .technicalNote{color:var(--muted);font-size:12px;line-height:1.45;margin:6px 5px 10px;overflow-wrap:anywhere}
+#analysisRows .technicalMenu{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;padding:4px}
+#analysisRows .technicalCard{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+#analysisRows .technicalTitle{width:100%;min-height:46px;display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;padding:12px;border:0;border-radius:0;background:transparent;font-weight:500}
+#analysisRows .technicalTitle[aria-expanded=true]{color:var(--accent)}
+#analysisRows .technicalTitle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#analysisRows .technicalIcon{color:var(--accent);font-size:17px;flex:none}
+#analysisRows .technicalChevron{margin-left:auto;color:var(--muted);font-size:22px;line-height:1;flex:none}
+#analysisRows .technicalPanel{min-width:0;padding:8px;border-top:1px solid var(--line)}
+#analysisRows .technicalPanel[hidden]{display:none!important}
+#analysisRows .technicalTableScroll{width:100%;max-width:100%;min-width:0;max-height:min(55dvh,500px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;isolation:isolate}
+#analysisRows .technicalTableScroll table{width:max-content;min-width:100%;max-width:none;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#analysisRows .technicalTableScroll :is(th,td){white-space:nowrap;padding:8px;text-align:left}
+#analysisRows .technicalTableScroll tbody th{font-weight:500}
+#analysisRows .technicalTableScroll tr > :first-child{position:sticky;left:0;z-index:2;background:var(--panel)}
+#analysisRows .technicalTableScroll thead th{position:sticky;top:0;z-index:3;background:var(--panel)}
+#analysisRows .technicalTableScroll thead th:first-child{z-index:4}
+
+/* One section language across native results, medical projections and modal details. */
+:is(#studioYBody,#detailContent) .anpSection,
+#studioYTools > details{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0;margin:8px 0;overflow:hidden}
+:is(#studioYBody,#detailContent) .anpSectionTitle,
+#studioYTools > details > summary{min-height:46px;box-sizing:border-box;list-style:none;display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;font-weight:500;overflow-wrap:anywhere;white-space:normal}
+:is(#studioYBody,#detailContent) .anpSectionTitle::-webkit-details-marker,#studioYTools summary::-webkit-details-marker{display:none}
+:is(#studioYBody,#detailContent) .anpSectionTitle::before,#studioYTools > details > summary::before{content:'☷';color:var(--accent);font-size:17px;flex:none}
+:is(#studioYBody,#detailContent) .anpSectionTitle::after,#studioYTools > details > summary::after{content:'›';margin-left:auto;color:var(--muted);font-size:22px;line-height:1;flex:none}
+:is(#studioYBody,#detailContent) .anpSection[open] > .anpSectionTitle,#studioYTools > details[open] > summary{color:var(--accent)}
+:is(#studioYBody,#detailContent) .anpSection[open] > .anpSectionTitle::after,#studioYTools > details[open] > summary::after{transform:rotate(90deg)}
+:is(#studioYBody,#detailContent) .anpSectionTitle:focus-visible,#studioYTools > details > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+:is(#studioYBody,#detailContent) .anpSectionContent{min-width:0;max-width:100%;padding:10px;max-height:min(55dvh,500px);overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+:is(#studioYBody,#detailContent) .anpSectionContent > *{min-width:0}
+:is(#studioYBody,#detailContent) .anpSectionContent table{max-width:none}
+:is(#studioYBody,#detailContent) .native-table-scroll{max-width:100%;overscroll-behavior-x:contain}
+#studioYTools > details > :not(summary){margin:8px 10px}
+
+/* Keep the result area reachable even when transit/report controls are expanded. */
+#studioYTools{max-height:min(44dvh,400px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+
+/* Search and catalog return controls preserve the approved tile design. */
+.catalogSearchRow{display:flex;align-items:center;gap:8px;min-width:0}
+.catalogSearchRow .catalog-search{flex:1;min-width:0}
+#moduleSearch::-webkit-search-cancel-button{appearance:none}
+#clearModuleSearch{flex:none;min-width:42px;min-height:42px;font-size:24px;padding:4px}
+#clearModuleSearch[hidden]{display:none!important}
+#categoryJump button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#moduleSearchCount{margin:2px 3px 0;font-size:12px}
+.catalogSearchRow:focus-within .catalog-search{border-color:var(--accent)}
+.module-tile:focus-visible,#categoryJump button:focus-visible,#clearModuleSearch:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* Validated archive preview in the same panel design as the rest of the application. */
+.archivePreview{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:10px 0;overflow-wrap:anywhere}
+.archivePreview[hidden]{display:none!important}
+.archivePreviewGrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;margin:0}
+.archivePreviewGrid dt,.archivePreviewGrid dd{margin:0}
+.archivePreviewGrid dd{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent);text-align:right}
+.archivePreview h3{margin:14px 0 6px;font-size:14px}
+.archivePreview ul{padding-inline-start:20px;margin:5px 0}
+
+/* Physical-device Uranyen correction: compact navigation, scale first, optional controls. */
+#moduleStudio[data-uranian] #studioYTools{padding:6px;margin:4px 8px;max-height:min(44dvh,400px);flex:none}
+#moduleStudio[data-uranian] #studioYTools .uranianScaleBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:visible;margin:0}
+#moduleStudio[data-uranian] .uranianScaleBar button{min-width:0;min-height:36px;padding:5px 2px}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){
+ #studioYHead{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;padding:7px 10px;flex:none}
+ #studioYHead h2{grid-row:1;grid-column:1/-1;min-width:0;font-size:16px;line-height:1.2}
+ #studioYHead button{grid-row:2;width:100%;min-width:0;min-height:34px;padding:5px 4px;font-size:12px;white-space:normal}
+ #studioYBack{grid-column:1}#studioYChart{grid-column:2}
+ #moduleStudio[data-uranian] #studioYBody{padding:6px 8px;overscroll-behavior:contain}
+ #moduleStudio[data-uranian] .dialViewport{max-width:min(640px,max(130px,calc(100dvh - 290px)))}
+ #moduleStudio[data-uranian] .dialViewport + .tabs{margin:4px 0}
+ #moduleStudio[data-uranian] .dialViewport + .tabs button{min-height:34px;padding:4px 8px}
+}
+
+/* All modules: common analysis controls are modal, not fixed result-area content. */
+#studioOptionsOpen{width:100%;min-height:36px;padding:6px 10px;font-size:13px;margin:0}
+#studioYTools .tabs + #studioOptionsOpen{margin-top:5px}
+#studioOptionsDialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(500px,94vw);max-width:94vw;max-height:85dvh;padding:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#studioOptionsDialog[open]{display:flex;flex-direction:column}
+#studioOptionsDialog::backdrop{background:rgba(0,0,0,.55)}
+#studioOptionsDialog .studioOptionsHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
+#studioOptionsDialog .studioOptionsHead h3{margin:0;font-size:16px}
+#studioOptionsDialog .studioOptionsHead button{flex:none;min-height:34px;padding:6px 10px}
+#studioOptionsDialog .studioOptionsBody{padding:10px;min-height:0;overflow:auto;overscroll-behavior:contain}
+#studioOptionsDialog .studioOptionsBody>details{margin:7px 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#studioOptionsDialog .studioOptionsBody>details>summary{min-height:40px;padding:9px 10px;box-sizing:border-box}
+#studioOptionsDialog .studioOptionsBody>details>summary::before{content:'☷';color:var(--accent);flex:none}
+#studioOptionsDialog .studioOptionsBody>details> :not(summary){margin:8px 10px}
+#studioOptionsDialog .workToolbar{flex-wrap:wrap}
+#studioYBody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+@media (max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){#studioYBody{flex:1 1 0}}
+#moduleStudio #studioYTools{flex:0 0 auto}
+
+#studioOptionsDialog:not([open]){display:none!important}
+
+/* Provenance is secondary to the module's working results, without hiding it. */
+
+/* Compact, aligned transit controls; the reset action only appears when useful. */
+.transitForm{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.9fr);align-items:start}
+.transitForm label{gap:4px}
+.transitForm .transitActions{grid-column:1/-1;display:flex;gap:7px;align-items:stretch}
+.transitForm .transitActions button{flex:1 1 0;min-width:0;padding:8px 5px;font-size:13px;white-space:normal}
+.transitForm .transitNow[hidden]{display:none!important}
+.transitForm input{font-size:14px}
+@media(max-width:360px){.transitForm{grid-template-columns:repeat(2,minmax(0,1fr))}.transitForm [data-transit-field=date]{grid-column:1/-1}}
+
+/* Theme-aware native SVG presentation; original SVG geometry, data and masks stay intact. */
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg{color:var(--text)}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:not([fill]):not([style*="fill"]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:var(--text)}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text[fill="black" i]:not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)),body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text[fill="#000" i]:not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:var(--text)}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is(circle,rect,ellipse,polygon):is([fill="white" i],[fill="#fff" i],[fill="#ffffff" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)),
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#f6f9fe" i],[fill="#f5fafc" i],[fill="#fafcff" i],[fill="#f5f8fd" i],[fill="#edf1f6" i],[fill="#edf3fa" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#192230}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:is([stroke="white" i],[stroke="#fff" i],[stroke="#ffffff" i],[stroke="#f6f9fe" i],[stroke="#f5fafc" i],[stroke="#fafcff" i],[stroke="#f5f8fd" i],[stroke="#edf1f6" i],[stroke="#edf3fa" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#192230}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#f3f6fb" i],[fill="#f3f7ff" i],[fill="#e7edf5" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#242f42}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:is([stroke="#f3f6fb" i],[stroke="#f3f7ff" i],[stroke="#e7edf5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#242f42}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#fff8ef" i],[fill="#faf5e9" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#30271f}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:is([stroke="#fff8ef" i],[stroke="#faf5e9" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#30271f}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#edf9f6" i],[fill="#f3f9f7" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#1d3231}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:is([stroke="#edf9f6" i],[stroke="#f3f9f7" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#1d3231}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#fff2d5" i],[fill="#fff7df" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#3d3020}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:is([stroke="#fff2d5" i],[stroke="#fff7df" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#3d3020}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#eef6fa" i],[fill="#edf5fc" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#182a37}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:is([stroke="#eef6fa" i],[stroke="#edf5fc" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#182a37}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#bdceda" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#495d6e}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg text:is([stroke="#bdceda" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#495d6e}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b3c3d6" i],[stroke="#a8b2c0" i],[stroke="#aab6cc" i],[stroke="#b4c0ce" i],[stroke="#b9ccdf" i],[stroke="#cad7e7" i],[stroke="#d4dfec" i],[stroke="#d8e2f1" i],[stroke="#e1e8f1" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#53657a}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b3c3d6" i],[fill="#a8b2c0" i],[fill="#aab6cc" i],[fill="#b4c0ce" i],[fill="#b9ccdf" i],[fill="#cad7e7" i],[fill="#d4dfec" i],[fill="#d8e2f1" i],[fill="#e1e8f1" i]):not(text):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#3e5061}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg[style*="background:#fafcff" i]{background-color:#192230!important}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg[style*="background:#f5f8fd" i]{background-color:#192230!important}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg[style*="background:#eef6fa" i]{background-color:#182a37!important}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg[style*="background:#edf5fc" i]{background-color:#182a37!important}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#193e70" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#90a0b8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#193e70" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#90a0b8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a04a18" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c89078}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a04a18" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c89078}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#007267" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#68a8a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#007267" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#68a8a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#20344c" i],[fill="#415169" i],[fill="#465468" i],[fill="#34465b" i],[fill="#33485e" i],[fill="#475569" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#9098a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#20344c" i],[stroke="#415169" i],[stroke="#465468" i],[stroke="#34465b" i],[stroke="#33485e" i],[stroke="#475569" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#9098a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#637894" i],[fill="#103459" i],[fill="#6a819c" i],[fill="#213d69" i],[fill="#37557a" i],[fill="#21456b" i],[fill="#38547a" i],[fill="#234876" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8898b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#637894" i],[stroke="#103459" i],[stroke="#6a819c" i],[stroke="#213d69" i],[stroke="#37557a" i],[stroke="#21456b" i],[stroke="#38547a" i],[stroke="#234876" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8898b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#254261" i],[fill="#203e62" i],[fill="#172d49" i],[fill="#173655" i],[fill="#183653" i],[fill="#374e68" i],[fill="#294868" i],[fill="#183752" i],[fill="#64748b" i],[fill="#223e66" i],[fill="#162f53" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8898a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#254261" i],[stroke="#203e62" i],[stroke="#172d49" i],[stroke="#173655" i],[stroke="#183653" i],[stroke="#374e68" i],[stroke="#294868" i],[stroke="#183752" i],[stroke="#64748b" i],[stroke="#223e66" i],[stroke="#162f53" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8898a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#d54954" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#e07880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#d54954" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#e07880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#236cc5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#70a0d8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#236cc5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#70a0d8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#bd3345" i],[fill="#bb3545" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d88890}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#bd3345" i],[stroke="#bb3545" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d88890}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#17263b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#98a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#17263b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#98a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#d52535" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#e88088}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#d52535" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#e88088}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#15834c" i],[fill="#16834b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#58a880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#15834c" i],[stroke="#16834b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#58a880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#008495" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#50a8b8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#008495" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#50a8b8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#2657ce" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8098e0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#2657ce" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8098e0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a16207" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c09050}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a16207" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c09050}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#713f12" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b09880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#713f12" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b09880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#243c63" i],[fill="#315371" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#90a0b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#243c63" i],[stroke="#315371" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#90a0b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#d85259" i],[fill="#ce403d" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#e07878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#d85259" i],[stroke="#ce403d" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#e07878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#326bd0" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#7098e0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#326bd0" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#7098e0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#af2440" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d08898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#af2440" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d08898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#048878" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#40a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#048878" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#40a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#9927ad" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c080d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#9927ad" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c080d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b07d2c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b89048}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b07d2c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b89048}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b46a19" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c89050}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b46a19" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c89050}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#674d9f" i],[fill="#51499a" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#a098c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#674d9f" i],[stroke="#51499a" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#a098c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#13584e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#80a0a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#13584e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#80a0a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#578f88" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#70a098}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#578f88" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#70a098}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#086859" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#68a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#086859" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#68a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a26916" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b89050}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a26916" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b89050}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#365067" i],[fill="#416272" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#90a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#365067" i],[stroke="#416272" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#90a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#0b7768" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#60a8a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#0b7768" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#60a8a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#df5949" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#e87870}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#df5949" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#e87870}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#94734e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b09878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#94734e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b09878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#4688c9" i],[fill="#438ac4" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#68a0d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#4688c9" i],[stroke="#438ac4" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#68a0d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#9165c2" i],[fill="#813fb5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b088d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#9165c2" i],[stroke="#813fb5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b088d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#3ba58c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#48a890}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#3ba58c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#48a890}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#ce8613" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d09020}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#ce8613" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d09020}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#465d9e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8898c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#465d9e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8898c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#9360b5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b088c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#9360b5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b088c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#118965" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#50a888}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#118965" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#50a888}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#3757ae" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8898d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#3757ae" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8898d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#966333" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b89070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#966333" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b89070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#058694" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#40a8b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#058694" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#40a8b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#4259bb" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#9098d8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#4259bb" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#9098d8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#8b4193" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b890c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#8b4193" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b890c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#cc493b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d88078}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#cc493b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d88078}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#258563" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#68a890}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#258563" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#68a890}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#3663b8" i],[fill="#2559b4" i],[fill="#3157b6" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8098d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#3663b8" i],[stroke="#2559b4" i],[stroke="#3157b6" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8098d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#8653b5" i],[fill="#6e3aa5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b090d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#8653b5" i],[stroke="#6e3aa5" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b090d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#596c96" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8898b8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#596c96" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8898b8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#487acb" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#7098d8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#487acb" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#7098d8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#ca5361" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d88088}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#ca5361" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d88088}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#d97706" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#e08820}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#d97706" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#e08820}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#0891b2" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#38a8c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#0891b2" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#38a8c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#db2777" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#e870a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#db2777" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#e870a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#dc2626" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#e88080}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#dc2626" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#e88080}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#9333ea" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c088f0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#9333ea" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c088f0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#0d9488" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#30a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#0d9488" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#30a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#2563eb" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#7098f0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#2563eb" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#7098f0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b7791f" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c09040}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b7791f" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c09040}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b53935" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d08888}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b53935" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d08888}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#00856b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#50a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#00856b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#50a898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#76509b" i],[fill="#72419c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#a890c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#76509b" i],[stroke="#72419c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#a890c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a05226" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c09070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a05226" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c09070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#235b91" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#78a0c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#235b91" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#78a0c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#9b4165" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c090a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#9b4165" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c090a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#596b24" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#90a070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#596b24" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#90a070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b54839" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d08880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b54839" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d08880}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#76469e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b090c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#76469e" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b090c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a85921" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c89070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a85921" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c89070}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#0c725d" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#70a8a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#0c725d" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#70a8a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#193559" i],[fill="#435876" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#9098b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#193559" i],[stroke="#435876" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#9098b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#cd7941" i],[fill="#c05a16" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d08858}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#cd7941" i],[stroke="#c05a16" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d08858}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#173956" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#88a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#173956" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#88a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#234d99" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#88a0c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#234d99" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#88a0c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#83521c" i],[fill="#85531e" i],[fill="#865620" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b89878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#83521c" i],[stroke="#85531e" i],[stroke="#865620" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b89878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#2664b4" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#7098d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#2664b4" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#7098d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#c85024" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d88868}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#c85024" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d88868}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#008664" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#40a888}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#008664" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#40a888}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b78821" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c09038}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b78821" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c09038}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#907c51" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#a89870}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#907c51" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#a89870}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#7089b8" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8098c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#7089b8" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8098c0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#265baf" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#80a0d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#265baf" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#80a0d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#c2410c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#d88060}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#c2410c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#d88060}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#007b89" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#58a8b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#007b89" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#58a8b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a23aad" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c080c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a23aad" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c080c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a53662" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c888a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a53662" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c888a0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#348343" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#70a878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#348343" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#70a878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#b06b0b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c09048}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#b06b0b" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c09048}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#087d93" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#50a8b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#087d93" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#50a8b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#704eb1" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#a898d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#704eb1" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#a898d0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#946016" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b89058}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#946016" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b89058}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#155a73" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#70a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#155a73" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#70a0a8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#a4425c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c08898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#a4425c" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c08898}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#3757a7" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#8898c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#3757a7" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#8898c8}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#9a4e23" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#c09878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#9a4e23" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#c09878}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([fill="#7c396f" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){fill:#b890b0}
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg :is([stroke="#7c396f" i]):not(:is(defs *,mask *,clipPath *,filter *,pattern *,marker *)){stroke:#b890b0}
+
+/* Normal vertical scrolling starts on the chart itself. Horizontal animation gestures stay local. */
+#studioYBody .stackImg,#studioYBody .stackImg svg,#studioYBody .dialViewport,#studioYBody .dialViewport svg{touch-action:pan-y}
+
+/* Shared native wheel zoom: bounded by a square/aspect-ratio viewport; vertical swipes scroll the module. */
+#studioYBody .chartViewport{position:relative;width:100%;max-width:640px;aspect-ratio:1;overflow:hidden;margin:auto;touch-action:pan-y}
+#studioYBody .chartZoomSurface{position:absolute;inset:0;transform-origin:center;touch-action:pan-y}
+#studioYBody .chartZoomSurface svg{display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#studioYBody .stackZoom{margin:5px auto 8px;justify-content:center}#studioYBody .stackZoom button{min-width:44px}
+
+/* Compact module navigation: a single title row, with accessible icon buttons. */
+#moduleStudio #studioYHead{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top,0px));flex:0 0 auto}
+#moduleStudio #studioYHead h2{flex:1 1 auto;min-width:0;font-size:16px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+#moduleStudio #studioYHead button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;margin:0;font-size:22px;line-height:1}
+#moduleStudio #studioYHead #studioOptionsOpen{font-size:21px;color:var(--accent)}
+#studioOptionsDialog .studioOptionsBody>details>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
+#studioOptionsDialog .studioOptionsBody>details>summary::after{content:'›';margin-left:auto;color:var(--muted);font-size:20px}
+#studioOptionsDialog .studioOptionsBody>details[open]>summary::after{transform:rotate(90deg)}
+#studioOptionsDialog summary::-webkit-details-marker{display:none}
+#chartZoom,#studioYBody .sharedChartControls{display:flex;gap:5px;justify-content:center;align-items:stretch;flex-wrap:nowrap;margin:5px auto 8px;width:100%;max-width:640px}
+#chartZoom button,#studioYBody .sharedChartControls button{flex:1 1 0;min-width:0;min-height:38px;padding:5px 2px;font-size:13px;white-space:nowrap}
+#chartZoom #viewOptions,#studioYBody .sharedChartControls .studyDisplay{flex:1.45 1 0}
+#chartZoom #chartFullscreen,#studioYBody .sharedChartControls .studyFullscreen{font-size:20px;line-height:1}
+#chartZoom [hidden]{display:none!important}
+#workspace.anp-fullscreen #chartOptions{display:none!important}
+.chartControlFrame{width:100%;min-width:0}
+#moduleStudio.studioChartFocus{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+#studioYBody .chartControlFrame.chartFocus{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--bg);padding:8px;padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px));overflow:hidden}
+#moduleStudio.studioChartFocus #studioYBody .chartFocus :is(.dialViewport,.chartViewport){flex:0 1 auto;width:min(100%,max(180px,calc(100dvh - 74px)));max-width:900px;margin:0 auto}
+#studioYBody .chartFocus .sharedChartControls{flex:0 0 auto;margin:0 auto;max-width:900px}
+@media(max-width:360px){#moduleStudio #studioYHead{gap:4px;padding-inline:5px}#moduleStudio #studioYHead h2{font-size:14px}#moduleStudio #studioYHead button{flex-basis:38px;width:38px;min-width:38px}}
+
+@media(max-width:700px), (max-width:950px) and (orientation:landscape) and (max-height:500px){#moduleStudio[data-uranian] .dialViewport{max-width:min(640px,max(130px,calc(100dvh - 225px)))}#moduleStudio.studioChartFocus .chartFocus .dialViewport{max-width:900px}}
+
+/* Full-screen charts contain only the chart and its controls, never release controls. */
+#workspace:is(:fullscreen,.anp-fullscreen) :is(#offlineStatus,#pwaReleaseControls){display:none!important}
+
+#pwaSettings[hidden]{display:none!important}#pwaSettings{padding:8px 0}#pwaSettings #pwaReleaseControls{justify-content:center} .developmentRow{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:10px;border-bottom:1px solid var(--line)}.developmentRow progress,.developmentRow small{grid-column:1/-1;width:100%}.developmentRow progress{accent-color:var(--accent);height:8px}.developmentList h3{margin:16px 0 4px}
+
+/* Fullscreen is a dedicated chart surface: vertical swipes pan a zoomed chart. */
+#workspace:is(:fullscreen,.anp-fullscreen) :is(.chart,.chart svg),#moduleStudio.studioChartFocus .chartFocus :is(.dialViewport,.dialViewport svg,.chartViewport,.chartZoomSurface,.chartZoomSurface svg){touch-action:none!important}
+
+.developmentRow .developmentStage{font-weight:600;color:var(--text);line-height:1.4}
+
+.developmentRow .developmentSources{grid-column:1/-1;min-width:0;margin-top:4px}.developmentSources summary{cursor:pointer;color:var(--accent);padding:5px 0}.developmentSources p{overflow-wrap:anywhere}
+
+/* Shared chart appearance dialog: compact controls, native scrolling. */
+#chartZoom #viewOptions,#studioYBody .sharedChartControls .studyDisplay{flex:1.85 1 0;white-space:normal;line-height:1.15;font-size:clamp(11px,3vw,14px);padding-inline:4px}
+#detailContent.chartAppearance{display:flex;flex-direction:column;gap:8px}
+.chartAppearance .appearanceSections{display:grid;gap:6px}
+.chartAppearance .appearanceGroup{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.chartAppearance .appearanceGroup summary{cursor:pointer;font-weight:600;padding:5px 0}
+.chartAppearance .appearanceGroup .optionRow{padding:8px 3px;margin:0}
+.chartAppearance .appearanceGroup>button{display:block;width:100%;margin-top:8px}
+
+/* Shared shell settings controls; leave projected native analysis layouts intact. */
+#detailContent > label > select,
+#detailContent > label > input:not([type=checkbox]):not([type=radio]),
+#detailContent .workForm select,
+#detailContent .workForm input:not([type=checkbox]):not([type=radio]):not([type=file]){
+ font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);
+ border-radius:10px;min-height:44px;padding:10px 12px;max-width:100%;min-width:0;
+}
+#detailContent > label > select,#detailContent > label > input{width:100%}
+#detailContent > label > select:focus-visible,#detailContent .workForm :is(select,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#detailContent > #prefApply{min-height:44px;margin-top:4px}
+#detail:has(#prefApply) > button:last-child{width:100%;min-height:44px;margin-top:8px}
+#detail:has(#prefApply){max-height:calc(100dvh - 32px);overflow:auto}
+
+/* Compact transit controls without hiding the date entry or clipping the chart. */
+@media(max-width:700px){
+ #chartWorkControls{padding:6px;margin:3px 0}
+ #chartWorkControls summary{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+ #chartWorkControls .transitForm{gap:5px;margin:5px 0}
+ #chartWorkControls .transitForm label{font-size:12px;gap:3px}
+ #chartWorkControls .transitForm input{min-height:36px;padding:6px;font-size:13px}
+ #chartWorkControls .transitForm .workNotice{font-size:11px;margin:0;padding:3px 0}
+ #chartWorkControls .transitActions button,#chartWorkControls .person-actions button{min-height:36px;padding:6px;font-size:12px}
+ #chartWorkControls .person-actions{gap:5px;margin:3px 0}
+ #workspace:not(.anp-fullscreen) .chart{margin-top:6px;margin-bottom:6px}
+}
+
+/* Mobile audit: improve standalone form targets, preserve dense technical tables. */
+@media (pointer:coarse){
+ :is(#studioYBody,#detailContent) :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden])):not(table *){min-height:40px;font-size:16px;max-width:100%}
+}
+
+/* CLEAN-11: natal ek gösterge halkası stroke ile çizilir; maske renklerine dokunma. */
+body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg circle[data-natal-indicator-ring]{stroke:#192230}
+:is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg rect[data-indicator-hit]{fill:transparent;stroke:none}

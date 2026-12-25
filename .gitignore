@@ -1,0 +1,21 @@
+node_modules/
+www/
+native-www/
+legacy-web/
+android/.gradle/
+android/local.properties
+android/**/build/
+ios/App/Pods/
+ios-build/
+*.jks
+*.keystore
+
+# Kişisel arşivler ve yedekler
+/private/
+/backups/
+*.sfcht
+*.SFcht
+*.zip
+*.sqlite
+*.db
+*.bak

@@ -1,0 +1,17 @@
+ASTRO NOVA PRO 1.0 — MASTER-FINAL
+Kaynak tabanı: R297 Onarım. 25.12.2026.
+
+Yayın: www/ klasörünün içeriğini HTTPS web sunucusuna yükleyin.
+Geliştirme: KATMANLAR.md ve scripts/ üretim betiklerine bakın.
+Bu paket R297 uygulama kodunu değiştirmez.
+
+Kabul: Kullanıcı R297 son kontrollerinin tamamlandığını bildirdi.
+R294 299/299 ve R295 118/118 kayıtları önceki sürümlere aittir.
+R297 hedefli 7 kontrol ve 112 varlık derleme kayıtları reports/R297 altında.
+Bu paketleme sırasında tam regresyon veya bağımsız fiziksel cihaz testi yapılmadı.
+
+Gizlilik: Kaynakta anCases boş liste varsayılanı doğrulandı. CSV, Excel,
+SQLite ve yaygın yedek dosyası uzantıları bulunmadı. Bu sınırlı statik
+kontrol tüm dosyalarda kişisel veri bulunmadığının kesin kanıtı değildir.
+Mevcut tarayıcı kayıtları, analiz geçmişi ve eski paketler otomatik silinmez.
+Herkese açık yayın için www/ kullanın; kaynak/test raporlarını yayınlamayın.

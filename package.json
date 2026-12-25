@@ -1,0 +1,23 @@
+{
+  "name": "astro-nova-pro",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:web": "npm run audit:privacy && node scripts/restore-build.cjs",
+    "build:native": "npm run build:web && node scripts/prepare-native.cjs",
+    "android:prepare": "npm run build:native && node scripts/prepare-platform.cjs android",
+    "ios:prepare": "npm run build:native && node scripts/prepare-platform.cjs ios",
+    "audit:privacy": "node scripts/audit-private-data.cjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.0.0",
+    "@capacitor/android": "7.0.0",
+    "@capacitor/ios": "7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict');
+(async()=>{const {chartEngine:c}=await import('../src/api/chart-engine.mjs');const A=Array(31).fill(0),B=Array(31).fill(45);for(const missing of [[],[0],[3,10]]){let calls=0;const read=(t,i)=>{calls++;return missing.includes(i)?null:[i*45];};const r=c.contactTransitResult(A,B,123,true,1,45,read);assert.deepEqual(r.missing,missing);assert.equal(calls,11);assert.deepEqual(r.rows,c.contactTransitData(A,B,123,true,1,45,read));}console.log('R91 PASS (9 assertions)');})().catch(e=>{console.error(e);process.exitCode=1});

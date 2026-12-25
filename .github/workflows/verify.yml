@@ -1,0 +1,21 @@
+name: Verify source and build web
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build:web
+      - run: |
+          for t in r53-chart-api r54-chart-api r55-chart-api r56-chart-api r57-uranian-api r181-ui r182-merge r183-build r185-render r186-ring-data r187-prepared-render r188-prepared-overlays r189-pattern-symbol r190-assigned-houses r191-ui-render r192-ui-rings r193-main-ring r194-frame r195-main-aspects r196-main-links r197-point-ui r198-layers r199-focus r200-canonical r201-ephemeris r202-ephemeris-identity r203-solar-fire-parser r204-angular r205-shared-helpers r206-element-pie r207-contact-dial r208-contact-graph r209-contact-sampling r210-ring-extras r211-sky-point r212-planet-point r213-chart-points r214-sidereal-mode r215-sidereal-scope r216-vedic-provider r217-vedic-chart-data r218-dasha r219-vedic-tables r220-vedic-strength r221-vedic-preparation r222-nabhasa r223-midpoint-data r224-uranian-extras r225-uranian-exact r226-event-search r227-formula-sources r228-dial-render uranian-direction r229-dial-integration r230-dial-canonical r231-uranian-phases r232-transit-boundaries r233-transit-aspects r234-directions r235-returns r236-progression r237-forecast-views r238-rect-point r239-rect-scan r240-rect-results r241-rect-report r242-classical-data r243-almuten-rows r244-point-almuten r245-birth-hour r246-temperament-comparison r247-temperament-rows r248-temperament-score r249-temperament-result r250-medical-preferences r251-checked-ephemeris r252-civil-canonical r253-engine-init r254-altitude r255-house-provider r256-obliquity r257-hypothetical r258-minor-provider r259-direction-vector r260-uranian-provider r261-event-provider r262-local-eclipse r263-star-provider r264-star-validation r265-star-wasm r266-provider-build r267-wasm-memory r268-backend-access r269-star-vector r270-engine-lifecycle r271-engine-close r272-engine-guard r273-engine-isolation r274-study-close r275-vedic-binding r276-uranian-binding r277-rect-binding r278-classical-binding r279-boundary-audit r281-boundary-classification r282-geo-primary r283-final-bindings r285-api-coverage; do
+            node tests/$t.cjs || exit 1
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astro-nova-web
+          path: www/

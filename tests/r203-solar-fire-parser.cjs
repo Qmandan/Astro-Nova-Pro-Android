@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict');
+(async()=>{const a=await import('../www/api/solar-fire.mjs'),b=await import('../www/app/calc/sf-reader.mjs');assert.equal(a.readSF,b.readSF);const empty=new ArrayBuffer(86);new DataView(empty).setUint16(0,3,true);assert.deepEqual(b.readSF(empty),[]);for(const n of [0,1,85,87])assert.throws(()=>b.readSF(new ArrayBuffer(n)));console.log('R203 PASS: parser identity, empty valid file and four invalid buffers');})().catch(e=>{console.error(e);process.exitCode=1});

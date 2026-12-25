@@ -1,0 +1,1 @@
+  g.innerHTML = '<circle r="98" fill="#f5fafc" stroke="#7f9bab"/><text y="-34" fill="#13584e" font-size="21">' + esc(pointTag(name)) + '</text><text y="7" font-size="27" font-weight="bold" fill="#103459">' + bodyLabel(minuteLabel(x, drawOptions.rounded), signs, {}) + '</text><text y="44" fill="#315371" font-size="22">' + (house ? house + ". ev" : "—") + "</text>";

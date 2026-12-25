@@ -1,0 +1,32 @@
+  s2+='<g data-r40-ordinary="1">';
+  for (let i2 of list)
+    for (let j of list) {
+      if (a2 === b && j <= i2 || !a2[i2] || !b[j]) continue;
+      let x = a2[i2][0], y = b[j][0], d = Math.abs(diff(x, y)), ang = [60, 90, 120, 180].find((k) => Math.abs(k - d) <= drawOptions.orb);
+      if (drawOptions.aspect && V["a" + ang] !== false && (dial ? Math.abs(diff(16 * x, 16 * y)) < 16 : ang))
+        line(
+          x,
+          126,
+          y,
+          126,
+          ang === 90 || ang === 180 ? "#d85259" : "#326bd0",
+          1.35,
+          0.8
+        );
+    }
+  s2+="</g>";
+  if (layersOn && V.extras !== false && ["oob", "parallels", "contra", "minorLines"].some((k) => keys.has(k))) {
+    const planets = list.filter((i2) => i2 < 10 && a2[i2]);
+    const dec = planets.map((i2) => at(dates[0], i2, 2048)[1]), limit = sw.swe_calc_ut(dates[0], -1, 2)[0];
+    planets.forEach((i2, n2) => {
+      const x = a2[i2][0];
+      if (keys.has("oob") && Math.abs(dec[n2]) > limit) txt(x, 234, dec[n2] < 0 ? "G" : "K", "#af2440", 13, i2);
+      planets.slice(n2 + 1).forEach((j, k) => {
+        const y = a2[j][0], other = dec[n2 + 1 + k], parallel = other * dec[n2] >= 0;
+        if (keys.has(parallel ? "parallels" : "contra") && Math.abs(Math.abs(dec[n2]) - Math.abs(other)) <= orb)
+          line(x, 121, y, 121, parallel ? "#048878" : "#9927ad", 2.3, 0.88);
+        if (keys.has("minorLines") && [30, 45, 72, 135, 144, 150].some((v) => Math.abs(Math.abs(diff(x, y)) - v) <= drawOptions.orb))
+          line(x, 118, y, 118, "#b07d2c", 1.2, 0.7);
+      });
+    });
+  }

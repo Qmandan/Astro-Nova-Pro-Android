@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';
+import {createStudyRuntime} from '../www/api/study-runtime.mjs';
+const input={start:2461399.5,days:7,engine:0,z:'Tropikal',node:'Gerçek',mover:0,stepHours:3,aspectSet:0,natal:Array.from({length:31},(_,i)=>i*10),birthTimeStatus:'Biliniyor',targetHouses:false};
+const r=await createStudyRuntime();const full=r.execute({module:20,input});r.close();assert.ok(full.success);
+let messages=[];globalThis.self={postMessage:m=>messages.push(m)};await import('../www/transit-worker.mjs');
+for(const days of [7,30,90]){messages=[];console.time(`${days} days`);await self.onmessage({data:{module:20,input:{...input,days}}});console.timeEnd(`${days} days`);const result=messages.at(-1).result;assert.ok(result?.success,JSON.stringify(messages.at(-1)));assert.equal(messages.filter(m=>m.phase==='scan').length,days);assert.ok(result.data.events.length);if(days===7){const a=full.data.events,b=result.data.events;assert.equal(a.length,b.length);for(let i=0;i<a.length;i++){assert.ok(Math.abs(a[i].t-b[i].t)<1e-7);assert.deepEqual([a[i].type,a[i].body,a[i].target,a[i].angle,a[i].index],[b[i].type,b[i].body,b[i].target,b[i].angle,b[i].index]);}}console.log(days,'PASS',result.data.events.length,'events');}

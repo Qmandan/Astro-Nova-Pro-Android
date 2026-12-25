@@ -1,0 +1,1 @@
+CLEAN-13: Burç ve ev geçişleri ortak durağanlık taramasını kullanır. Örnekleme ve tolerans değişmedi. R232 96, R233 96, R209 330 PASS. Swiss 7 gün 6.173 s, 14 olay, önceki sonuçla eşleşti. 30/90 gün doğrulanmadı. Fiziksel test yok.

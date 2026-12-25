@@ -1,0 +1,7 @@
+const a=require('node:assert/strict');
+(async()=>{for(const k of ['window','document','localStorage','HTMLElement'])Object.defineProperty(globalThis,k,{get(){throw Error(k)}});
+const {chartEngine:e}=await import('../src/api/chart-engine.mjs');
+const m={method:'A',rows:[{id:'sun',quality:[1,-1],weight:2},{id:'moon',quality:[-1,1]}],birthTime:'exact',lord:0,lordMode:'manual'};
+for(const d of [360,90,45,22.5])for(const clockwise of [false,true]){const list=Array.from({length:88},(_,i)=>({id:String(i),x:i*d/88}));const input={list,focusIndex:4,d,clockwise};const r=e.studyExecute({module:17,input});a.equal(r.success,true,JSON.stringify(r));a.deepEqual(r.data,e.studyCalculate(17,{...input,focus:list[4]}));a.equal(r.data.placed[0].o.id,'4');a.equal(r.data.placed.length+r.data.omitted.length,88);a.deepEqual(JSON.parse(JSON.stringify(r)),r);a.equal(e.studyExecute({module:17,input:{...input,focusIndex:99}}).success,false);}
+const r=e.studyExecute({module:12,input:m});a.equal(r.success,true,JSON.stringify(r));a.deepEqual(r.data,e.studyCalculate(12,m));a.equal(r.data.scores.hot,2);a.equal(r.data.medicalInterpretation,null);a.deepEqual(JSON.parse(JSON.stringify(r)),r);a.equal(e.studyExecute({module:12,input:{...m,lordMode:'unselected'}}).success,false);a.equal(e.studyExecute({module:12,input:{...m,rows:[{id:'x',quality:[2,0]}]}}).success,false);console.log('R173 PASS',e.studyContractIds().length);
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,11 @@
+const a=require('node:assert/strict');
+(async()=>{const {chartEngine:e}=await import('../src/api/chart-engine.mjs');
+a.deepEqual(e.chartHighlight(0,'0','0'),{row:true,glyph:true});
+a.deepEqual(e.chartHighlight(2,'1','02'),{row:false,glyph:false});
+const d=e.chartScrubStart(1,2,3,0,100);a.equal(d.step,8);a.equal(e.chartScrubStart(1,2,3,4,900).step,16);
+a.deepEqual(e.chartScrubFinish(d,true,0,100),{ignoreUntil:null,commitFrame:null});
+a.deepEqual(e.chartScrubFinish({...d,active:true,next:2},true,0,100),{ignoreUntil:450,commitFrame:2});
+a.equal(e.chartScrubFinish({...d,active:true,next:2},false,0,100).commitFrame,null);
+a.equal(e.chartScrubFinish({...d,active:true,next:2},true,2,100).commitFrame,null);
+a.equal(e.uranianPointAction([{minor:0}],0).minor,0);a.equal(e.uranianPointAction([{}],0).minor,null);
+console.log('R62: 10 assertions PASS');})().catch(e=>{console.error(e);process.exit(1)});

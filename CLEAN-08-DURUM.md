@@ -1,0 +1,2 @@
+# CLEAN-08 — IndexedDB bağlantı adayı
+Kişi, analiz geçmişi, grup ve kişi seçim anahtarları IndexedDB üzerinden okunur ve yazılır. Diğer tercihler localStorage üzerinde kalır. Eski kayıtlar başarılı aktarım sonrası temizlenir. Arayüz eşzamanlı bellek görünümü kullanır; kalıcı yazma asenkrondur, hata uyarısı vardır. Ani kapanma ve eşzamanlı sekme davranışı doğrulanmadı. Tarayıcı testi yerel HTTP erişim engeli nedeniyle tamamlanmadı. Gerçek APK ve fiziksel cihaz testleri bekliyor. Bilinen arşiv biçimleri denetimi kapsamlı kişisel veri garantisi değildir.

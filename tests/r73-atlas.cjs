@@ -1,0 +1,12 @@
+const a=require('node:assert/strict');
+(async()=>{const m=await import('../src/api/atlas-core.mjs');const c=await import('../src/api/calendar-core.mjs');
+a.equal(m.atlasSearch(m.atlasData,'izmir')[0][0],'İzmir');
+a.equal(m.atlasSearch(m.atlasData,'istanbul')[0][0],'İstanbul');
+a.equal(m.atlasSearch(m.atlasData,'Europe/Istanbul')[0][1],'TR');
+a.equal(m.atlasSearch(m.atlasData,'').length,40);
+a.equal(m.atlasSearch(m.atlasData,'zzzzzzzz').length,0);
+a.deepEqual(m.atlasSelection(m.atlasData[2]),{place:'İzmir, TR',lat:38.4237,lon:27.1428,zone:'Europe/Istanbul'});
+a.equal(m.atlasCoordinatesValid(90,180),true);a.equal(m.atlasCoordinatesValid(91,0),false);
+a.equal(m.atlasRestoreEntries('Europe/Istanbul',{date:'01.01.2024',time:'12:00',zone:'+03:00'},false,c.timezoneChoices).length,1);
+a.equal(m.atlasRestoreEntries('Europe/Istanbul',{date:'01.01.2024',time:'12:00',zone:'+02:00'},false,c.timezoneChoices),false);
+console.log('R73 atlas 10/10 PASS; records '+m.atlasData.length);})().catch(e=>{console.error(e);process.exitCode=1});

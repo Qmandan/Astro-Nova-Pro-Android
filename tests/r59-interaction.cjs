@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+(async()=>{const {chartEngine:e}=await import('../src/api/chart-engine.mjs');
+assert.deepEqual(e.chartPointSelection(11,2,3),{focus:11,minorIndex:0,redraw:true,selectedBody:'11'});
+assert.equal(e.chartPointSelection(17,2,3).focus,2);
+assert.equal(e.chartPointSelection(16,2,1).minorIndex,5);
+assert.equal(e.chartPointSelection(0,2,1).redraw,false);
+assert.equal(e.describeChartPoint(0,[],'Natal',null,String,String),'Natal · Veri eksik');
+assert.equal(e.describeChartPoint(0,[[10,-1]],'Natal',null,String,()=> '1. ev'),'Natal · 10 · 1. ev · -1.0000°/gün ℞');
+assert.equal(e.describeChartPoint(0,[[10,null]],'Natal',null,String,()=> '1. ev'),'Natal · 10 · 1. ev · Hız uygulanmaz');
+assert.equal(e.chartExportSpec(4,['a','b','c','d']).filename,'AstroNova-d.svg');
+console.log('R59: 8 checks PASS');})().catch(e=>{console.error(e);process.exit(1)});

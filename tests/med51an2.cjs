@@ -1,0 +1,4 @@
+const current=require('./read-current-medical.cjs');
+const fs=require('fs'),assert=require('assert'),vm=require('vm');
+for(const value of ['auto','0','1','2','3','4','5','6','invalid',null]){let saved=JSON.stringify({method:'B',extended:true,lord:value,weights:{A:{asc:3}}});const storage={getItem:()=>saved,setItem:(k,v)=>saved=v};const p=current.prefs.loadMedicalPreferences(storage);current.prefs.saveMedicalPreferences(storage,p);assert.equal(p.lord,['auto','0','1','2','3','4','5','6'].includes(value)?value:'auto');assert.equal(p.method,'B');assert.equal(JSON.parse(saved).weights.A.asc,3);assert.ok(current.runtime.includes('$("medLord").value=medPrefs.lord'));assert.ok(current.runtime.includes('$("medOrb").value=medPrefs.method'));}
+assert(current.wiring());console.log('10 preference scenarios passed; source/HTML match');
