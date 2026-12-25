@@ -1084,6 +1084,10 @@ try { profileBridge=await createProfileStorage(window.localStorage,{onError:()=>
 catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtlarını korumak için uygulama başlatılmadı.'); throw error; }
 const profileStorage=profileBridge.storage;
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
+import {
+ validateProfileTransfer,
+ profileFilename
+} from './api/aspect-profile-transfer.mjs';
 import {inspectIndicatorAspects} from './api/aspect-inspector.mjs';
 import {
  minorIndicatorKey,
@@ -8345,6 +8349,11 @@ async function openAspectProfiles(){
    '<button type="button" id="anpProfileRename">İsim değiştir</button>'+
    '<button type="button" id="anpProfileDelete">Sil</button>'+
    '</div><hr>'+
+   '<h3>Profil aktarımı</h3>'+
+   '<button type="button" id="anpProfileExport">Dışa aktar</button>'+
+   '<label>Profil dosyası<input type="file" id="anpProfileFile" accept=".json,application/json"></label>'+
+   '<button type="button" id="anpProfileImport">İçe aktar</button>'+
+   '<small>İçe aktarılan profil ayrı bir kayıt olarak eklenir.</small><hr>'+
    '<button type="button" id="anpProfileBack">Orb ayarlarına dön</button>'
   );
 
@@ -8359,6 +8368,9 @@ async function openAspectProfiles(){
     "anpProfileCopy",
     "anpProfileRename",
     "anpProfileDelete",
+    "anpProfileExport",
+    "anpProfileFile",
+    "anpProfileImport",
     "anpProfileBack"
    ].map(id=>$(id))
   ];
@@ -8489,6 +8501,67 @@ async function openAspectProfiles(){
     return;
 
    run(()=>aspectProfileStore.remove(v.id));
+  };
+
+  $("anpProfileExport").onclick=async()=>{
+   if(busy)return;
+
+   busy=true;
+
+   controls.forEach(el=>el.disabled=true);
+
+   try{
+    const v=selected();
+
+    const json=await aspectProfileStore.exportProfile(v.id);
+
+    validateProfileTransfer(json);
+
+    const url=URL.createObjectURL(
+     new Blob([json],{
+      type:"application/json"
+     })
+    );
+
+    const link=document.createElement("a");
+
+    link.href=url;
+    link.download=profileFilename(v.name);
+
+    document.body.append(link);
+    link.click();
+    link.remove();
+
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+
+   }catch(error){
+    msg(error.message||"Profil aktarılamadı.");
+   }finally{
+    busy=false;
+    controls.forEach(el=>el.disabled=false);
+    refresh();
+   }
+  };
+
+  $("anpProfileImport").onclick=()=>{
+   const file=$("anpProfileFile").files?.[0];
+
+   if(!file)
+    return msg("Önce profil dosyasını seçin.");
+
+   if(file.size>2000000)
+    return msg("Profil dosyası çok büyük.");
+
+   run(async()=>{
+    const json=await file.text();
+
+    const data=validateProfileTransfer(json);
+
+    await aspectProfileStore.importProfile(
+     JSON.stringify(data),
+     newId()
+    );
+   });
   };
 
   $("anpProfileBack").onclick=()=>{
