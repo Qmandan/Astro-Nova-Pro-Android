@@ -1088,13 +1088,20 @@ import {
  createCalculationMetrics
 } from './api/calculation-metrics.mjs';
 
+import {
+ createIndicatorPositionCache
+} from './api/indicator-position-cache.mjs';
+
+const natalMinorCache=createIndicatorPositionCache();
+
 const indicatorMetrics=createCalculationMetrics();
 
 globalThis.anpIndicatorMetrics=Object.freeze({
  enable:()=>indicatorMetrics.enable(true),
  disable:()=>indicatorMetrics.enable(false),
  reset:()=>indicatorMetrics.reset(),
- report:()=>indicatorMetrics.snapshot()
+ report:()=>indicatorMetrics.snapshot(),
+ cache:()=>natalMinorCache.stats()
 });
 
 import {
@@ -2971,6 +2978,7 @@ function run(record = true) {
     calculatedZone = atlasZone;;
     E2 = eng.indexOf(p.engine);
     applyZodiacMode(sw,p.z);
+    natalMinorCache.invalidate();
     charts = dates.map((j) => [calc(j, 0), calc(j, 1)]);
     dirty = false;
     html("dirty", (charts.some(pair => pair[E2].some(x => x === null)) ? note("Seçilen motorda bazı gezegen veya ev verileri hesaplanamadı. Eksik sonuçları kullanmayın; kutup bölgelerinde ev sistemini değiştirin.") : "") + note("Zaman standardı: TT ve kaynağa göre UT1. "+dates.map((j,i)=>(i?"Transit: ":"Natal: ")+readEngineTimeScales(sw,j).mode).join(" · ")+". IERS anlık değil, 17.12.2026 veri paketi kullanılıyor."));
@@ -7483,6 +7491,24 @@ function appendLots(N,X,F,skipCustom=false){
     try{for(const v of evaluateList(custom,...formulaSources(N,X))){N.push(v.name);X.push(v.x)}}catch(e){if(page===7)throw e}
   }
 }
+function cachedNatalMinorLongitude(j,index){
+ const context=JSON.stringify([
+  j,E2,p.engine,p.z,p.h,p.node,
+  p.lat,p.lon,p.birthTimeStatus,
+  minorIds,userBodies
+ ]);
+
+ natalMinorCache.setContext(context);
+
+ return natalMinorCache.get(
+  "minor:"+index,
+  ()=>indicatorMetrics.measure(
+   "natalMinorEphemeris",
+   ()=>skyPoint(j,index)?.[0]
+  )
+ );
+}
+
 function layerCatalog() {
   const A2 = L(chartDisplayTimeFilter(charts[0][E2],p.birthTimeStatus)), J = dates[0], lotNames = names.slice(), X = A2.slice();
   appendLots(lotNames,X,birthTimeStatus(p.birthTimeStatus)==="Bilinmiyor"?null:lotSect(J,E2,+p.lon,+p.lat));
@@ -7545,7 +7571,7 @@ function layerCatalog() {
   const lotLayer=i=>["lot:"+i+":"+lotNames[31+i],lotNames[31+i],["⊗","⊙","Er","","Ce","Za","Ne","Zo"][i]||"F"+(i-7),()=>X[31+i]];
   category("Arap noktaları · Paulus","#0c725d",lotDisplayIndices(lotNames.length-31).map(lotLayer));
   if(lotDisplayIndices(lotNames.length-31,"personal").length)category("Kişisel formüller","#0c725d",lotDisplayIndices(lotNames.length-31,"personal").map(lotLayer));
-  category("Asteroitler ve küçük cisimler", "#72419c", names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n)).map((n2, i2) => ["minor:" + n2, n2 + (i2 >= 6 && i2 < 88 ? " · " + minorIds[i2 - 6] : ""), uranianMinorStyle(minorInfo(i2)?.id).sym, () => skyPoint(J, i2 + 11)?.[0]]));
+  category("Asteroitler ve küçük cisimler", "#72419c", names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n)).map((n2, i2) => ["minor:" + n2, n2 + (i2 >= 6 && i2 < 88 ? " · " + minorIds[i2 - 6] : ""), uranianMinorStyle(minorInfo(i2)?.id).sym, () => cachedNatalMinorLongitude(J,i2+11)]));
   category("Uranyen varsayımsal noktalar", "#6e3aa5", ["Cupido", "Hades", "Zeus", "Kronos", "Apollon", "Admetos", "Vulkanus", "Poseidon"].map((n2, i2) => ["hyp" + i2, n2, ["Cu", "Ha", "Ze", "Kr", "Ap", "Ad", "Vu", "Po"][i2], () => swiss(40 + i2)]));
   category("Ev başlangıçları", "#435876", range(12).map((i2) => ["cusp" + i2, names[17 + i2], "E" + (i2 + 1), () => A2[17 + i2]]));
   for (const f2 of [0, 1]) category(f2 ? "Kontra antisya" : "Antisya", f2 ? "#a4425c" : "#3757a7", range(11).map((i2) => ["mirror" + f2 + "-" + i2, names[i2] + " · " + (f2 ? "Kontra antisya" : "Antisya"), (f2 ? "K" : "A") + glyph[i2], () => A2[i2] == null ? null : mod2((f2 ? 0 : 180) - A2[i2])]));
