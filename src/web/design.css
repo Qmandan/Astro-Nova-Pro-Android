@@ -682,3 +682,26 @@ body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent 
 /* CLEAN-11: natal ek gösterge halkası stroke ile çizilir; maske renklerine dokunma. */
 body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg circle[data-natal-indicator-ring]{stroke:#192230}
 :is(#workspace .chart,#studioYBody .native-work,#detailContent .native-work) svg rect[data-indicator-hit]{fill:transparent;stroke:none}
+
+/* CLEAN-18D-UI-FIX: one vertical scroll owner in Uranian results. */
+#moduleStudio[data-uranian]:not(.studioChartFocus) #studioYBody {
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+#moduleStudio[data-uranian]:not(.studioChartFocus) #studioYBody :is(.native-work,.anpSectionContent,.scroll) {
+  max-height: none !important;
+  height: auto;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+#moduleStudio[data-uranian]:not(.studioChartFocus) #studioYBody :is(.native-table-scroll,.studioYTable,.aspectMatrixScroll) {
+  max-height: none;
+  height: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+}
