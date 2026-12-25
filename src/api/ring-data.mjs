@@ -22,7 +22,7 @@ export function preparePointHouses(items,base){
 
 // R195: preserve current main-chart aspect selection and ordering.
 const mainDiff=(x,y)=>((x-y+180)%360+360)%360-180;
-export function prepareMainAspects({a2,b,same,list,dial,V}){
+function prepareLegacyDialAspects({a2,b,same,list,dial,V}){
  const out=[];
  for(const i of list)for(const j of list){
   if(same&&j<=i||!a2[i]||!b[j])continue;
@@ -31,6 +31,73 @@ export function prepareMainAspects({a2,b,same,list,dial,V}){
  }
  return out;
 }
+
+export function prepareMainAspects({a2,b,same,list,dial,V}){
+ if(dial)return prepareLegacyDialAspects({
+  a2,b,same,list,dial,V
+ });
+ if(!V.aspect)return [];
+
+ const angles=[60,90,120,180];
+ const catalog=createAspectCatalog();
+ const minutes=Math.round(Number(V.orb)*60);
+
+ const make=(data,chartId)=>list
+  .filter(i=>Number.isFinite(data[i]?.[0]))
+  .map(i=>({
+   id:chartId+':'+i,
+   chartId,
+   longitude:data[i][0]
+  }));
+
+ const base=make(a2,'A');
+ const other=same?[]:make(b,'B');
+
+ const policy={
+  enabledAspects:Object.fromEntries(
+   catalog.map(a=>[
+    a.id,
+    a.coordinate==='longitude'&&
+    angles.includes(a.angle)
+   ])
+  ),
+  aspects:Object.fromEntries(
+   catalog.map(a=>[a.id,minutes])
+  )
+ };
+
+ const result=calculateSelectedAspects(
+  base,other,policy,{crossOnly:!same}
+ );
+
+ const byId=new Map(
+  result.points.map(p=>[p.id,p])
+ );
+ const byAspect=new Map(
+  catalog.map(a=>[a.id,a])
+ );
+ const best=new Map();
+
+ for(const hit of result.aspects){
+  const angle=byAspect.get(hit.aspectId).angle;
+  const key=pairKey(hit.a,hit.b);
+  const prev=best.get(key);
+
+  if(!prev||
+   angles.indexOf(angle)<angles.indexOf(prev.angle)){
+   best.set(key,{
+    x:byId.get(hit.a).longitude,
+    y:byId.get(hit.b).longitude,
+    angle
+   });
+  }
+ }
+
+ return [...best.values()].filter(
+  row=>V['a'+row.angle]!==false
+ );
+}
+
 export function prepareMainIndicators({a2,planets,dec,limit,keys,orb,minorOrb}){
  const out=[],enabled=new Set(keys);
  planets.forEach((i,n)=>{
