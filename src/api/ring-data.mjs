@@ -86,8 +86,8 @@ export function prepareMainAspects({a2,b,same,list,dial,V}){
   if(!prev||
    angles.indexOf(angle)<angles.indexOf(prev.angle)){
    best.set(key,{
-    x:byId.get(hit.a).longitude,
-    y:byId.get(hit.b).longitude,
+    x:a2[Number(hit.a.split(':')[1])][0],
+    y:(same?a2:b)[Number(hit.b.split(':')[1])][0],
     angle
    });
   }
