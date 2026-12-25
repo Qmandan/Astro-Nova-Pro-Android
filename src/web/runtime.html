@@ -8232,6 +8232,22 @@ function openBodyOrbSettings(){
   '</div>'+
   '<button type="button" id="anpAspectReset">Açı orblarını sıfırla</button>'+
   '<hr>'+
+  '<h3>Gösterge çiftine özel orb</h3>'+
+  '<label>Birinci gösterge ara<input id="anpPairSearchA" type="search"></label>'+
+  '<label>Birinci gösterge<select id="anpPairA">'+options+'</select></label>'+
+  '<label>İkinci gösterge ara<input id="anpPairSearchB" type="search"></label>'+
+  '<label>İkinci gösterge<select id="anpPairB">'+options+'</select></label>'+
+  '<label>Açı türü<select id="anpPairAspect">'+
+  '<option value="">Bütün majör açılar</option>'+
+  aspectOptions+'</select></label>'+
+  '<label>Özel orb (derece)<input id="anpPairOrb" type="number" min="0" max="180" step="any"></label>'+
+  '<p id="anpPairStatus"></p>'+
+  '<div class="row">'+
+  '<button type="button" id="anpPairSave">Kaydet</button>'+
+  '<button type="button" id="anpPairRemove">Özel orbu kaldır</button>'+
+  '</div>'+
+  '<button type="button" id="anpPairReset">Çift orblarını sıfırla</button>'+
+  '<hr>'+
   '<button type="button" id="anpOrbReset">Genel ve gösterge orblarını sıfırla</button>'+
   '<button type="button" id="anpOrbBack">Göstergelere dön</button>'
  );
@@ -8242,6 +8258,64 @@ function openBodyOrbSettings(){
  bindPersonSelectSearch(
   $("anpOrbSearch"),select
  );
+
+ bindPersonSelectSearch(
+  $("anpPairSearchA"),$("anpPairA")
+ );
+
+ bindPersonSelectSearch(
+  $("anpPairSearchB"),$("anpPairB")
+ );
+
+ if(entries.length>1)
+  $("anpPairB").value="1";
+
+ function pairSelection(){
+  const a=$("anpPairA").value;
+  const b=$("anpPairB").value;
+
+  if(a===""||b==="")return null;
+
+  const x=entries[Number(a)];
+  const y=entries[Number(b)];
+
+  if(!x||!y||x.id===y.id)return null;
+
+  return {
+   key:JSON.stringify([x.id,y.id].sort()),
+   aspect:$("anpPairAspect").value,
+   star:x.id.startsWith("star:")||
+        y.id.startsWith("star:")
+  };
+ }
+
+ function refreshPair(){
+  const v=pairSelection();
+
+  if(!v){
+   $("anpPairOrb").value="";
+   $("anpPairStatus").textContent=
+    "İki farklı gösterge seçin.";
+   return;
+  }
+
+  const pair=activeAspectPolicy.pairs?.[v.key];
+
+  const value=v.aspect
+   ?pair?.aspects?.[v.aspect]
+   :pair?.orbMinutes;
+
+  $("anpPairOrb").value=
+   value===undefined?"":value/60;
+
+  $("anpPairStatus").textContent=
+   (value===undefined
+    ?"Diğer orb kuralları kullanılıyor."
+    :"Çifte özel orb: "+value/60+"°")+
+   (v.star
+    ?" Sabit yıldızlarda yalnızca kavuşum ve en fazla 1° uygulanır."
+    :"");
+ }
 
  function selected(){
   if(select.value==="")return null;
@@ -8263,6 +8337,7 @@ function openBodyOrbSettings(){
 
  function refresh(){
   refreshAspect();
+  refreshPair();
   const v=selected();
   const value=v
    ?activeAspectPolicy.bodies?.[v.id]?.orbMinutes
@@ -8296,7 +8371,8 @@ function openBodyOrbSettings(){
   const controls=[
    "anpGeneralSave","anpOrbSave",
    "anpOrbRemove","anpOrbReset","anpOrbBack",
-   "anpAspectSave","anpAspectRemove","anpAspectReset"
+   "anpAspectSave","anpAspectRemove","anpAspectReset",
+   "anpPairSave","anpPairRemove","anpPairReset"
   ].map(id=>$(id));
 
   controls.forEach(el=>el.disabled=true);
@@ -8336,6 +8412,86 @@ function openBodyOrbSettings(){
  }
 
  select.onchange=refresh;
+
+ for(const id of [
+  "anpPairA","anpPairB","anpPairAspect"
+ ]){
+  $(id).onchange=refreshPair;
+ }
+
+ $("anpPairSave").onclick=()=>save(policy=>{
+  const v=pairSelection();
+
+  if(!v)
+   throw new Error("İki farklı gösterge seçin.");
+
+  const value=readOrb($("anpPairOrb"));
+
+  if(value===undefined)
+   throw new Error("Orb değeri girin.");
+
+  if(v.star&&(
+   value>60||
+   (v.aspect&&v.aspect!=="conjunction")
+  )){
+   throw new Error(
+    "Sabit yıldızlar yalnızca kavuşum ve en fazla 1° destekler."
+   );
+  }
+
+  policy.pairs??={};
+  policy.pairs[v.key]??={};
+
+  const pair=policy.pairs[v.key];
+
+  if(v.aspect){
+   pair.aspects??={};
+   pair.aspects[v.aspect]=value;
+  }else{
+   pair.orbMinutes=value;
+  }
+ });
+
+ $("anpPairRemove").onclick=()=>save(policy=>{
+  const v=pairSelection();
+
+  if(!v)return;
+
+  const pair=policy.pairs?.[v.key];
+
+  if(!pair)return;
+
+  if(v.aspect){
+   if(pair.aspects)
+    delete pair.aspects[v.aspect];
+  }else{
+   delete pair.orbMinutes;
+  }
+
+  if(pair.aspects&&
+   !Object.keys(pair.aspects).length)
+   delete pair.aspects;
+
+  if(!Object.keys(pair).length)
+   delete policy.pairs[v.key];
+ });
+
+ $("anpPairReset").onclick=()=>{
+  if(!confirm("Gösterge çiftlerinin özel orb değerleri sıfırlansın mı?"))
+   return;
+
+  save(policy=>{
+   for(const [key,pair] of Object.entries(
+    policy.pairs||{}
+   )){
+    delete pair.orbMinutes;
+    delete pair.aspects;
+
+    if(!Object.keys(pair).length)
+     delete policy.pairs[key];
+   }
+  });
+ };
 
  $("anpAspectType").onchange=refreshAspect;
 
