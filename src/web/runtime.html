@@ -1083,6 +1083,29 @@ let profileBridge;
 try { profileBridge=await createProfileStorage(window.localStorage,{onError:()=>alert('Kişi arşivi depolama hatası. Kayıt doğrulanamadı; uygulamayı kapatmadan yedek alın.')}); }
 catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtlarını korumak için uygulama başlatılmadı.'); throw error; }
 const profileStorage=profileBridge.storage;
+
+import {
+ createProfileStore,
+ openAspectProfileAdapter
+} from './api/aspect-profile.mjs';
+
+let aspectProfileStore=null;
+let activeAspectPolicy={};
+
+try{
+ const adapter=await openAspectProfileAdapter();
+ aspectProfileStore=createProfileStore(adapter);
+
+ const state=await aspectProfileStore.list();
+ const profile=state.profiles.find(
+  p=>p.id===state.active
+ );
+
+ activeAspectPolicy=profile?.policy??{};
+}catch(error){
+ console.error('Aspect profile storage:',error);
+ alert('Açı profili okunamadı. Standart orb ayarları kullanılacak.');
+}
 __export(ephemeris_v2_exports, {
   bytes: () => bytes
 });
@@ -2398,7 +2421,7 @@ function draw() {
   const showCusps = drawOptions.cusps && a2[17] && !keys.has("hideHouses");
   s2+=anpRenderMainFrame({a2,dial,M,A2,V,gap,background:extra.background,hideHouses:keys.has("hideHouses"),hideAxes:keys.has("hideAxes")});
   let list = (!layersOn && group === 1 ? range(6, 11) : range(11)).filter((i2) => !keys.has("hide" + i2)), b = mode === 2 ? charts[1][E2] : a2;
-  const ordinary=anpPrepareMainAspects({a2,b,same:a2===b,list,dial,V});
+  const ordinary=anpPrepareMainAspects({a2,b,same:a2===b,list,dial,V,profilePolicy:activeAspectPolicy});
   let indicators=[];
   if(layersOn && V.extras !== false && ["oob","parallels","contra","minorLines"].some(k=>keys.has(k))){
     const planets=list.filter(i=>i<10&&a2[i]);
@@ -2408,7 +2431,7 @@ function draw() {
   if(layersOn && V.extras !== false && V.aspect){
     const base=list.filter(i=>a2[i]).map(i=>({key:'base:'+i,name:names[i],x:a2[i][0]}));
     const visible=new Set(overlayPoints.map(q=>q.key));
-    ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180]).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
+    ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180],activeAspectPolicy).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
   }
   s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap});
   const ringInput={a2,list,dial,M,A2,mode,V,colors,names,glyph,signs,element,gap};
@@ -4910,7 +4933,7 @@ function study() {
           s2 += table(["Satır / sütun",...points.map(q=>esc(q.name))],points.map((q,i)=>[esc(q.name),...points.map((r,j)=>{
             if(j>=i)return "—";
             if(!Number.isFinite(q.x)||!Number.isFinite(r.x))return "Eksik";
-            const h=selectedMatrixHit(q,r,orb,aspectAngles);
+            const h=selectedMatrixHit(q,r,orb,aspectAngles,activeAspectPolicy);
             return h?'<b class="'+([90,180,45,135].includes(h.angle)?"red":"green")+'">'+h.angle+'°</b> '+deg(h.error):"";
           })]));
         } else s2 += table(
@@ -8914,7 +8937,7 @@ if(charts&&!location.hash){
     exportChart:()=> $("svgExport").click(),
     inspect:i=>inspectPoint(i),
     chartData:()=>{requireReady();const a=active();const rows=names.slice(0,11).map((name,i)=>({name,glyph:glyph[i],index:i,position:a[i]?pos(a[i][0]):"—",checked:!layerKeys.includes("hide"+i)}));if(mode===0&&natalReady&&drawOptions.extras!==false)for(const q of collectNatalIndicators(new Set(layerKeys)).all)rows.push({name:q.name,glyph:q.tag,key:q.key,position:pos(q.x)+houseTag(q.x,L(a)),checked:true,extra:true});return rows;},
-    selectedAspects:()=>{requireReady();if(mode!==0||!natalReady||drawOptions.extras===false)return [];const a=active(),base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&a[i]).map(i=>({key:'base:'+i,name:names[i],x:a[i][0]}));return selectedIndicatorAspects(base,collectNatalIndicators(new Set(layerKeys)).all.map(q=>({...q,extra:true})),orb).map(q=>[q.a.name,q.b.name,q.angle+'°',Math.abs(q.error).toFixed(3)+'°']);},
+    selectedAspects:()=>{requireReady();if(mode!==0||!natalReady||drawOptions.extras===false)return [];const a=active(),base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&a[i]).map(i=>({key:'base:'+i,name:names[i],x:a[i][0]}));return selectedIndicatorAspects(base,collectNatalIndicators(new Set(layerKeys)).all.map(q=>({...q,extra:true})),orb,[0,60,90,120,180],activeAspectPolicy).map(q=>[q.a.name,q.b.name,q.angle+'°',Math.abs(q.error).toFixed(3)+'°']);},
     // Read only the original natal chart and checked ephemeris service. No parallel ephemeris or fallback engine.
     technicalData:kind=>{
       requireReady();
