@@ -2465,7 +2465,7 @@ function draw() {
     const visible=new Set(overlayPoints.map(q=>q.key));
     ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180],activeAspectPolicy).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
   }
-  s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap,aspectColors:activeAspectPolicy.aspectColors});
+  s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap,aspectColors:activeAspectPolicy.aspectColors??{}});
   const ringInput={a2,list,dial,M,A2,mode,V,colors,names,glyph,signs,element,gap};
   s2+=anpRenderMainRing({...ringInput,data2:a2,r2:mode===2?175:198,outer:false});
   if(mode===2)s2+=anpRenderMainRing({...ringInput,data2:b,r2:220,outer:true});
