@@ -1,3 +1,6 @@
+import {calculateSelectedAspects} from './aspect-point-adapter.mjs';
+import {createAspectCatalog} from './aspect-catalog.mjs';
+import {pairKey} from './aspect-policy.mjs';
 // Calculation-side preparation; renderer receives only computed house assignments and aspects.
 import {chartEngine} from './chart-engine.mjs';
 export function prepareRingData({layers,list,orb,aspect}) {
@@ -42,18 +45,75 @@ export function prepareMainIndicators({a2,planets,dec,limit,keys,orb,minorOrb}){
 }
 
 // CLEAN-18: selected positional indicators, independent of visual pagination.
-export function selectedIndicatorAspects(base, extras, orb, angles=[0,60,90,120,180]) {
+
+export function selectedIndicatorAspects(
+ base,extras,orb,angles=[0,60,90,120,180]
+){
  const points=[...base,...extras].filter(q=>Number.isFinite(q.x));
- const rows=[];
- for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
-  const a=points[i],b=points[j];if(!a.extra&&!b.extra)continue;
-  const d=Math.abs(mainDiff(a.x,b.x));
-  const allowed=a.key.startsWith('star:')||b.key.startsWith('star:')?[0]:angles;
-  const limit=a.key.startsWith('star:')||b.key.startsWith('star:')?Math.min(orb,1):orb;
-  const angle=allowed.slice().sort((x,y)=>Math.abs(x-d)-Math.abs(y-d))[0];
-  if(Number.isFinite(angle)&&Math.abs(d-angle)<=limit)rows.push({a,b,x:a.x,y:b.x,angle,error:d-angle});
+ const byId=new Map(points.map(q=>[q.key,q]));
+ const catalog=createAspectCatalog();
+ const enabledAspects=Object.fromEntries(
+  catalog.map(a=>[
+   a.id,
+   a.coordinate==='longitude'&&angles.includes(a.angle)
+  ])
+ );
+ const minutes=Math.round(Number(orb)*60);
+ const policy={
+  enabledAspects,
+  aspects:Object.fromEntries(
+   catalog.map(a=>[a.id,minutes])
+  ),
+  pairs:Object.create(null)
+ };
+
+ for(let i=0;i<points.length;i++){
+  for(let j=i+1;j<points.length;j++){
+   const a=points[i],b=points[j];
+   const star=a.key.startsWith('star:')||
+              b.key.startsWith('star:');
+
+   if(!a.extra&&!b.extra){
+    policy.pairs[pairKey(a.key,b.key)]={
+     enabledAspects:Object.fromEntries(
+      catalog.map(q=>[q.id,false])
+     )
+    };
+   }else if(star){
+    policy.pairs[pairKey(a.key,b.key)]={
+     orbMinutes:Math.min(minutes,60),
+     enabledAspects:Object.fromEntries(
+      catalog.map(q=>[q.id,q.id==='conjunction'])
+     )
+    };
+   }
+  }
  }
- return rows;
+
+ const result=calculateSelectedAspects(
+  base.filter(q=>Number.isFinite(q.x)),
+  extras.filter(q=>Number.isFinite(q.x)),
+  policy
+ );
+ const byAspect=new Map(catalog.map(a=>[a.id,a]));
+ const best=new Map();
+
+ for(const hit of result.aspects){
+  const a=byId.get(hit.a),b=byId.get(hit.b);
+  const angle=byAspect.get(hit.aspectId).angle;
+  const key=pairKey(hit.a,hit.b);
+  const row={
+   a,b,x:a.x,y:b.x,angle,
+   error:hit.separation-angle
+  };
+  const previous=best.get(key);
+  if(!previous||
+   Math.abs(row.error)<Math.abs(previous.error)||
+   (Math.abs(row.error)===Math.abs(previous.error)&&
+    angles.indexOf(angle)<angles.indexOf(previous.angle))
+  )best.set(key,row);
+ }
+ return [...best.values()];
 }
 
 // CLEAN-18B: shared aspect rule for selected natal matrix cells.
