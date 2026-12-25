@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {selectedIndicatorAspects} from '../src/api/ring-data.mjs';
+import {renderCurrentMainAspects} from '../src/api/render-engine.mjs';
+const base=[{key:'base:0',name:'Sun',x:0}];
+const extras=[{key:'minor:3',name:'Juno',x:90,extra:true,calc:()=>90}];
+const rows=selectedIndicatorAspects(base,extras,5,[60,90,120,180]);
+assert.equal(rows.length,1);
+const input={ordinary:rows,indicators:[],dial:false,M:360,A2:0,gap:0};
+assert.throws(()=>renderCurrentMainAspects(input),/JSON data required/);
+const source=readFileSync(new URL('../src/web/runtime.html',import.meta.url),'utf8');
+const projection=source.match(/\.map\(\(\{x,y,angle\}\)=>\(\{x,y,angle\}\)\)\);/);
+assert.ok(projection,'Runtime must project only render data');
+const ordinary=rows.map(({x,y,angle})=>({x,y,angle}));
+assert.match(renderCurrentMainAspects({...input,ordinary}),/<line /);
+assert.doesNotThrow(()=>renderCurrentMainAspects({...input,ordinary:[]}));
+console.log('PASS: reproduced rejection; runtime projection; selected and removed indicator rendering');
