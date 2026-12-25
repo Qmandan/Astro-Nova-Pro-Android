@@ -1009,7 +1009,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </script><script type=module>
 import {chartEngine as anpSharedEngine} from './api/chart-engine.mjs';
 import {renderAssignedNatal as anpRenderNatal, renderCurrentUiRings as anpRenderRings, renderCurrentMainRing as anpRenderMainRing, renderCurrentMainFrame as anpRenderMainFrame, renderCurrentMainRim as anpRenderMainRim, renderCurrentMainAspects as anpRenderMainAspects, renderPreparedProfection as anpRenderProfection, renderAssignedPoints as anpRenderPoints} from './api/render-engine.mjs';
-import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
+import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, selectedIndicatorAspects, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
 import {createEphemerisService as anpSharedService} from './api/ephemeris-core.mjs';
 import {deg, diff, mod2, pad} from './app/calc/angular-format.mjs';
 import {personSearchKey, personSearchMatch, sfImportRows} from './app/calc/archive-core.mjs';
@@ -2374,7 +2374,8 @@ function draw() {
   $("refHouse").textContent = mode === 3 ? "" : stacked() ? "Evler · " + $("tracks").querySelector("select").selectedOptions[0].textContent + " (iç halka)" : "Evler · " + (mode === 1 ? "Transit" : "Natal");
   $("layerList").hidden = true;
   const keys = new Set(layerKeys);
-  const layersOn = natalReady && mode === 0 && !birthTimeUncertain(p.birthTimeStatus);
+  // Doğum saati belirsizliği tüm göstergeleri engellemez; konum denetimi katalogda yapılır.
+  const layersOn = natalReady && mode === 0;
   if (stacked()) {
     $("wheel").style.setProperty("--scale", zoom);
     const displayAll=mainLayers(true), displayShown=orders[mode].map(i=>displayAll[i]||profileLayer(ringProfiles[i-5],true));
@@ -2403,6 +2404,11 @@ function draw() {
     const planets=list.filter(i=>i<10&&a2[i]);
     const {dec,limit}=anpSharedService(sw,p).mainDeclinations(dates[0],planets,E2,p);
     indicators=anpPrepareMainIndicators({a2,planets,dec,limit,keys:[...keys],orb,minorOrb:V.orb});
+  }
+  if(layersOn && V.extras !== false && V.aspect){
+    const base=list.filter(i=>a2[i]).map(i=>({key:'base:'+i,name:names[i],x:a2[i][0]}));
+    const visible=new Set(overlayPoints.map(q=>q.key));
+    ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180]).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))));
   }
   s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap});
   const ringInput={a2,list,dial,M,A2,mode,V,colors,names,glyph,signs,element,gap};
@@ -7508,9 +7514,8 @@ function layerMenu(){
  $('layerSearch').oninput=populate;populate();
 }
 var layerPage=0;
-function drawNatalLayers(keys, A2, group2) {
+function collectNatalIndicators(keys) {
   const { defs,phaseEvent } = layerCatalog(), all = [];
-  $("declLegend").textContent = [keys.has("oob") ? "K / G · deklinasyon sınırı dışında" : "", keys.has("parallels") ? "Yeşil · paralel ±" + orb + "°" : "", keys.has("contra") ? "Mor · kontra paralel ±" + orb + "°" : "", keys.has("minorLines") ? "Altın · minör açılar ±" + drawOptions.orb + "°" : ""].filter(Boolean).join(" • ");
   // Ek göstergeler yalnızca açıkça seçilen anahtarlardan çizilir.
   const unknown = [];
   const alias=keys.has("preSyzygy")&&(keys.has("pre0")||keys.has("pre2"))?syzygyPhaseAlias(keys,phaseEvent([0,180])):null;
@@ -7529,6 +7534,11 @@ function drawNatalLayers(keys, A2, group2) {
     }
     all.push({ ...v, name:key2==="preSyzygy"&&alias?v.name+" · "+defs.get(alias).name:v.name, x: Number.isFinite(x) ? mod2(x) : null });
   }
+  return {all,unknown};
+}
+function drawNatalLayers(keys, A2, group2) {
+  const {all,unknown}=collectNatalIndicators(keys);
+  $("declLegend").textContent = [keys.has("oob") ? "K / G · deklinasyon sınırı dışında" : "", keys.has("parallels") ? "Yeşil · paralel ±" + orb + "°" : "", keys.has("contra") ? "Mor · kontra paralel ±" + orb + "°" : "", keys.has("minorLines") ? "Altın · minör açılar ±" + drawOptions.orb + "°" : ""].filter(Boolean).join(" • ");
   $("layersBtn").textContent = "☷ Astrolojik Göstergeler" + (all.length ? " · " + all.length : "");
   $("layersReset").hidden = !keys.size;
   const pages = Math.ceil(all.length / 36);
@@ -7554,7 +7564,7 @@ function drawNatalLayers(keys, A2, group2) {
       };
     }
   }
-  return rendered;
+  return {...rendered,all};
 }
 function showLayerPoint(i2) {
   const v = overlayPoints[i2], a2 = L(active());
@@ -8889,7 +8899,8 @@ if(charts&&!location.hash){
     setMinute:value=>{$("minuteRule").value=value;$("minuteRule").dispatchEvent(new Event("change",{bubbles:true}));refreshStudyView();},
     exportChart:()=> $("svgExport").click(),
     inspect:i=>inspectPoint(i),
-    chartData:()=>{requireReady();const a=active();return names.slice(0,11).map((name,i)=>({name,glyph:glyph[i],index:i,position:a[i]?pos(a[i][0]):"—",checked:!layerKeys.includes("hide"+i)}));},
+    chartData:()=>{requireReady();const a=active();const rows=names.slice(0,11).map((name,i)=>({name,glyph:glyph[i],index:i,position:a[i]?pos(a[i][0]):"—",checked:!layerKeys.includes("hide"+i)}));if(mode===0&&natalReady&&drawOptions.extras!==false)for(const q of collectNatalIndicators(new Set(layerKeys)).all)rows.push({name:q.name,glyph:q.tag,key:q.key,position:pos(q.x)+houseTag(q.x,L(a)),checked:true,extra:true});return rows;},
+    selectedAspects:()=>{requireReady();if(mode!==0||!natalReady||drawOptions.extras===false)return [];const a=active(),base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&a[i]).map(i=>({key:'base:'+i,name:names[i],x:a[i][0]}));return selectedIndicatorAspects(base,collectNatalIndicators(new Set(layerKeys)).all.map(q=>({...q,extra:true})),orb).map(q=>[q.a.name,q.b.name,q.angle+'°',Math.abs(q.error).toFixed(3)+'°']);},
     // Read only the original natal chart and checked ephemeris service. No parallel ephemeris or fallback engine.
     technicalData:kind=>{
       requireReady();

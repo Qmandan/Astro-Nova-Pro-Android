@@ -40,3 +40,18 @@ export function prepareMainIndicators({a2,planets,dec,limit,keys,orb,minorOrb}){
   });
  });return out;
 }
+
+// CLEAN-18: selected positional indicators, independent of visual pagination.
+export function selectedIndicatorAspects(base, extras, orb, angles=[0,60,90,120,180]) {
+ const points=[...base,...extras].filter(q=>Number.isFinite(q.x));
+ const rows=[];
+ for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+  const a=points[i],b=points[j];if(!a.extra&&!b.extra)continue;
+  const d=Math.abs(mainDiff(a.x,b.x));
+  const allowed=a.key.startsWith('star:')||b.key.startsWith('star:')?[0]:angles;
+  const limit=a.key.startsWith('star:')||b.key.startsWith('star:')?Math.min(orb,1):orb;
+  const angle=allowed.slice().sort((x,y)=>Math.abs(x-d)-Math.abs(y-d))[0];
+  if(Number.isFinite(angle)&&Math.abs(d-angle)<=limit)rows.push({a,b,x:a.x,y:b.x,angle,error:d-angle});
+ }
+ return rows;
+}

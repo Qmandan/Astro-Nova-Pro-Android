@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {selectedIndicatorAspects} from '../src/api/ring-data.mjs';
+const base=[{key:'base:0',x:0},{key:'base:1',x:90}];
+const juno={key:'minor:Juno',x:120,extra:true};
+assert.equal(selectedIndicatorAspects(base,[juno],2).length,1);
+assert.equal(selectedIndicatorAspects(base,[],2).length,0);
+assert.equal(selectedIndicatorAspects(base,[{...juno,x:null}],2).length,0);
+assert.equal(selectedIndicatorAspects(base,[{key:'star:X',x:120,extra:true}],2).length,0);
+assert.equal(selectedIndicatorAspects(base,[{key:'star:X',x:359.5,extra:true}],2).length,1);
+const many=Array.from({length:50},(_,i)=>({key:'minor:'+i,x:120,extra:true}));
+assert.equal(selectedIndicatorAspects(base,many,2).filter(q=>q.a.key==='base:0').length,50);
+console.log('CLEAN-18: 6 assertions PASS');
