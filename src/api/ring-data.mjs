@@ -1,3 +1,4 @@
+import {resolveOrb} from './aspect-policy.mjs';
 import {calculateSelectedAspects} from './aspect-point-adapter.mjs';
 import {createAspectCatalog} from './aspect-catalog.mjs';
 import {pairKey} from './aspect-policy.mjs';
@@ -114,7 +115,7 @@ export function prepareMainIndicators({a2,planets,dec,limit,keys,orb,minorOrb}){
 // CLEAN-18: selected positional indicators, independent of visual pagination.
 
 export function selectedIndicatorAspects(
- base,extras,orb,angles=[0,60,90,120,180]
+ base,extras,orb,angles=[0,60,90,120,180],profilePolicy={}
 ){
  const points=[...base,...extras].filter(q=>Number.isFinite(q.x));
  const byId=new Map(points.map(q=>[q.key,q]));
@@ -127,11 +128,21 @@ export function selectedIndicatorAspects(
  );
  const minutes=Math.round(Number(orb)*60);
  const policy={
-  enabledAspects,
-  aspects:Object.fromEntries(
-   catalog.map(a=>[a.id,minutes])
+  ...profilePolicy,
+  defaultOrbMinutes:
+   profilePolicy.defaultOrbMinutes??minutes,
+  enabledAspects:Object.fromEntries(
+   catalog.map(a=>[
+    a.id,
+    enabledAspects[a.id]&&
+    profilePolicy.enabledAspects?.[a.id]!==false
+   ])
   ),
-  pairs:Object.create(null)
+  aspects:{...profilePolicy.aspects},
+  pairs:Object.assign(
+   Object.create(null),
+   profilePolicy.pairs||{}
+  )
  };
 
  for(let i=0;i<points.length;i++){
@@ -148,7 +159,14 @@ export function selectedIndicatorAspects(
     };
    }else if(star){
     policy.pairs[pairKey(a.key,b.key)]={
-     orbMinutes:Math.min(minutes,60),
+     orbMinutes:Math.min(
+      60,
+      resolveOrb(
+       policy,
+       catalog.find(q=>q.id==='conjunction'),
+       a.key,b.key
+      ).minutes
+     ),
      enabledAspects:Object.fromEntries(
       catalog.map(q=>[q.id,q.id==='conjunction'])
      )
