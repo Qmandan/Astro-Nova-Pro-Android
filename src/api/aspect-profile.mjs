@@ -2,7 +2,24 @@
 import {validateProfileTransfer} from './aspect-profile-transfer.mjs';
 const clone = x => JSON.parse(JSON.stringify(x));
 const fresh = () => ({version:1,active:'default',profiles:[{id:'default',name:'Standart',policy:{},custom:[]}]});
-function validate(p){if(!p||typeof p.id!=='string'||!p.id||typeof p.name!=='string'||!p.name.trim()||!p.policy||typeof p.policy!=='object'||Array.isArray(p.policy)||!Array.isArray(p.custom))throw new TypeError('Invalid profile');return clone(p);}
+function validate(p){
+ if(!p||typeof p.id!=='string'||
+    !p.id.trim()||
+    typeof p.name!=='string'||
+    !p.name.trim()||
+    !p.policy||
+    typeof p.policy!=='object'||
+    Array.isArray(p.policy)||
+    !Array.isArray(p.custom))
+  throw new TypeError('Invalid profile');
+
+ return validateProfileTransfer(
+  JSON.stringify({
+   version:1,
+   profile:p
+  })
+ ).profile;
+}
 export function createProfileStore(adapter){
  let queue=Promise.resolve();
  const run=fn=>{const job=queue.then(fn);queue=job.catch(()=>{});return job;};
