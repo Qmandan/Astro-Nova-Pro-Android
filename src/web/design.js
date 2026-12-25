@@ -927,6 +927,204 @@ function renderTechnical(d){
  }
 }
 const tabs=['Konumlar','Açılar','Evler','Açı Kalıpları','Harita Şekli','Tablolar'];for(const t of tabs){const b=button(t,()=>safe(()=>{analysis=t;renderAnalysis()}));$('analysisTabs').append(b)}
+let aspectSettingsBusy=false;
+
+function renderInlineAspectSettings(dest,state){
+ const policy=state.policy;
+
+ const entries=[
+  ["conjunction","Kavuşum",0,"#326bd0"],
+  ["opposition","Karşıt",180,"#d85259"],
+  ["trine","Üçgen",120,"#326bd0"],
+  ["square","Kare",90,"#d85259"],
+  ["sextile","Sekstil",60,"#326bd0"]
+ ];
+
+ const panel=el('div');
+ panel.id='inlineAspectSettings';
+ panel.style.cssText=
+  'width:100%;grid-column:1/-1;min-width:0';
+
+ const table=el('table');
+ table.style.cssText=
+  'width:100%;table-layout:fixed;font-size:13px';
+
+ const header=el('tr');
+
+ for(const [label,width] of [
+  ['Renk','14%'],
+  ['Açı','29%'],
+  ['Orb','42%'],
+  ['Durum','15%']
+ ]){
+  const th=el('th',label);
+  th.style.width=width;
+  header.append(th);
+ }
+
+ table.append(header);
+
+ async function update(id,field,value){
+  if(aspectSettingsBusy)return;
+
+  aspectSettingsBusy=true;
+
+  const controls=[
+   ...panel.querySelectorAll('button,input')
+  ];
+
+  controls.forEach(c=>c.disabled=true);
+
+  try{
+   await api().updateAspectSettings(
+    id,field,value
+   );
+
+   refreshChart();
+
+  }catch(error){
+   fail(error);
+  }finally{
+   aspectSettingsBusy=false;
+   controls.forEach(c=>c.disabled=false);
+
+   delete dest.dataset.aspectSignature;
+
+   if(analysis==='Açılar')
+    renderAnalysis();
+  }
+ }
+
+ for(const [id,name,angle,defaultColor] of entries){
+  const tr=el('tr');
+
+  const colorCell=el('td');
+  const color=el('input');
+
+  color.type='color';
+  color.value=
+   policy.aspectColors?.[id]??defaultColor;
+
+  color.style.cssText=
+   'width:30px;height:30px;padding:2px';
+
+  color.setAttribute('aria-label',name+' rengi');
+
+  color.onchange=()=>update(
+   id,'aspectColors',color.value
+  );
+
+  colorCell.append(color);
+
+  const nameCell=el('td');
+  nameCell.append(
+   el('div',name),
+   el('small',angle+'°')
+  );
+
+  const orbCell=el('td');
+  const group=el('div');
+
+  group.style.cssText=
+   'display:flex;align-items:center;gap:2px;justify-content:center';
+
+  const minutes=
+   policy.aspects?.[id]??
+   policy.defaultOrbMinutes??
+   Math.round(state.generalOrb*60);
+
+  const input=el('input');
+  input.type='number';
+  input.min='0';
+  input.max='180';
+  input.step='any';
+  input.inputMode='decimal';
+
+  input.style.cssText=
+   'width:46px;min-width:0;padding:4px;text-align:center';
+
+  input.value=String(
+   Number((minutes/60).toFixed(4))
+  );
+
+  input.setAttribute('aria-label',name+' orb');
+
+  input.onchange=()=>{
+   const raw=input.value.trim();
+   const n=Number(raw);
+
+   if(raw===''){
+    update(id,'aspects',null);
+    return;
+   }
+
+   if(!Number.isFinite(n)||n<0||n>180){
+    input.value=String(minutes/60);
+    return;
+   }
+
+   update(id,'aspects',Math.round(n*60));
+  };
+
+  const minus=button('−',()=>update(
+   id,'aspects',Math.max(0,minutes-30)
+  ));
+
+  const plus=button('+',()=>update(
+   id,'aspects',Math.min(10800,minutes+30)
+  ));
+
+  for(const b of [minus,plus]){
+   b.style.cssText=
+    'padding:4px;min-width:23px';
+  }
+
+  group.append(minus,input,plus);
+  orbCell.append(group);
+
+  const stateCell=el('td');
+  const toggle=el('input');
+
+  toggle.type='checkbox';
+  toggle.setAttribute('role','switch');
+  toggle.setAttribute(
+   'aria-label',name+' etkin'
+  );
+
+  toggle.checked=
+   policy.enabledAspects?.[id]!==false;
+
+  toggle.style.cssText=
+   'width:23px;height:23px;accent-color:#299b58';
+
+  toggle.onchange=()=>update(
+   id,'enabledAspects',toggle.checked
+  );
+
+  stateCell.append(toggle);
+
+  tr.append(
+   colorCell,nameCell,orbCell,stateCell
+  );
+
+  table.append(tr);
+ }
+
+ panel.append(table);
+
+ panel.append(el(
+  'small',
+  'Orb değerleri derece cinsindedir. ± 0,5°.'
+ ));
+
+ if(!state.available){
+  panel.querySelectorAll('button,input')
+   .forEach(c=>c.disabled=true);
+ }
+
+ dest.append(panel);
+}
+
 function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('analysisTabs').children].forEach(x=>x.classList.toggle('active',x.textContent===analysis));
  // Keep technical rows and folds mounted during unchanged native observer refreshes.
  if(analysis==='Tablolar'){if(d.dataset.analysisKind!=='Tablolar'){forgetProjection(d);d.replaceChildren();d.dataset.analysisKind='Tablolar';}delete d.dataset.positionSignature;renderTechnical(d);return}
@@ -943,7 +1141,12 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
  const changed=mirror(root,d,analysis);if(changed){const titles=[...d.querySelectorAll('.r40Title')],results=[...d.querySelectorAll('.r40Results')],hide=analysis==='Açı Kalıpları'?1:0;for(const n of [titles[hide],results[hide]])if(n)n.hidden=true;const btn=d.querySelector('.r40Toggle');if(btn)btn.hidden=true;d.append(button('Diğer haritalarda incele',()=>safe(()=>openNativePage(60,'Açı Kalıpları ve Harita Şekilleri'))))}
  refreshChart();
  }
- else if(analysis==='Açılar'){const rows=api().selectedAspects(),signature=JSON.stringify(rows);if(d.dataset.aspectSignature===signature&&d.children.length)return;d.dataset.aspectSignature=signature;d.replaceChildren(button('Açı matrisi',()=>safe(()=>openNativePage(59,'Açı matrisi'))),button('Paralel ve kontraparalel',()=>safe(()=>openNativePage(10,'Paralel açılar'))),
+ else if(analysis==='Açılar'){
+ if(aspectSettingsBusy)return;
+
+ const settings=api().aspectSettingsState();
+ const rows=api().selectedAspects();
+ const signature=JSON.stringify([rows,settings]);if(d.dataset.aspectSignature===signature&&d.children.length)return;d.dataset.aspectSignature=signature;d.replaceChildren(button('Açı matrisi',()=>safe(()=>openNativePage(59,'Açı matrisi'))),button('Paralel ve kontraparalel',()=>safe(()=>openNativePage(10,'Paralel açılar'))),
  button('Açı ve orb ayarları',()=>safe(()=>{
   api().openAspectSettings();
   syncModal();
@@ -951,7 +1154,11 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
  button('Açı ve orb profilleri',()=>safe(async()=>{
   await api().openAspectProfileSettings();
   syncModal();
- })));if(rows.length){d.append(el('p','Seçili ek göstergelerin açıları'));const t=el('table');for(const values of [['A','B','Açı','Orb'],...rows]){const tr=el('tr');for(const v of values)tr.append(el('td',v));t.append(tr)}d.append(t)}}
+ })));
+
+ renderInlineAspectSettings(d,settings);
+
+ if(rows.length){d.append(el('p','Seçili ek göstergelerin açıları'));const t=el('table');for(const values of [['A','B','Açı','Orb'],...rows]){const tr=el('tr');for(const v of values)tr.append(el('td',v));t.append(tr)}d.append(t)}}
 }
 function openNativePage(i,title){currentPage=i;currentModule=title;api().openPage(i);applySavedModule();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudio();showStudio()}
 // Person archive: native records plus stable IDs, groups and notes.
