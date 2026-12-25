@@ -85,6 +85,33 @@ export function projectAspectPolicy(profile={},points=[]){
  return {...profile,bodies,pairs};
 }
 
+
+function constrainAspectPairs(policy,catalog,angles){
+ const pairs=Object.create(null);
+
+ for(const [key,pair] of Object.entries(
+  policy.pairs||{}
+ )){
+  pairs[key]={
+   ...pair,
+   enabledAspects:Object.fromEntries(
+    catalog.map(a=>[
+     a.id,
+     a.coordinate==='longitude'&&
+     angles.includes(a.angle)&&
+     (
+      pair.enabledAspects?.[a.id]??
+      policy.enabledAspects?.[a.id]??
+      a.enabled
+     )
+    ])
+   )
+  };
+ }
+
+ policy.pairs=pairs;
+}
+
 export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
  if(dial)return prepareLegacyDialAspects({
   a2,b,same,list,dial,V
@@ -128,6 +155,8 @@ export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
   ),
   aspects:{...projected.aspects}
  };
+
+ constrainAspectPairs(policy,catalog,angles);
 
  const result=calculateSelectedAspects(
   base,other,policy,{crossOnly:!same}
@@ -220,7 +249,15 @@ export function selectedIndicatorAspects(
      )
     };
    }else if(star){
-    policy.pairs[pairKey(a.key,b.key)]={
+    const key=pairKey(a.key,b.key);
+    const previous=policy.pairs[key]||{};
+    const conjunctionEnabled=
+     previous.enabledAspects?.conjunction??
+     policy.enabledAspects.conjunction;
+
+    policy.pairs[key]={
+     ...previous,
+     aspects:{},
      orbMinutes:Math.min(
       60,
       resolveOrb(
@@ -230,12 +267,14 @@ export function selectedIndicatorAspects(
       ).minutes
      ),
      enabledAspects:Object.fromEntries(
-      catalog.map(q=>[q.id,q.id==='conjunction'])
+      catalog.map(q=>[q.id,q.id==='conjunction'&&conjunctionEnabled])
      )
     };
    }
   }
  }
+
+ constrainAspectPairs(policy,catalog,angles);
 
  const result=calculateSelectedAspects(
   base.filter(q=>Number.isFinite(q.x)),
@@ -272,7 +311,7 @@ export function selectedMatrixHit(a,b,orb,angles,profilePolicy={}){
  const star=a.key.startsWith('star:')||
             b.key.startsWith('star:');
 
- const allowed=star?[0]:angles;
+ const allowed=star?angles.filter(a=>a===0):angles;
 
  const idA='matrix:A:'+a.key;
  const idB='matrix:B:'+b.key;
