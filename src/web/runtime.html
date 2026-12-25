@@ -2622,7 +2622,7 @@ function mainLayers(displayOnly=false) {
   function shift(delta) {
     return a2.map((q) => uValid(q?.[0]) && Number.isFinite(delta) ? [uNorm(q[0] + delta), null] : null);
   }
-  return [a2, b, prog, shift(solarArcSigned(a2[0]?.[0],prog[0]?.[0])), shift(a2[10] ? -a2[10][0] : null)].map((raw,i2)=>i2===1?raw:(displayOnly?chartDisplayTimeFilter:chartTimeFilter)(raw,p.birthTimeStatus)).map((raw, i2) => ({ name: chartNames[i2]+(i2===1?"":chartTimeNotice(p.birthTimeStatus)), raw, v: raw.map((q) => q?.[0]), speed: raw.map((q) => q?.[1]) })).map((v,i)=>extendRing(v,[dates[0],dates[1],secondaryProgressJD(dates[0],dates[1]),dates[0],dates[0]][i],i===3?(prog[0]&&a2[0]?prog[0][0]-a2[0][0]:NaN):i===4?(a2[10]?-a2[10][0]:NaN):null))
+  return [a2, b, prog, shift(solarArcSigned(a2[0]?.[0],prog[0]?.[0])), shift(a2[10] ? -a2[10][0] : null)].map((raw,i2)=>i2===1?raw:(displayOnly?chartDisplayTimeFilter:chartTimeFilter)(raw,p.birthTimeStatus)).map((raw, i2) => ({ name: chartNames[i2]+(i2===1?"":chartTimeNotice(p.birthTimeStatus)), raw, v: raw.map((q) => q?.[0]), speed: raw.map((q) => q?.[1]) })).map((v,i)=>extendRing(v,[dates[0],dates[1],dates[0]+(dates[1]-dates[0])/365.2422,dates[0],dates[0]][i],i===3?(prog[0]&&a2[0]?prog[0][0]-a2[0][0]:NaN):i===4?(a2[10]?-a2[10][0]:NaN):null))
 }
 function controls(order, options) {
   return order.map((k, i2) => {
@@ -2631,7 +2631,6 @@ function controls(order, options) {
   }).join("");
 }
 function ringMinorEntries(){
- if(drawOptions.extras===false)return [];
  const seen=new Set();return names.slice(11,17).concat(builtNames,userBodies.map(o=>o.n)).flatMap((n,j)=>{const id=[1,2,3,4,2060,5145][j]??minorIds[j-6]??userBodies[j-6-minorIds.length]?.id;if(!layerKeys.includes('minor:'+n)||!Number.isInteger(id)||seen.has(id))return [];seen.add(id);return [{id,n,j,i:j<6?j+11:j+25}];});
 }
 function extendRing(view,epoch,delta=null){return extendRingData(view,epoch,delta,ringMinorEntries(),skyPoint);}
@@ -2647,16 +2646,14 @@ function stacked() {
   return mode === 2 || mode === 4;
 }
 function renderLayers(list) {
-  list=[...new Set([...list,...ringMinorEntries().map(e=>e.i)])].filter(i=>!layerKeys.includes("hide"+i));
   const all = mainLayers(), order = orders[mode];
   updateProfiles();
   shown = order.map((i2) => all[i2] || profileLayer(ringProfiles[i2 - 5]));
   html("tracks", controls(order, [...chartNames, ...ringProfiles.map((q) => "Arşiv · " + q.name + " · " + q.date)]));
   html("type", shown.length + " halka");
-  html("positions", table(["Cisim", ...shown.map((q) => q.name)], list.map((i2) => [body(i2), ...shown.map((q) => pos(q.v[i2]) + ((i2 < 17 || i2>=31) ? houseTag(q.v[i2], shown[0].v) : "") + (q.speed[i2] < 0 ? " <span class=red>℞</span>" : ""))])));
+  html("positions", table(["Cisim", ...shown.map((q) => q.name)], list.map((i2) => [body(i2), ...shown.map((q) => pos(q.v[i2]) + (i2 < 17 ? houseTag(q.v[i2], shown[0].v) : "") + (q.speed[i2] < 0 ? " <span class=red>℞</span>" : ""))])));
   html("status", note((shown[0].v[29]==null?"ASC bilinmiyor; yönelim 0° Koç referanslı. Evler gösterilmez.":"Evler iç halkaya göre hesaplanır.") + (shown.some((q) => list.some((i2) => q.v[i2] == null)) ? "<br>Eksik konumlar çizilmedi." : "")));
   html("info", order.some((i2) => i2 >= 5) ? "Arşivdeki doğum anı ve konum · Ortak motor, zodyak, düğüm ve ev sistemi · Eksenler iç halkaya göre" : esc(p.date + " → " + p.transit) + " · Evler ve eksenler iç halkaya göre");
-  return list;
 }
 function studioStack(views, order) {
   if (page === 61 && $("animated")?.querySelector(".stack")?.dataset.order === "1,0") order = [1, 0];
@@ -3014,7 +3011,7 @@ function render() {
   $("tracks").hidden = !stacked();
   $("chart").classList.toggle("multi", stacked());
   $("result").classList.toggle("multi", stacked());
-  if (stacked()) list=renderLayers(list);
+  if (stacked()) renderLayers(list);
   $("positions").querySelectorAll("tbody tr").forEach((tr, j) => {
     tr.dataset.body = list[j];
     tr.tabIndex = 0;
@@ -7298,12 +7295,11 @@ function houseTag(x, base) {
 function inspectPoint(i2) {
   const box2 = $("inspector");
   if (i2 >= 11 && i2 < 17) openMinor(i2 - 11);
-  else if(stacked()&&i2>=31){const e=ringMinorEntries().find(e=>e.i===i2);if(e)openMinor(e.j,shown);}
   if (i2 < 17) focus = i2;
   function describe(a2, label) {
     if (!a2[i2]) return label + " · Veri eksik";
     const [x, v] = a2[i2], base = stacked() ? shown[0].v : L(a2);
-    return label + " · " + pos(x) + (i2 >= 17 && i2<31 ? "" : " · " + houseLabel(x, base) + " · " + (v == null ? "Hız uygulanmaz" : v.toFixed(4) + "°/gün") + (v < 0 ? " ℞" : ""));
+    return label + " · " + pos(x) + (i2 >= 17 ? "" : " · " + houseLabel(x, base) + " · " + (v == null ? "Hız uygulanmaz" : v.toFixed(4) + "°/gün") + (v < 0 ? " ℞" : ""));
   }
   box2.hidden = false;
   box2.innerHTML = "<b>" + body(i2) + "</b><div>" + describe(active(), layer() ? "Transit" : "Natal") + (mode === 2 ? "<br>" + describe(charts[1][E2], "Transit") : "") + "</div>";

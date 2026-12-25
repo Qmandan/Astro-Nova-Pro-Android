@@ -4,7 +4,7 @@ export function prepareRingData({layers,list,orb,aspect}) {
  if(!Array.isArray(layers)||layers.length<1||layers.length>4) throw new RangeError('1–4 rings required');
  const base=layers[0].v, houses=layers.map(({v})=>Object.fromEntries(list.map(i=>[i,chartEngine.houseIndex(v[i],base)]))), aspects=[];
  if(aspect) for(let k=layers.length===1?0:1;k<layers.length;k++) for(const i of list) for(const j of list){
-  const x=base[i],y=layers[k].v[j];if(!Number.isFinite(x)||!Number.isFinite(y)||!k&&i>=j)continue;
+  const x=base[i],y=layers[k].v[j];if(x==null||y==null||!k&&i>=j)continue;
   const r=(x-y+180)%360,d=Math.abs((r<0?(r+360)%360:r===0?0:r)-180),angle=[60,90,120,180].find(a=>Math.abs(a-d)<=orb);
   if(angle)aspects.push({x,y,angle});
  }
