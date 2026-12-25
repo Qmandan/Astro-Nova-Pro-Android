@@ -9,5 +9,14 @@ const refs=lines.flatMap((line,i)=>/\bsw\b/.test(line)?[{line:base+i,text:line.t
 const direct=lines.flatMap((line,i)=>/\bsw\s*(?:\.|\[)/.test(line)?[base+i]:[]);
 const counts=Object.fromEntries(['data','calc','chart'].map(k=>[k,fs.readdirSync(path.join(root,'src/web/app',k)).filter(f=>f.endsWith('.mjs')).length]));
 assert.equal(direct.length,0,'Direct sw property access in runtime');
-assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),70);
+
+const inventory=require('./r279-boundary-inventory.json');
+for(const k of ['data','calc','chart']){
+ const actual=fs.readdirSync(
+  path.join(root,'src/web/app',k)
+ ).filter(f=>f.endsWith('.mjs')).sort();
+ assert.deepEqual(actual,inventory.modules[k],
+  'Module inventory changed: '+k);
+}
+
 console.log(JSON.stringify({counts,swReferenceLines:refs.length,directPropertyAccessLines:direct,refs},null,2));
