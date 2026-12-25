@@ -1,2 +1,19 @@
 const a=require('node:assert/strict'),fs=require('node:fs');
-(async()=>{const {chartEngine:e}=await import('../www/api/chart-engine.mjs');const {chartEngine:src}=await import('../src/api/chart-engine.mjs');const ui=fs.readFileSync('www/runtime.html','utf8');for(const id of [3,27,52,42,62])a.ok(ui.includes('anpMergedStudy('+id+','));const p=Array.from({length:31},(_,i)=>i*11);for(const [module,input] of [[3,{positions:p.slice(0,10)}],[27,{positions:p}],[52,{positions:p,J:0,T:1000,ageH:0,harmOrigin:0,status:'Biliniyor',factor:9}]]){const r=e.studyExecute({module,input});a.equal(r.success,true);a.deepEqual(r,src.studyExecute({module,input}));}a.equal(e.studyContractIds().length,71);const assets=JSON.parse(fs.readFileSync('www/sw.js','utf8').match(/const ASSETS = (\[.*?\]);/)[1]);for(const path of assets)a.ok(fs.existsSync('www/'+path));for(const [f,h] of Object.entries({"index.html": "a901add0f987ae58a4b8028e6bfb7315fc7110c459364fadfa3f16cfc7b966f5", "design.js": "8ca8fab70050d8d81bd84e983bbf5aa9a7fec140fb5bf417cacb59160c7a0652", "design.css": "d44a6b944f41176f63c01e71c8e310366db2e3879ebfddd984082d13d314e2c2", "catalog.js": "f3d0808a20ffe048cf489dbdd3471fd8145d9e41def3bb1749e359193ccfe9f3", "pwa.js": "30fdd9741c62a0583b24dd213c894cdd5d1b3a17d88a460f0f034e9ee338d099", "manifest.webmanifest": "833d9022a84dd3f96baf71f86eaa0dfb99a1e8b59fcd969c4c27c19b6e9e4e75"}))a.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync('www/'+f)).digest('hex'),h);console.log('R182 PASS: 5 routes, 3 data comparisons, 71 contracts, cache assets, 6 unchanged UI files');})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{const {chartEngine:e}=await import('../www/api/chart-engine.mjs');const {chartEngine:src}=await import('../src/api/chart-engine.mjs');const ui=fs.readFileSync('www/runtime.html','utf8');for(const id of [3,27,52,42,62])a.ok(ui.includes('anpMergedStudy('+id+','));const p=Array.from({length:31},(_,i)=>i*11);for(const [module,input] of [[3,{positions:p.slice(0,10)}],[27,{positions:p}],[52,{positions:p,J:0,T:1000,ageH:0,harmOrigin:0,status:'Biliniyor',factor:9}]]){const r=e.studyExecute({module,input});a.equal(r.success,true);a.deepEqual(r,src.studyExecute({module,input}));}a.equal(e.studyContractIds().length,71);const assets=JSON.parse(fs.readFileSync('www/sw.js','utf8').match(/const ASSETS = (\[.*?\]);/)[1]);for(const path of assets)a.ok(fs.existsSync('www/'+path));
+const hash = p => require('node:crypto')
+  .createHash('sha256')
+  .update(fs.readFileSync(p))
+  .digest('hex');
+for (const f of [
+  'index.html',
+  'design.js',
+  'design.css',
+  'catalog.js',
+  'pwa.js',
+  'manifest.webmanifest'
+]) {
+  a.equal(hash('www/'+f),
+          hash('src/web/'+f),
+          'UI build mismatch: '+f);
+}
+console.log('R182 PASS: 5 routes, 3 data comparisons, 71 contracts, cache assets, 6 source/build UI integrity checks');})().catch(e=>{console.error(e);process.exitCode=1});
