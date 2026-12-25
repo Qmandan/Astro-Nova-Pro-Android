@@ -883,7 +883,7 @@ async function fullscreen(){const w=$('workspace'),active=w.classList.contains('
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('workspace').classList.contains('anp-fullscreen')){document.body.classList.remove('anp-fullscreen-fallback');$('workspace').classList.remove('anp-fullscreen');$('chartFullscreen').textContent='⛶';$('chartFullscreen').setAttribute('aria-label','Tam ekran');$('chartFullscreen').title='Tam ekran';$('viewOptions').hidden=false}});
 // Actual native results instead of prototype positions.
 const technicalMenus=[
- ['Astronomik koordinatlar','coordinates'],['Gezegen hızları','speeds'],['Ev koordinatları','houses'],
+ ['Astronomik koordinatlar','coordinates'],['Gezegen hızları','speeds'],['Ev koordinatları','houses'],['Ev yerleşimleri','placements'],
  ['Açı matrisi',59],['Açısal uzaklıklar','distances'],['Paralel ve kontraparalel',10],['Deklinasyon dışı',4],
  ['Antisya ve kontra-antisya',3],['Temel asaletler','dignities'],['Element ve nitelik puanları',11],
  ['Almuten Figuris puanları',13],['Nokta Almuten’i',14],['Karşılıklı ağırlama',15],['Kura noktaları dereceleri',6],['Orta noktalar','midpoints']
@@ -902,7 +902,7 @@ function closeTechnical(menu){
  }
 }
 function renderTechnical(d){
- const s=api().presentationState(),revision=JSON.stringify([s.name,s.p]);
+ const s=api().presentationState(),revision=JSON.stringify([s.name,s.p,s.mode,api().chartData()]);
  let menu=d.querySelector('.technicalMenu');
  if(menu){
   if(menu.dataset.revision===revision)return;

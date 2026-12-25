@@ -64,3 +64,12 @@ export function selectedMatrixHit(a,b,orb,angles){
  const hit=(star?[0]:angles).slice().sort((x,y)=>Math.abs(x-d)-Math.abs(y-d))[0];
  return Number.isFinite(hit)&&Math.abs(hit-d)<=(star?Math.min(orb,1):orb)?{angle:hit,error:hit-d}:null;
 }
+
+// CLEAN-18C: positional tables share the selected point set, not the drawing page.
+export function positionalPairs(points){
+ const rows=[];
+ for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+  const a=points[i],b=points[j];rows.push({a,b,distance:Number.isFinite(a.x)&&Number.isFinite(b.x)?Math.abs(mainDiff(a.x,b.x)):null});
+ }
+ return rows;
+}
