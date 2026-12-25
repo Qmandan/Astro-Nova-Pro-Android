@@ -1083,6 +1083,7 @@ let profileBridge;
 try { profileBridge=await createProfileStorage(window.localStorage,{onError:()=>alert('Kişi arşivi depolama hatası. Kayıt doğrulanamadı; uygulamayı kapatmadan yedek alın.')}); }
 catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtlarını korumak için uygulama başlatılmadı.'); throw error; }
 const profileStorage=profileBridge.storage;
+import {resetOrbOverrides} from './api/aspect-policy.mjs';
 
 import {
  createProfileStore,
@@ -8249,6 +8250,9 @@ function openBodyOrbSettings(){
   '<button type="button" id="anpPairReset">Çift orblarını sıfırla</button>'+
   '<hr>'+
   '<button type="button" id="anpOrbReset">Genel ve gösterge orblarını sıfırla</button>'+
+  '<hr>'+
+  '<button type="button" id="anpAllOrbReset">Tüm orb ayarlarını varsayılana döndür</button>'+
+  '<small>Gösterge seçimleri ve diğer profil ayarları korunur.</small>'+
   '<button type="button" id="anpOrbBack">Göstergelere dön</button>'
  );
 
@@ -8372,7 +8376,8 @@ function openBodyOrbSettings(){
    "anpGeneralSave","anpOrbSave",
    "anpOrbRemove","anpOrbReset","anpOrbBack",
    "anpAspectSave","anpAspectRemove","anpAspectReset",
-   "anpPairSave","anpPairRemove","anpPairReset"
+   "anpPairSave","anpPairRemove","anpPairReset",
+   "anpAllOrbReset"
   ].map(id=>$(id));
 
   controls.forEach(el=>el.disabled=true);
@@ -8579,6 +8584,20 @@ function openBodyOrbSettings(){
     if(!Object.keys(body).length)
      delete policy.bodies[id];
    }
+  });
+ };
+
+ $("anpAllOrbReset").onclick=()=>{
+  if(!confirm("Aktif profilin tüm özel orb değerleri sıfırlansın mı?"))
+   return;
+
+  save(policy=>{
+   const next=resetOrbOverrides(policy);
+
+   for(const key of Object.keys(policy))
+    delete policy[key];
+
+   Object.assign(policy,next);
   });
  };
 

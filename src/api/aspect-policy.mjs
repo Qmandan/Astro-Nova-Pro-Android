@@ -10,3 +10,30 @@ export function resolveOrb(policy,aspect,a,b){
  for(const [source,value] of levels)if(value!==undefined)return {minutes:valid(value),source};
  throw new RangeError('No orb defined');
 }
+
+
+// Reset orb overrides without changing calculation,
+// visibility, analysis or aspect-selection preferences.
+export function resetOrbOverrides(policy={}){
+ const next=JSON.parse(JSON.stringify(policy));
+
+ delete next.defaultOrbMinutes;
+ delete next.aspects;
+
+ for(const section of ['bodies','pairs']){
+  if(!next[section])continue;
+
+  for(const [id,entry] of Object.entries(next[section])){
+   delete entry.orbMinutes;
+   delete entry.aspects;
+
+   if(!Object.keys(entry).length)
+    delete next[section][id];
+  }
+
+  if(!Object.keys(next[section]).length)
+   delete next[section];
+ }
+
+ return next;
+}
