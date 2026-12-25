@@ -116,7 +116,8 @@ const tests=[
   "tests/r290-medical-preferences.cjs",
   "tests/adv-aspect-08a.mjs",
   "tests/adv-aspect-08b.mjs",
-  "tests/adv-aspect-08c.mjs"
+  "tests/adv-aspect-08c.mjs",
+  "tests/adv-aspect-08d.mjs"
 ];
 const passed=[],failed=[];
 for(const t of tests){

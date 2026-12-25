@@ -184,12 +184,29 @@ export function selectedIndicatorAspects(
 }
 
 // CLEAN-18B: shared aspect rule for selected natal matrix cells.
+
 export function selectedMatrixHit(a,b,orb,angles){
- if(!Number.isFinite(a.x)||!Number.isFinite(b.x))return null;
- const star=a.key.startsWith('star:')||b.key.startsWith('star:');
- const d=Math.abs(mainDiff(a.x,b.x));
- const hit=(star?[0]:angles).slice().sort((x,y)=>Math.abs(x-d)-Math.abs(y-d))[0];
- return Number.isFinite(hit)&&Math.abs(hit-d)<=(star?Math.min(orb,1):orb)?{angle:hit,error:hit-d}:null;
+ if(!Number.isFinite(a.x)||
+    !Number.isFinite(b.x))return null;
+
+ const star=a.key.startsWith('star:')||
+            b.key.startsWith('star:');
+
+ const allowed=star?[0]:angles;
+
+ const rows=selectedIndicatorAspects(
+  [{...a,key:'matrix:A:'+a.key,extra:false}],
+  [{...b,key:'matrix:B:'+b.key,extra:true}],
+  star?Math.min(orb,1):orb,
+  allowed
+ );
+
+ const hit=rows[0];
+
+ return hit?{
+  angle:hit.angle,
+  error:hit.error
+ }:null;
 }
 
 // CLEAN-18C: positional tables share the selected point set, not the drawing page.
