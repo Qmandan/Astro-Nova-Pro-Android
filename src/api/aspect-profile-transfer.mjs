@@ -89,6 +89,23 @@ export function validateProfileTransfer(json){
 
  checkRule(policy);
 
+ if(policy.aspectColors!==undefined){
+  if(!object(policy.aspectColors))
+   throw new Error('Geçersiz açı renkleri.');
+
+  for(const [id,color] of Object.entries(
+   policy.aspectColors
+  )){
+   if(![
+    'conjunction','opposition',
+    'trine','square','sextile'
+   ].includes(id)||
+    typeof color!=='string'||
+    !/^#[0-9a-f]{6}$/i.test(color))
+    throw new Error('Geçersiz açı rengi.');
+  }
+ }
+
  for(const field of ['bodies','pairs']){
   if(policy[field]===undefined)continue;
 

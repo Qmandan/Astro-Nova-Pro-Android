@@ -2465,7 +2465,7 @@ function draw() {
     const visible=new Set(overlayPoints.map(q=>q.key));
     ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180],activeAspectPolicy).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
   }
-  s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap});
+  s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap,aspectColors:activeAspectPolicy.aspectColors});
   const ringInput={a2,list,dial,M,A2,mode,V,colors,names,glyph,signs,element,gap};
   s2+=anpRenderMainRing({...ringInput,data2:a2,r2:mode===2?175:198,outer:false});
   if(mode===2)s2+=anpRenderMainRing({...ringInput,data2:b,r2:220,outer:true});
@@ -8680,11 +8680,11 @@ function openBodyOrbSettings(){
  ).join("");
 
  const aspectColors={
-  conjunction:"#8954c4",
-  opposition:"#ef4444",
-  trine:"#4caf50",
-  square:"#ef4444",
-  sextile:"#4caf50"
+  conjunction:"#326bd0",
+  opposition:"#d85259",
+  trine:"#326bd0",
+  square:"#d85259",
+  sextile:"#326bd0"
  };
 
  const aspectOrder=[
@@ -8703,7 +8703,7 @@ function openBodyOrbSettings(){
   aspectOrder.map(id=>{
    const a=aspectEntries.find(v=>v.id===id);
    return '<tr>'+
-    '<td><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:'+aspectColors[id]+'"></span></td>'+
+    '<td><input type="color" id="anpColor_'+id+'" aria-label="'+esc(a.name)+' renk" value="'+aspectColors[id]+'" style="width:30px;height:30px;padding:2px"></td>'+
     '<td>'+esc(a.name)+'</td>'+
     '<td><button type="button" id="anpMinus_'+id+'">−</button></td>'+
     '<td><input aria-label="'+esc(a.name)+' orb" type="number" min="0" max="180" step="any" style="width:65px" id="anpValue_'+id+'"></td>'+
@@ -8715,7 +8715,8 @@ function openBodyOrbSettings(){
   '<small>Boş değer genel orb kuralını kullanır.</small>';
 
  show("Açı ve orb ayarları",
-  aspectTable+'<hr>'+
+  aspectTable+
+  '<button type="button" id="anpColorReset">Açı renklerini sıfırla</button><hr>'+
   '<button type="button" id="anpOpenProfiles">Açı ve orb profilleri</button><hr>'+
   '<label>Genel orb (derece)'+
   '<input id="anpGeneralOrb" type="number" min="0" max="180" step="any"></label>'+
@@ -8854,6 +8855,12 @@ function openBodyOrbSettings(){
 
  function refresh(){
   for(const id of aspectOrder){
+   const color=$("anpColor_"+id);
+   if(color)
+    color.value=
+     activeAspectPolicy.aspectColors?.[id]??
+     aspectColors[id];
+
    const enabled=$("anpEnabled_"+id);
 
    if(enabled)
@@ -8904,7 +8911,8 @@ function openBodyOrbSettings(){
    "anpOrbRemove","anpOrbReset","anpOrbBack",
    "anpAspectSave","anpAspectRemove","anpAspectReset",
    "anpPairSave","anpPairRemove","anpPairReset",
-   "anpAllOrbReset","anpOpenProfiles"
+   "anpAllOrbReset","anpOpenProfiles",
+   "anpColorReset"
   ].map(id=>$(id));
 
   for(const id of aspectOrder){
@@ -8912,7 +8920,8 @@ function openBodyOrbSettings(){
     $("anpMinus_"+id),
     $("anpPlus_"+id),
     $("anpValue_"+id),
-    $("anpEnabled_"+id)
+    $("anpEnabled_"+id),
+    $("anpColor_"+id)
    );
   }
 
@@ -8952,6 +8961,16 @@ function openBodyOrbSettings(){
  }
 
  for(const id of aspectOrder){
+  const color=$("anpColor_"+id);
+
+  color.onchange=()=>{
+   const value=color.value;
+   save(policy=>{
+    policy.aspectColors??={};
+    policy.aspectColors[id]=value;
+   });
+  };
+
   const enabled=$("anpEnabled_"+id);
 
   enabled.onchange=()=>{
@@ -8998,6 +9017,10 @@ function openBodyOrbSettings(){
    });
   }
  }
+
+ $("anpColorReset").onclick=()=>save(policy=>{
+  delete policy.aspectColors;
+ });
 
  select.onchange=refresh;
 
