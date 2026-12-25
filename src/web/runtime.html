@@ -1009,7 +1009,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </script><script type=module>
 import {chartEngine as anpSharedEngine} from './api/chart-engine.mjs';
 import {renderAssignedNatal as anpRenderNatal, renderCurrentUiRings as anpRenderRings, renderCurrentMainRing as anpRenderMainRing, renderCurrentMainFrame as anpRenderMainFrame, renderCurrentMainRim as anpRenderMainRim, renderCurrentMainAspects as anpRenderMainAspects, renderPreparedProfection as anpRenderProfection, renderAssignedPoints as anpRenderPoints} from './api/render-engine.mjs';
-import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, selectedIndicatorAspects, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
+import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, selectedIndicatorAspects, selectedMatrixHit, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
 import {createEphemerisService as anpSharedService} from './api/ephemeris-core.mjs';
 import {deg, diff, mod2, pad} from './app/calc/angular-format.mjs';
 import {personSearchKey, personSearchMatch, sfImportRows} from './app/calc/archive-core.mjs';
@@ -4888,7 +4888,7 @@ function study() {
             "Transit × Natal",
             "Transit × Transit"
           ]) + choose("minorAsp", "Açılar", ["Ana", "Ana ve minör", "22,5° katları"]) + choose("pointSet", "Noktalar", [
-            "Gezegenler",
+            "Gezegenler + seçili natal göstergeler",
             "Gezegenler ve eksenler",
             "Gezegenler ve küçük cisimler",
             "Tüm küçük cisimler",
@@ -4903,7 +4903,17 @@ function study() {
           w = cfg.matrix === 2 ? trans : natal;
           s2 += para("Ek cisimler Swiss dosyalarından alınır. Eksik konumlar hesaplamaya katılmaz.");
         }
-        s2 += table(
+        if (!cfg.matrix && !cfg.pointSet) {
+          const points=range(11).filter(i=>!layerKeys.includes('hide'+i)).map(i=>({key:'base:'+i,name:names[i],x:A2[i]}));
+          if(drawOptions.extras!==false)points.push(...collectNatalIndicators(new Set(layerKeys)).all);
+          const aspectAngles=cfg.minorAsp===2?range(9).map(k=>k*22.5):cfg.minorAsp?angles:major;
+          s2 += table(["Satır / sütun",...points.map(q=>esc(q.name))],points.map((q,i)=>[esc(q.name),...points.map((r,j)=>{
+            if(j>=i)return "—";
+            if(!Number.isFinite(q.x)||!Number.isFinite(r.x))return "Eksik";
+            const h=selectedMatrixHit(q,r,orb,aspectAngles);
+            return h?'<b class="'+([90,180,45,135].includes(h.angle)?"red":"green")+'">'+h.angle+'°</b> '+deg(h.error):"";
+          })]));
+        } else s2 += table(
           ["Satır / sütun", ...ls.map((i2) => cfg.pointSet === 3 ? esc(skyNames[i2]) : names[i2])],
           ls.map((i2) => [
             matrixBody(i2),

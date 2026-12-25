@@ -55,3 +55,12 @@ export function selectedIndicatorAspects(base, extras, orb, angles=[0,60,90,120,
  }
  return rows;
 }
+
+// CLEAN-18B: shared aspect rule for selected natal matrix cells.
+export function selectedMatrixHit(a,b,orb,angles){
+ if(!Number.isFinite(a.x)||!Number.isFinite(b.x))return null;
+ const star=a.key.startsWith('star:')||b.key.startsWith('star:');
+ const d=Math.abs(mainDiff(a.x,b.x));
+ const hit=(star?[0]:angles).slice().sort((x,y)=>Math.abs(x-d)-Math.abs(y-d))[0];
+ return Number.isFinite(hit)&&Math.abs(hit-d)<=(star?Math.min(orb,1):orb)?{angle:hit,error:hit-d}:null;
+}

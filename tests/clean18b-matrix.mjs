@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {selectedMatrixHit as hit} from '../src/api/ring-data.mjs';
+const a={key:'base:0',x:0}, b={key:'minor:Juno',x:120};
+assert.equal(hit(a,b,2,[0,120]).angle,120);
+assert.equal(hit(a,b,2,[0,90]),null);
+assert.equal(hit(a,{key:'star:X',x:120},2,[0,120]),null);
+assert.equal(hit(a,{key:'star:X',x:359.5},2,[0,120]).angle,0);
+assert.equal(hit(a,{key:'star:X',x:358.5},2,[0,120]),null);
+assert.equal(hit(a,{...b,x:null},2,[0,120]),null);
+assert.equal(hit(a,{...b,x:45},2,[0,45]).angle,45);
+console.log('CLEAN-18B: 7 assertions PASS');
