@@ -7326,6 +7326,32 @@ function houseTag(x, base) {
   if (!Number.isFinite(x)) return "";
   return ' <small class="houseTag">' + houseLabel(x, base) + "</small>";
 }
+
+function planetNatalInspectorHTML(index){
+ if(!charts||
+    mode!==0||
+    stacked()||
+    !Number.isInteger(index)||
+    index<0||index>=11)
+  return "";
+
+ const natal=chartDisplayTimeFilter(
+  charts[0][E2],p.birthTimeStatus
+ );
+
+ const x=natal[index]?.[0];
+
+ if(!Number.isFinite(x))
+  return "";
+
+ return "<h4>Natal açılar</h4>"+
+  natalInspectorHTML({
+   key:"base:"+index,
+   name:names[index],
+   x
+  });
+}
+
 function inspectPoint(i2) {
   const box2 = $("inspector");
   if (i2 >= 11 && i2 < 17) openMinor(i2 - 11);
@@ -7338,6 +7364,10 @@ function inspectPoint(i2) {
   box2.hidden = false;
   box2.innerHTML = "<b>" + body(i2) + "</b><div>" + describe(active(), layer() ? "Transit" : "Natal") + (mode === 2 ? "<br>" + describe(charts[1][E2], "Transit") : "") + "</div>";
   if (stacked()) box2.innerHTML = "<b>" + body(i2) + "</b> · Ev referansı " + shown[0].name + "<div>" + shown.map((q) => describe(q.raw, q.name)).join("<br>") + "</div>";
+  if(mode===0&&!stacked()&&i2>=0&&i2<11){
+   box2.innerHTML+=planetNatalInspectorHTML(i2);
+  }
+
   if (mode === 3 && i2 < 17) {
     draw();
     detail();
