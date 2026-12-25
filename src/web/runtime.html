@@ -8175,6 +8175,192 @@ function dl06cP3LayerSections(){
 function dl06cP3LayerRows(entries,keys){
  return entries.map((v,i)=>'<div class="dl06c-indicator-row"><label><input type="checkbox" data-dllayer="'+i+'" '+(keys.has(v.key)!==v.invert?"checked":"")+'><span class="dl06c-layer-symbol">'+esc(v.tag)+'</span><span>'+esc(v.name)+'</span></label>'+(v.key.startsWith("minor:")?infoButton(keyIndex(v.key)):"")+'</div>').join("");
 }
+
+function openBodyOrbSettings(){
+ if(!charts)return msg("Harita henüz hazır değil.");
+ if(!aspectProfileStore)return msg("Açı profili depolaması kullanılamıyor.");
+
+ const entries=[...layerCatalog().defs.values()]
+  .filter(v=>
+   /^hide(?:[0-9]|10)$/.test(v.key)||
+   (typeof v.calc==="function"&&
+    !["profYear","profMonth"].includes(v.key))
+  )
+  .map(v=>({
+   id:/^hide[0-9]+$/.test(v.key)
+    ?"base:"+v.key.slice(4):v.key,
+   name:v.name
+  }));
+
+ const options=entries.map((v,i)=>
+  '<option value="'+i+'">'+esc(v.name)+'</option>'
+ ).join("");
+
+ show("Özel orb ayarları",
+  '<label>Genel orb (derece)'+
+  '<input id="anpGeneralOrb" type="number" min="0" max="180" step="any"></label>'+
+  '<button type="button" id="anpGeneralSave">Genel orbu kaydet</button>'+
+  '<hr>'+
+  '<label>Gösterge ara<input id="anpOrbSearch" type="search"></label>'+
+  '<label>Gösterge<select id="anpOrbBody">'+options+'</select></label>'+
+  '<label>Özel orb (derece)'+
+  '<input id="anpBodyOrb" type="number" min="0" max="180" step="any"></label>'+
+  '<p id="anpOrbStatus"></p>'+
+  '<div class="row">'+
+  '<button type="button" id="anpOrbSave">Kaydet</button>'+
+  '<button type="button" id="anpOrbRemove">Genel kurala dön</button>'+
+  '</div><hr>'+
+  '<button type="button" id="anpOrbReset">Genel ve gösterge orblarını sıfırla</button>'+
+  '<button type="button" id="anpOrbBack">Göstergelere dön</button>'
+ );
+
+ const select=$("anpOrbBody");
+ let busy=false;
+
+ bindPersonSelectSearch(
+  $("anpOrbSearch"),select
+ );
+
+ function selected(){
+  if(select.value==="")return null;
+  return entries[Number(select.value)]||null;
+ }
+
+ function refresh(){
+  const v=selected();
+  const value=v
+   ?activeAspectPolicy.bodies?.[v.id]?.orbMinutes
+   :undefined;
+
+  $("anpGeneralOrb").value=
+   activeAspectPolicy.defaultOrbMinutes===undefined
+   ?"":activeAspectPolicy.defaultOrbMinutes/60;
+
+  $("anpBodyOrb").value=
+   value===undefined?"":value/60;
+
+  $("anpOrbStatus").textContent=
+   value===undefined
+    ?"Genel orb kuralları kullanılıyor."
+    :"Özel orb: "+value/60+"°";
+ }
+
+ function readOrb(input){
+  if(input.value.trim()==="")return undefined;
+  const n=Number(input.value);
+  if(!Number.isFinite(n)||n<0||n>180)
+   throw new Error("Orb 0 ile 180 derece arasında olmalıdır.");
+  return Math.round(n*60);
+ }
+
+ async function save(change){
+  if(busy)return;
+  busy=true;
+
+  const controls=[
+   "anpGeneralSave","anpOrbSave",
+   "anpOrbRemove","anpOrbReset","anpOrbBack"
+  ].map(id=>$(id));
+
+  controls.forEach(el=>el.disabled=true);
+
+  try{
+   const state=await aspectProfileStore.list();
+   const profile=state.profiles.find(
+    p=>p.id===state.active
+   );
+
+   if(!profile)throw new Error("Aktif profil bulunamadı.");
+
+   const policy=JSON.parse(
+    JSON.stringify(profile.policy)
+   );
+
+   change(policy);
+
+   await aspectProfileStore.save({
+    ...profile,policy
+   });
+
+   activeAspectPolicy=policy;
+
+   render();
+
+   if($("anpOrbStatus"))refresh();
+
+   msg("Orb ayarları kaydedildi.");
+  }catch(error){
+   console.error(error);
+   msg(error.message||"Orb ayarı kaydedilemedi.");
+  }finally{
+   busy=false;
+   controls.forEach(el=>el.disabled=false);
+  }
+ }
+
+ select.onchange=refresh;
+
+ $("anpGeneralSave").onclick=()=>save(policy=>{
+  const value=readOrb($("anpGeneralOrb"));
+
+  if(value===undefined)
+   delete policy.defaultOrbMinutes;
+  else
+   policy.defaultOrbMinutes=value;
+ });
+
+ $("anpOrbSave").onclick=()=>save(policy=>{
+  const v=selected();
+  if(!v)throw new Error("Gösterge seçin.");
+
+  const value=readOrb($("anpBodyOrb"));
+  if(value===undefined)
+   throw new Error("Orb değeri girin.");
+
+  policy.bodies??={};
+
+  policy.bodies[v.id]={
+   ...policy.bodies[v.id],
+   orbMinutes:value
+  };
+ });
+
+ $("anpOrbRemove").onclick=()=>save(policy=>{
+  const v=selected();
+  if(v&&policy.bodies?.[v.id]){
+   delete policy.bodies[v.id].orbMinutes;
+
+   if(!Object.keys(policy.bodies[v.id]).length)
+    delete policy.bodies[v.id];
+  }
+ });
+
+ $("anpOrbReset").onclick=()=>{
+  if(!confirm("Genel ve göstergeye özel orb değerleri sıfırlansın mı?"))
+   return;
+
+  save(policy=>{
+   delete policy.defaultOrbMinutes;
+
+   for(const [id,body] of Object.entries(
+    policy.bodies||{}
+   )){
+    delete body.orbMinutes;
+
+    if(!Object.keys(body).length)
+     delete policy.bodies[id];
+   }
+  });
+ };
+
+ $("anpOrbBack").onclick=()=>{
+  close();
+  dl06cP3OpenLayers();
+ };
+
+ refresh();
+}
+
 function dl06cP3OpenLayers(){
  if(!charts)return msg("Harita henüz hazır değil.");
  if(mode!==0)return msg("Ek göstergeler doğum haritasında seçilebilir.");
@@ -8183,6 +8369,18 @@ function dl06cP3OpenLayers(){
  let index=Math.max(0,groups.findIndex(g=>g.title===dl06cP3LayerGroup)),shownEntries=[];
  let keys=new Set(layerKeys);
  $("dl06cLayerTabs").innerHTML=groups.map((g,i)=>'<button type="button" data-dllayertab="'+i+'">'+esc(g.title)+'</button>').join("");
+
+ if(!$("anpBodyOrbButton")){
+  const button=document.createElement("button");
+  button.id="anpBodyOrbButton";
+  button.type="button";
+  button.textContent="Özel orb ayarları";
+  $("dl06cLayerTabs").insertAdjacentElement(
+   "beforebegin",button
+  );
+ }
+
+ $("anpBodyOrbButton").onclick=openBodyOrbSettings;
  $("dl06cLayerSearch").value="";
  function renderList(resetScroll=false){
   const group=groups[index];dl06cP3LayerGroup=group.title;
