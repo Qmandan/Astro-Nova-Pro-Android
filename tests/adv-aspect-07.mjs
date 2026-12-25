@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createProfileStore,openAspectProfileAdapter} from '../src/api/aspect-profile.mjs';
+let data;const adapter={read:async()=>data,write:async v=>{data=v}};const s=createProfileStore(adapter);
+assert.equal((await s.list()).active,'default');
+await s.save({id:'a',name:'Dar orb',policy:{defaultOrbMinutes:0},custom:[]});
+await s.activate('a');assert.equal((await s.list()).active,'a');
+await s.duplicate('a','b','Kopya');assert.equal((await s.list()).profiles[2].policy.defaultOrbMinutes,0);
+await s.importProfile(await s.exportProfile('a'),'c');assert.equal((await s.list()).profiles.length,4);
+await assert.rejects(s.duplicate('a','b','x'));await assert.rejects(s.remove('default'));
+await s.remove('a');assert.equal((await s.list()).active,'default');
+await s.activate('b');await s.reset();assert.equal((await s.list()).active,'default');assert.equal((await s.list()).profiles.length,3);
+assert.deepEqual(await createProfileStore(adapter).list(),await s.list());
+await assert.rejects(s.save({id:'bad'}));await assert.rejects(openAspectProfileAdapter(null));
+console.log('ADV-ASPECT-07 PASS: 11 assertions');
