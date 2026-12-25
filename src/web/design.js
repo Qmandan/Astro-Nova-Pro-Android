@@ -928,6 +928,7 @@ function renderTechnical(d){
 }
 const tabs=['Konumlar','Açılar','Evler','Açı Kalıpları','Harita Şekli','Tablolar'];for(const t of tabs){const b=button(t,()=>safe(()=>{analysis=t;renderAnalysis()}));$('analysisTabs').append(b)}
 let aspectSettingsBusy=false;
+const expandedAspectGroups=new Set();
 
 function renderInlineAspectSettings(dest,state){
  const policy=state.policy;
@@ -995,7 +996,39 @@ function renderInlineAspectSettings(dest,state){
   }
  }
 
- for(const [id,name,angle,defaultColor] of entries){
+ const sections=[['major','Majör açılar',entries]];
+ for(const [category,title] of [['minor','Minör açılar'],['harmonic','Harmonik açılar']]){
+  const items=(state.extended||[]).filter(a=>a.category===category)
+   .sort((a,b)=>a.angle-b.angle)
+   .map(a=>[a.id,a.tr,a.angle,a.color,a.orbMinutes]);
+  if(items.length)sections.push([category,title,items]);
+ }
+
+ for(const [category,title,items] of sections){
+ const body=el('tbody');
+ if(category!=='major'){
+  const head=el('tr'),cell=el('td');
+  cell.colSpan=4;
+  const count=items.filter(([id])=>policy.enabledAspects?.[id]===true).length;
+  const fold=button('',()=>{
+   if(body.hidden)expandedAspectGroups.add(category);
+   else expandedAspectGroups.delete(category);
+   sync();
+  });
+  fold.style.cssText='width:100%;text-align:left;padding:10px;font-weight:600';
+  body.id='aspectRows-'+category;
+  fold.setAttribute('aria-controls',body.id);
+  function sync(){
+   body.hidden=!expandedAspectGroups.has(category);
+   body.style.display=body.hidden?'none':'table-row-group';
+   fold.setAttribute('aria-expanded',String(!body.hidden));
+   fold.textContent=(body.hidden?'▸ ':'▾ ')+title+' · '+count+'/'+items.length;
+  }
+  sync();
+  cell.append(fold);head.append(cell);table.append(head);
+ }
+ table.append(body);
+ for(const [id,name,angle,defaultColor,catalogOrb] of items){
   const tr=el('tr');
 
   const colorCell=el('td');
@@ -1017,9 +1050,10 @@ function renderInlineAspectSettings(dest,state){
   colorCell.append(color);
 
   const nameCell=el('td');
+  nameCell.style.overflowWrap='anywhere';
   nameCell.append(
    el('div',name),
-   el('small',angle+'°')
+   el('small',angle.toLocaleString('tr-TR',{maximumFractionDigits:3})+'°')
   );
 
   const orbCell=el('td');
@@ -1029,7 +1063,7 @@ function renderInlineAspectSettings(dest,state){
    'display:flex;align-items:center;gap:2px;justify-content:center';
 
   const minutes=
-   policy.aspects?.[id]??
+   policy.aspects?.[id]??catalogOrb??
    policy.defaultOrbMinutes??
    Math.round(state.generalOrb*60);
 
@@ -1092,7 +1126,7 @@ function renderInlineAspectSettings(dest,state){
   );
 
   toggle.checked=
-   policy.enabledAspects?.[id]!==false;
+   policy.enabledAspects?.[id]??(category==='major');
 
   toggle.style.cssText=
    'width:23px;height:23px;accent-color:#299b58';
@@ -1107,7 +1141,8 @@ function renderInlineAspectSettings(dest,state){
    colorCell,nameCell,orbCell,stateCell
   );
 
-  table.append(tr);
+  body.append(tr);
+ }
  }
 
  panel.append(table);
@@ -1130,7 +1165,7 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
  if(analysis==='Tablolar'){if(d.dataset.analysisKind!=='Tablolar'){forgetProjection(d);d.replaceChildren();d.dataset.analysisKind='Tablolar';}delete d.dataset.positionSignature;renderTechnical(d);return}
  const singlePositions=analysis==='Konumlar'&&!api().rings();
  const kind=singlePositions?'single':analysis;
- if(d.dataset.analysisKind!==kind){forgetProjection(d);d.replaceChildren();delete d.dataset.positionSignature;d.dataset.analysisKind=kind;}
+ if(d.dataset.analysisKind!==kind){delete d.dataset.aspectSignature;forgetProjection(d);d.replaceChildren();delete d.dataset.positionSignature;d.dataset.analysisKind=kind;}
  let rows=null;if(singlePositions){const g=nativeDoc().getElementById('groups');if(g.children[0]&&!g.children[0].classList.contains('on'))g.children[0].click();rows=api().chartData();const signature=JSON.stringify(rows);if(d.dataset.positionSignature===signature&&d.querySelector('.resultRow'))return;d.dataset.positionSignature=signature;}else delete d.dataset.positionSignature;
  if(singlePositions)d.replaceChildren();
  if(analysis==='Konumlar'&&!singlePositions){mirror(nativeDoc().getElementById('positions'),d,'ring-positions');return}
@@ -1158,7 +1193,7 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
 
  renderInlineAspectSettings(d,settings);
 
- if(rows.length){d.append(el('p','Seçili ek göstergelerin açıları'));const t=el('table');for(const values of [['A','B','Açı','Orb'],...rows]){const tr=el('tr');for(const v of values)tr.append(el('td',v));t.append(tr)}d.append(t)}}
+ if(rows.length){d.append(el('p','Seçili göstergelerin açıları'));const t=el('table');for(const values of [['A','B','Açı','Orb'],...rows]){const tr=el('tr');for(const v of values)tr.append(el('td',v));t.append(tr)}d.append(t)}}
 }
 function openNativePage(i,title){currentPage=i;currentModule=title;api().openPage(i);applySavedModule();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudio();showStudio()}
 // Person archive: native records plus stable IDs, groups and notes.

@@ -96,10 +96,7 @@ export function validateProfileTransfer(json){
   for(const [id,color] of Object.entries(
    policy.aspectColors
   )){
-   if(![
-    'conjunction','opposition',
-    'trine','square','sextile'
-   ].includes(id)||
+   if(!createAspectCatalog().some(a=>a.coordinate==='longitude'&&a.id===id)||
     typeof color!=='string'||
     !/^#[0-9a-f]{6}$/i.test(color))
     throw new Error('Geçersiz açı rengi.');

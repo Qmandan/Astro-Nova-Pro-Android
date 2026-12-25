@@ -1,3 +1,4 @@
+import {natalAngles,natalOrbs,extendedAspects} from './natal-aspects.mjs';
 import {resolveOrb} from './aspect-policy.mjs';
 import {calculateSelectedAspects} from './aspect-point-adapter.mjs';
 import {createAspectCatalog} from './aspect-catalog.mjs';
@@ -118,7 +119,7 @@ export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
  });
  if(!V.aspect)return [];
 
- const angles=[60,90,120,180].filter(
+ const angles=natalAngles([60,90,120,180],profilePolicy).filter(
   angle=>V['a'+angle]!==false
  );
  const catalog=createAspectCatalog();
@@ -155,7 +156,7 @@ export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
     projected.enabledAspects?.[a.id]!==false
    ])
   ),
-  aspects:{...projected.aspects}
+  aspects:natalOrbs(projected)
  };
 
  constrainAspectPairs(policy,catalog,angles);
@@ -196,15 +197,19 @@ export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
  );
 }
 
-export function prepareMainIndicators({a2,planets,dec,limit,keys,orb,minorOrb}){
+export function prepareMainIndicators({a2,planets,dec,limit,keys,orb,minorOrb,profilePolicy={}}){
  const out=[],enabled=new Set(keys);
+ const legacyAngles=[30,45,72,135,144,150].filter(angle=>{
+  const a=extendedAspects.find(row=>row.angle===angle);
+  return !Object.hasOwn(profilePolicy.enabledAspects??{},a.id);
+ });
  planets.forEach((i,n)=>{
   const x=a2[i][0];
   if(enabled.has('oob')&&Math.abs(dec[n])>limit)out.push({kind:'oob',x,i,south:dec[n]<0});
   planets.slice(n+1).forEach((j,k)=>{
    const y=a2[j][0],other=dec[n+1+k],parallel=other*dec[n]>=0;
    if(enabled.has(parallel?'parallels':'contra')&&Math.abs(Math.abs(dec[n])-Math.abs(other))<=orb)out.push({kind:parallel?'parallel':'contra',x,y});
-   if(enabled.has('minorLines')&&[30,45,72,135,144,150].some(v=>Math.abs(Math.abs(mainDiff(x,y))-v)<=minorOrb))out.push({kind:'minor',x,y});
+   if(enabled.has('minorLines')&&legacyAngles.some(v=>Math.abs(Math.abs(mainDiff(x,y))-v)<=minorOrb))out.push({kind:'minor',x,y});
   });
  });return out;
 }
@@ -212,8 +217,9 @@ export function prepareMainIndicators({a2,planets,dec,limit,keys,orb,minorOrb}){
 // CLEAN-18: selected positional indicators, independent of visual pagination.
 
 export function selectedIndicatorAspects(
- base,extras,orb,angles=[0,60,90,120,180],profilePolicy={}
+ base,extras,orb,angles=[0,60,90,120,180],profilePolicy={},includeBase=false
 ){
+ if(angles.some(x=>x!==0))angles=natalAngles(angles,profilePolicy);
  const points=[...base,...extras].filter(q=>Number.isFinite(q.x));
  const byId=new Map(points.map(q=>[q.key,q]));
  const catalog=createAspectCatalog();
@@ -235,7 +241,7 @@ export function selectedIndicatorAspects(
     profilePolicy.enabledAspects?.[a.id]!==false
    ])
   ),
-  aspects:{...profilePolicy.aspects},
+  aspects:natalOrbs(profilePolicy),
   pairs:Object.assign(
    Object.create(null),
    profilePolicy.pairs||{}
@@ -248,7 +254,7 @@ export function selectedIndicatorAspects(
    const star=a.key.startsWith('star:')||
               b.key.startsWith('star:');
 
-   if(!a.extra&&!b.extra){
+   if(!includeBase&&!a.extra&&!b.extra){
     policy.pairs[pairKey(a.key,b.key)]={
      enabledAspects:Object.fromEntries(
       catalog.map(q=>[q.id,false])
@@ -306,6 +312,10 @@ export function selectedIndicatorAspects(
   )best.set(key,row);
  }
  return [...best.values()];
+}
+
+export function selectedNatalAspects(base,extras,orb,angles,policy){
+ return selectedIndicatorAspects(base,extras,orb,angles,policy,true);
 }
 
 // CLEAN-18B: shared aspect rule for selected natal matrix cells.

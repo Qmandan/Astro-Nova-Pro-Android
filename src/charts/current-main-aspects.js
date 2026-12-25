@@ -4,9 +4,10 @@ function currentMainAspects({ordinary,indicators,dial,M,A2,gap,aspectColors}){
  const line=(x,r2,y,t2,c,w=1,o2=1)=>{let [u,v]=xy(x,r2),[g,h2]=xy(y,t2);s2+='<line x1="'+u+'" y1="'+v+'" x2="'+g+'" y2="'+h2+'" stroke="'+c+'" stroke-width="'+w+'" opacity="'+o2+'"/>';};
  const txt=(x,r2,t2,c,size,i2='')=>{let [u,v]=xy(x,r2);s2+='<text x="'+u+'" y="'+(v+size*.33)+'" text-anchor="middle" fill="'+c+'" font-size="'+size+'" font-weight="500" paint-order="stroke" stroke="'+(c==='white'||r2===284+gap?'none':'white')+'" stroke-width="3" data-i="'+i2+'">'+t2+'</text>';};
  const ids={0:'conjunction',60:'sextile',90:'square',120:'trine',180:'opposition'};
- for(const {x,y,angle} of ordinary){
-  const custom=aspectColors?.[ids[angle]];
-  const fallback=angle===90||angle===180?'#d85259':'#326bd0';
+ for(const {x,y,angle,aspectId,defaultColor} of ordinary){
+  const custom=aspectColors?.[aspectId??ids[angle]];
+  const fallback=defaultColor==='#b07d2c'||defaultColor==='#8754c7'
+   ?defaultColor:(angle===90||angle===180?'#d85259':'#326bd0');
   const color=typeof custom==='string'&&/^#[0-9a-f]{6}$/i.test(custom)?custom:fallback;
   line(x,126,y,126,color,1.35,.8);
  }

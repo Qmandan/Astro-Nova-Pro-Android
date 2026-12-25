@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const modules=[
  'aspect-catalog',
+ 'natal-aspects',
  'aspect-engine',
  'aspect-inspector',
  'aspect-point-adapter',
@@ -19,12 +20,14 @@ const modules=[
 
 const allowed={
  'aspect-catalog':[],
+ 'natal-aspects':['aspect-catalog'],
  'aspect-engine':[
   'aspect-catalog',
   'aspect-policy',
   'aspect-selection'
  ],
  'aspect-inspector':[
+  'natal-aspects',
   'ring-data',
   'aspect-catalog',
   'aspect-policy'
@@ -46,6 +49,7 @@ const allowed={
  'indicator-identity':[],
  'indicator-position-cache':[],
  'ring-data':[
+  'natal-aspects',
   'aspect-policy',
   'aspect-point-adapter',
   'aspect-catalog',

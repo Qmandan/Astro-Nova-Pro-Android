@@ -1083,6 +1083,8 @@ let profileBridge;
 try { profileBridge=await createProfileStorage(window.localStorage,{onError:()=>alert('Kişi arşivi depolama hatası. Kayıt doğrulanamadı; uygulamayı kapatmadan yedek alın.')}); }
 catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtlarını korumak için uygulama başlatılmadı.'); throw error; }
 const profileStorage=profileBridge.storage;
+import {extendedAspects,styleNatalLines,formatNatalAngle} from './api/natal-aspects.mjs';
+import {selectedNatalAspects} from './api/ring-data.mjs';
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
 import {
  createCalculationMetrics
@@ -2458,13 +2460,14 @@ function draw() {
   if(layersOn && V.extras !== false && ["oob","parallels","contra","minorLines"].some(k=>keys.has(k))){
     const planets=list.filter(i=>i<10&&a2[i]);
     const {dec,limit}=anpSharedService(sw,p).mainDeclinations(dates[0],planets,E2,p);
-    indicators=anpPrepareMainIndicators({a2,planets,dec,limit,keys:[...keys],orb,minorOrb:V.orb});
+    indicators=anpPrepareMainIndicators({a2,planets,dec,limit,keys:[...keys],orb,minorOrb:V.orb,profilePolicy:activeAspectPolicy});
   }
   if(layersOn && V.extras !== false && V.aspect){
     const base=list.filter(i=>a2[i]).map(i=>({key:'base:'+i,name:names[i],x:a2[i][0]}));
     const visible=new Set(overlayPoints.map(q=>q.key));
     ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180],activeAspectPolicy).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
   }
+  if(!dial)styleNatalLines(ordinary);
   s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap,aspectColors:activeAspectPolicy.aspectColors??{}});
   const ringInput={a2,list,dial,M,A2,mode,V,colors,names,glyph,signs,element,gap};
   s2+=anpRenderMainRing({...ringInput,data2:a2,r2:mode===2?175:198,outer:false});
@@ -4967,7 +4970,7 @@ function study() {
             if(j>=i)return "—";
             if(!Number.isFinite(q.x)||!Number.isFinite(r.x))return "Eksik";
             const h=selectedMatrixHit(q,r,orb,aspectAngles,activeAspectPolicy);
-            return h?'<b class="'+([90,180,45,135].includes(h.angle)?"red":"green")+'">'+h.angle+'°</b> '+deg(h.error):"";
+            return h?'<b class="'+([90,180,45,135].includes(h.angle)?"red":"green")+'">'+formatNatalAngle(h.angle)+'</b> '+deg(h.error):"";
           })]));
         } else s2 += table(
           ["Satır / sütun", ...ls.map((i2) => cfg.pointSet === 3 ? esc(skyNames[i2]) : names[i2])],
@@ -9882,6 +9885,7 @@ if(charts&&!location.hash){
 
      return {
       policy:clone(activeAspectPolicy),
+      extended:clone(extendedAspects),
       generalOrb:drawOptions.orb,
       available:Boolean(aspectProfileStore)
      };
@@ -9896,7 +9900,7 @@ if(charts&&!location.hash){
      if(![
       "conjunction","opposition",
       "trine","square","sextile"
-     ].includes(id))
+     ].includes(id)&&!extendedAspects.some(a=>a.id===id))
       throw Error("Desteklenmeyen açı.");
 
      if(![
@@ -10054,7 +10058,19 @@ if(charts&&!location.hash){
     exportChart:()=> $("svgExport").click(),
     inspect:i=>inspectPoint(i),
     chartData:()=>{requireReady();const a=active();const rows=names.slice(0,11).map((name,i)=>({name,glyph:glyph[i],index:i,position:a[i]?pos(a[i][0]):"—",checked:!layerKeys.includes("hide"+i)}));if(mode===0&&natalReady&&drawOptions.extras!==false)for(const q of collectNatalIndicators(new Set(layerKeys)).all)rows.push({name:q.name,glyph:q.tag,key:q.key,position:pos(q.x)+houseTag(q.x,L(a)),checked:true,extra:true});return rows;},
-    selectedAspects:()=>{requireReady();if(mode!==0||!natalReady||drawOptions.extras===false)return [];const a=active(),base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&a[i]).map(i=>({key:'base:'+i,name:names[i],x:a[i][0]}));return selectedIndicatorAspects(base,collectNatalIndicators(new Set(layerKeys)).all.map(q=>({...q,extra:true})),orb,[0,60,90,120,180],activeAspectPolicy).map(q=>[q.a.name,q.b.name,q.angle+'°',Math.abs(q.error).toFixed(3)+'°']);},
+    selectedAspects:()=>{
+     requireReady();
+     if(mode!==0||!natalReady)return [];
+     const a=active();
+     const base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&a[i])
+      .map(i=>({key:'base:'+i,name:names[i],x:a[i][0]}));
+     const extras=drawOptions.extras===false?[]:
+      collectNatalIndicators(new Set(layerKeys)).all.map(q=>({...q,extra:true}));
+     const orb=drawOptions.orb;
+     return selectedNatalAspects(base,extras,orb,[0,60,90,120,180],activeAspectPolicy).map(
+      q=>[q.a.name,q.b.name,formatNatalAngle(q.angle),Math.abs(q.error).toFixed(3)+'°']
+     );
+    },
     // Read only the original natal chart and checked ephemeris service. No parallel ephemeris or fallback engine.
     technicalData:kind=>{
       requireReady();

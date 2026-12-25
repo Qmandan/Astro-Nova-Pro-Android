@@ -1,3 +1,4 @@
+import {natalOrbs} from './natal-aspects.mjs';
 import {
  selectedIndicatorAspects
 } from './ring-data.mjs';
@@ -36,6 +37,7 @@ export function inspectIndicatorAspects({
 
  const effective={
   ...policy,
+  aspects:natalOrbs(policy),
   defaultOrbMinutes:
    policy.defaultOrbMinutes??
    Math.round(orb*60)
