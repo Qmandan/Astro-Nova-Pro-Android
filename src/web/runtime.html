@@ -8679,7 +8679,41 @@ function openBodyOrbSettings(){
   '<option value="'+i+'">'+esc(v.name)+'</option>'
  ).join("");
 
- show("Özel orb ayarları",
+ const aspectColors={
+  conjunction:"#8954c4",
+  opposition:"#ef4444",
+  trine:"#4caf50",
+  square:"#ef4444",
+  sextile:"#4caf50"
+ };
+
+ const aspectOrder=[
+  "conjunction","opposition",
+  "trine","square","sextile"
+ ];
+
+ const aspectTable=
+  '<div id="anpAspectTable">'+
+  '<table style="width:100%">'+
+  '<thead><tr>'+
+  '<th>Renk</th><th>Açı</th>'+
+  '<th colspan="3">Orb (°)</th>'+
+  '</tr></thead><tbody>'+
+  aspectOrder.map(id=>{
+   const a=aspectEntries.find(v=>v.id===id);
+   return '<tr>'+
+    '<td><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:'+aspectColors[id]+'"></span></td>'+
+    '<td>'+esc(a.name)+'</td>'+
+    '<td><button type="button" id="anpMinus_'+id+'">−</button></td>'+
+    '<td><input aria-label="'+esc(a.name)+' orb" type="number" min="0" max="180" step="any" style="width:65px" id="anpValue_'+id+'"></td>'+
+    '<td><button type="button" id="anpPlus_'+id+'">+</button></td>'+
+    '</tr>';
+  }).join("")+
+  '</tbody></table></div>'+
+  '<small>Boş değer genel orb kuralını kullanır.</small>';
+
+ show("Açı ve orb ayarları",
+  aspectTable+'<hr>'+
   '<button type="button" id="anpOpenProfiles">Açı ve orb profilleri</button><hr>'+
   '<label>Genel orb (derece)'+
   '<input id="anpGeneralOrb" type="number" min="0" max="180" step="any"></label>'+
@@ -8694,13 +8728,14 @@ function openBodyOrbSettings(){
   '<button type="button" id="anpOrbSave">Kaydet</button>'+
   '<button type="button" id="anpOrbRemove">Genel kurala dön</button>'+
   '</div><hr>'+
-  '<h3>Açı türüne özel orb</h3>'+
+  '<div hidden><h3>Açı türüne özel orb</h3>'+
   '<label>Açı türü<select id="anpAspectType">'+aspectOptions+'</select></label>'+
   '<label>Orb (derece)<input id="anpAspectOrb" type="number" min="0" max="180" step="any"></label>'+
   '<p id="anpAspectOrbStatus"></p>'+
   '<div class="row">'+
   '<button type="button" id="anpAspectSave">Kaydet</button>'+
   '<button type="button" id="anpAspectRemove">Genel kurala dön</button>'+
+  '</div>'+
   '</div>'+
   '<button type="button" id="anpAspectReset">Açı orblarını sıfırla</button>'+
   '<hr>'+
@@ -8816,6 +8851,14 @@ function openBodyOrbSettings(){
  }
 
  function refresh(){
+  for(const id of aspectOrder){
+   const input=$("anpValue_"+id);
+   if(input){
+    const value=activeAspectPolicy.aspects?.[id];
+    input.value=value===undefined?"":value/60;
+    input.placeholder="Genel";
+   }
+  }
   refreshAspect();
   refreshPair();
   const v=selected();
@@ -8856,6 +8899,14 @@ function openBodyOrbSettings(){
    "anpAllOrbReset","anpOpenProfiles"
   ].map(id=>$(id));
 
+  for(const id of aspectOrder){
+   controls.push(
+    $("anpMinus_"+id),
+    $("anpPlus_"+id),
+    $("anpValue_"+id)
+   );
+  }
+
   controls.forEach(el=>el.disabled=true);
 
   try{
@@ -8887,6 +8938,43 @@ function openBodyOrbSettings(){
   }finally{
    busy=false;
    controls.forEach(el=>el.disabled=false);
+  }
+ }
+
+ for(const id of aspectOrder){
+  const input=$("anpValue_"+id);
+
+  input.onchange=()=>{
+   save(policy=>{
+    const value=readOrb(input);
+    policy.aspects??={};
+
+    if(value===undefined)
+     delete policy.aspects[id];
+    else
+     policy.aspects[id]=value;
+   });
+  };
+
+  for(const [prefix,delta] of [
+   ["anpMinus_",-30],
+   ["anpPlus_",30]
+  ]){
+   $(prefix+id).onclick=()=>save(policy=>{
+    const current=
+     policy.aspects?.[id]??
+     policy.defaultOrbMinutes??
+     Math.round(drawOptions.orb*60);
+
+    if(!Number.isFinite(current))
+     throw new Error("Genel orb değeri bulunamadı.");
+
+    policy.aspects??={};
+
+    policy.aspects[id]=Math.max(
+     0,Math.min(10800,current+delta)
+    );
+   });
   }
  }
 
