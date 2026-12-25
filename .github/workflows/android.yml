@@ -6,8 +6,6 @@ on:
         description: "Kalıcı anahtarla imzalı APK/AAB"
         type: boolean
         default: false
-  push:
-    branches: [main, master]
 permissions:
   contents: read
 jobs:
