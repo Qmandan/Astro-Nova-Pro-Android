@@ -8321,6 +8321,31 @@ function dl06cP3LayerRows(entries,keys){
 }
 
 
+function applyActiveAspectPolicy(policy){
+ if(!policy||
+    typeof policy!=="object"||
+    Array.isArray(policy))
+  throw new TypeError("Geçersiz açı politikası.");
+
+ activeAspectPolicy=policy;
+
+ // Clear previously calculated inspector results.
+ const inspector=$("inspector");
+
+ if(inspector){
+  inspector.hidden=true;
+  inspector.innerHTML="";
+ }
+
+ const minorCard=$("minorCard");
+
+ if(minorCard?.open)
+  minorCard.close();
+
+ // Refresh existing chart and dependent tables.
+ if(charts)render();
+}
+
 async function openAspectProfiles(){
  if(!aspectProfileStore)
   return msg("Açı profili depolaması kullanılamıyor.");
@@ -8435,9 +8460,7 @@ async function openAspectProfiles(){
     if(!active)
      throw new Error("Aktif profil bulunamadı.");
 
-    activeAspectPolicy=active.policy;
-
-    render();
+    applyActiveAspectPolicy(active.policy);
 
     close();
 
@@ -8807,9 +8830,7 @@ function openBodyOrbSettings(){
     ...profile,policy
    });
 
-   activeAspectPolicy=policy;
-
-   render();
+   applyActiveAspectPolicy(policy);
 
    if($("anpOrbStatus"))refresh();
 

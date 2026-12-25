@@ -110,7 +110,7 @@ for(const fragment of [
  'anpProfileCopy',
  'anpProfileRename',
  'anpProfileDelete',
- 'activeAspectPolicy=active.policy',
+ 'applyActiveAspectPolicy(active.policy)',
  'anpOpenProfiles'
 ]){
  assert.ok(runtime.includes(fragment));
