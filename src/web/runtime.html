@@ -1084,6 +1084,7 @@ try { profileBridge=await createProfileStorage(window.localStorage,{onError:()=>
 catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtlarını korumak için uygulama başlatılmadı.'); throw error; }
 const profileStorage=profileBridge.storage;
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
+import {inspectIndicatorAspects} from './api/aspect-inspector.mjs';
 
 import {
  createProfileStore,
@@ -7604,6 +7605,90 @@ function drawNatalLayers(keys, A2, group2) {
   }
   return {...rendered,all};
 }
+
+function formatInspectorOrb(minutes){
+ const total=Math.round(Math.abs(minutes));
+ return Math.floor(total/60)+"°"+
+  String(total%60).padStart(2,"0")+"′";
+}
+
+function natalInspectorRows(target){
+ if(!charts||!Number.isFinite(target.x))
+  return [];
+
+ const keys=new Set(layerKeys);
+
+ const natal=chartDisplayTimeFilter(
+  charts[0][E2],p.birthTimeStatus
+ );
+
+ const base=range(11)
+  .filter(i=>!keys.has("hide"+i)&&
+   Number.isFinite(natal[i]?.[0]))
+  .map(i=>({
+   key:"base:"+i,
+   name:names[i],
+   x:natal[i][0]
+  }));
+
+ const extras=drawOptions.extras===false
+  ?[]
+  :collectNatalIndicators(keys).all;
+
+ return inspectIndicatorAspects({
+  target,base,extras,orb,
+  angles:[0,60,90,120,180],
+  policy:activeAspectPolicy
+ });
+}
+
+function natalInspectorHTML(target){
+ if(!Number.isFinite(target.x))
+  return "<p>Konum verisi mevcut değil.</p>";
+
+ const rows=natalInspectorRows(target);
+
+ if(!rows.length)
+  return "<p>Aktif orb kurallarına uyan açı bulunamadı.</p>";
+
+ return '<div style="overflow-x:auto">'+
+  '<table style="width:100%;font-size:inherit">'+
+  '<thead><tr>'+
+  '<th>Gösterge</th>'+
+  '<th>Açı</th>'+
+  '<th>Sapma</th>'+
+  '<th>Orb sınırı</th>'+
+  '</tr></thead><tbody>'+
+  rows.map(row=>
+   '<tr><td>'+esc(row.name)+'</td>'+
+   '<td>'+esc(row.aspectName)+'</td>'+
+   '<td>'+formatInspectorOrb(
+    row.errorDegrees*60
+   )+'</td>'+
+   '<td>'+formatInspectorOrb(
+    row.orbMinutes
+   )+'</td></tr>'
+  ).join("")+
+  '</tbody></table></div>';
+}
+
+function minorNatalInspectorHTML(index,info,longitude){
+ const raw=names.slice(11,17)
+  .concat(
+   builtNames,
+   userBodies.map(o=>o.n)
+  )[index];
+
+ if(!raw||!Number.isFinite(longitude))
+  return "<p>Veri eksik.</p>";
+
+ return natalInspectorHTML({
+  key:"minor:"+raw,
+  name:info.name,
+  x:longitude
+ });
+}
+
 function showLayerPoint(i2) {
   const v = overlayPoints[i2], a2 = L(active());
   if (!v) return;
@@ -7611,7 +7696,14 @@ function showLayerPoint(i2) {
   if (m >= 0) openMinor(m);
   else if (v.x != null) focusLabel($("wheel").querySelector("svg"), v.name, v.x, home(v.x, a2), 320);
   $("inspector").hidden = false;
-  html("inspector", "<b>" + esc(v.name) + "</b> · " + pos(v.x) + (v.x == null ? "" : " · " + home(v.x, a2) + ". ev<br>Gezegen açıları · " + trig(v.x, a2) + " · Orb ±" + orb + "°"));
+  html("inspector",
+   "<b>"+esc(v.name)+"</b> · "+pos(v.x)+
+   (v.x==null
+    ?""
+    :" · "+home(v.x,a2)+". ev"+
+     "<h4>Natal açılar</h4>"+
+     natalInspectorHTML(v))
+  );
   $("wheel").querySelectorAll("[data-overlay]").forEach((g) => g.classList.toggle("marked", +g.dataset.overlay === i2));
 }
 $("layerList").onclick = (e3) => {
@@ -7831,7 +7923,11 @@ function openMinor(i2,ringLayers=null) {
  const stacks=!!cardLayers?.length;
  const ri=i2<6?i2+11:i2+25;
   dlg.dataset.number = v.id;
-  html("minorCard", "<header><div><small>KÜÇÜK CİSİM  ·  № " + v.id + '</small><h2 id="minorName">' + esc(v.name) + '</h2></div><button type="button" aria-label="Kartı kapat" id="exitMinor" autofocus>×</button></header><div class="minorContent"><h3>Anahtar kelimeler</h3><div class="words">' + (v.words.map((s2) => "<span>" + esc(s2) + "</span>").join("") || "Bu ek cisim için kayıtlı tema yok.") + "</div>" + (v.id === 1181 ? "<p>1181 Lilith asteroidi. Kara Ay Lilith ayrı bir noktadır.</p>" : v.id === 763 ? "<p>763 Cupido asteroidi. Uranyen Cupido ayrı bir göstergedir.</p>" : "") + (stacks ? cardLayers.map((q) => describe(q.name, q.raw?.[ri], cardLayers[0].v)).join("") : describe("Natal · " + p.date, n2, base) + describe("Transit · " + p.transit + " · natal evlerde", t2, base)) + "<p>" + (stacks ? "Evler iç halkaya göre gösterilir." : "Natal temaslar · " + (n2 ? esc(trig(n2[0], base)) : "Veri eksik")) + "</p><small>" + ( ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] ? "Kaynak: Uranyen Kitapçık, s. " + ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] + " (sembolik özet)." : "Mevcut uygulama sözlüğü; kaynak doğrulaması bekliyor.") + "</small></div>");
+  html("minorCard", "<header><div><small>KÜÇÜK CİSİM  ·  № " + v.id + '</small><h2 id="minorName">' + esc(v.name) + '</h2></div><button type="button" aria-label="Kartı kapat" id="exitMinor" autofocus>×</button></header><div class="minorContent"><h3>Anahtar kelimeler</h3><div class="words">' + (v.words.map((s2) => "<span>" + esc(s2) + "</span>").join("") || "Bu ek cisim için kayıtlı tema yok.") + "</div>" + (v.id === 1181 ? "<p>1181 Lilith asteroidi. Kara Ay Lilith ayrı bir noktadır.</p>" : v.id === 763 ? "<p>763 Cupido asteroidi. Uranyen Cupido ayrı bir göstergedir.</p>" : "") + (stacks ? cardLayers.map((q) => describe(q.name, q.raw?.[ri], cardLayers[0].v)).join("") : describe("Natal · " + p.date, n2, base) + describe("Transit · " + p.transit + " · natal evlerde", t2, base)) + (stacks
+   ? "<p>Evler iç halkaya göre gösterilir.</p>"
+   : "<h3>Natal açılar</h3>"+
+     minorNatalInspectorHTML(i2,v,n2?.[0])
+  ) + "<small>" + ( ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] ? "Kaynak: Uranyen Kitapçık, s. " + ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] + " (sembolik özet)." : "Mevcut uygulama sözlüğü; kaynak doğrulaması bekliyor.") + "</small></div>");
   attachMinorEditor(v,dlg);
  $("exitMinor").onclick = () => dlg.close();
   if (!dlg.open) dlg.showModal();
