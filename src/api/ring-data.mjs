@@ -73,11 +73,3 @@ export function positionalPairs(points){
  }
  return rows;
 }
-
-// CLEAN-18D: short-arc midpoints for the same positional point set.
-export function positionalMidpoints(points){
- return positionalPairs(points).map(q=>{const d=q.distance===null?null:mainDiff(q.b.x,q.a.x);const midpoint=d===null||Math.abs(Math.abs(d)-180)<=1e-10?null:((q.a.x+d/2)%360+360)%360;return {...q,midpoint,opposite:midpoint===null?null:(midpoint+180)%360};});
-}
-export function appendPatternIndicators(base,extras){
- const seen=new Set();return [...base,...extras.filter(q=>Number.isFinite(q.x)&&typeof q.key==='string'&&!q.key.startsWith('star:')&&!seen.has(q.key)&&seen.add(q.key)).map(q=>({track:0,i:'extra:'+encodeURIComponent(q.key),x:q.x,name:q.name}))];
-}
