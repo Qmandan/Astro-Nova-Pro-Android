@@ -33,7 +33,59 @@ function prepareLegacyDialAspects({a2,b,same,list,dial,V}){
  return out;
 }
 
-export function prepareMainAspects({a2,b,same,list,dial,V}){
+
+export function projectAspectPolicy(profile={},points=[]){
+ const bodies=Object.create(null);
+ const pairs=Object.create(null);
+
+ for(const p of points){
+  const body=profile.bodies?.[p.bodyId];
+  const exact=profile.bodies?.[p.id];
+
+  if(body||exact){
+   bodies[p.id]={
+    ...body,
+    ...exact,
+    aspects:{
+     ...body?.aspects,
+     ...exact?.aspects
+    }
+   };
+  }
+ }
+
+ for(let i=0;i<points.length;i++){
+  for(let j=i+1;j<points.length;j++){
+   const a=points[i],b=points[j];
+   const key=pairKey(a.id,b.id);
+
+   const common=profile.pairs?.[
+    pairKey(a.bodyId,b.bodyId)
+   ];
+
+   const exact=profile.pairs?.[key];
+
+   if(common||exact){
+    pairs[key]={
+     ...common,
+     ...exact,
+     aspects:{
+      ...common?.aspects,
+      ...exact?.aspects
+     },
+     enabledAspects:{
+      ...common?.enabledAspects,
+      ...exact?.enabledAspects
+     }
+    };
+   }
+  }
+ }
+
+ return {...profile,bodies,pairs};
+}
+
+export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
  if(dial)return prepareLegacyDialAspects({
   a2,b,same,list,dial,V
  });
@@ -54,17 +106,27 @@ export function prepareMainAspects({a2,b,same,list,dial,V}){
  const base=make(a2,'A');
  const other=same?[]:make(b,'B');
 
+ const projected=projectAspectPolicy(
+  profilePolicy,
+  [...base,...other].map(p=>({
+   id:p.id,
+   bodyId:'base:'+p.id.split(':')[1]
+  }))
+ );
+
  const policy={
+  ...projected,
+  defaultOrbMinutes:
+   projected.defaultOrbMinutes??minutes,
   enabledAspects:Object.fromEntries(
    catalog.map(a=>[
     a.id,
     a.coordinate==='longitude'&&
-    angles.includes(a.angle)
+    angles.includes(a.angle)&&
+    projected.enabledAspects?.[a.id]!==false
    ])
   ),
-  aspects:Object.fromEntries(
-   catalog.map(a=>[a.id,minutes])
-  )
+  aspects:{...projected.aspects}
  };
 
  const result=calculateSelectedAspects(
@@ -203,7 +265,7 @@ export function selectedIndicatorAspects(
 
 // CLEAN-18B: shared aspect rule for selected natal matrix cells.
 
-export function selectedMatrixHit(a,b,orb,angles){
+export function selectedMatrixHit(a,b,orb,angles,profilePolicy={}){
  if(!Number.isFinite(a.x)||
     !Number.isFinite(b.x))return null;
 
@@ -212,11 +274,45 @@ export function selectedMatrixHit(a,b,orb,angles){
 
  const allowed=star?[0]:angles;
 
+ const idA='matrix:A:'+a.key;
+ const idB='matrix:B:'+b.key;
+
+ const projected=projectAspectPolicy(
+  profilePolicy,
+  [
+   {id:idA,bodyId:a.key},
+   {id:idB,bodyId:b.key}
+  ]
+ );
+
+ if(star){
+  const key=pairKey(idA,idB);
+  const conjunction=createAspectCatalog()
+   .find(q=>q.id==='conjunction');
+
+  const limit=resolveOrb(
+   {
+    ...projected,
+    defaultOrbMinutes:
+     projected.defaultOrbMinutes??
+     Math.round(orb*60)
+   },
+   conjunction,idA,idB
+  ).minutes;
+
+  projected.pairs[key]={
+   ...projected.pairs[key],
+   orbMinutes:Math.min(limit,60),
+   aspects:{conjunction:Math.min(limit,60)}
+  };
+ }
+
  const rows=selectedIndicatorAspects(
-  [{...a,key:'matrix:A:'+a.key,extra:false}],
-  [{...b,key:'matrix:B:'+b.key,extra:true}],
+  [{...a,key:idA,extra:false}],
+  [{...b,key:idB,extra:true}],
   star?Math.min(orb,1):orb,
-  allowed
+  allowed,
+  projected
  );
 
  const hit=rows[0];
