@@ -1085,6 +1085,19 @@ catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtl
 const profileStorage=profileBridge.storage;
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
 import {
+ createCalculationMetrics
+} from './api/calculation-metrics.mjs';
+
+const indicatorMetrics=createCalculationMetrics();
+
+globalThis.anpIndicatorMetrics=Object.freeze({
+ enable:()=>indicatorMetrics.enable(true),
+ disable:()=>indicatorMetrics.enable(false),
+ reset:()=>indicatorMetrics.reset(),
+ report:()=>indicatorMetrics.snapshot()
+});
+
+import {
  validateProfileTransfer,
  profileFilename
 } from './api/aspect-profile-transfer.mjs';
@@ -7594,6 +7607,13 @@ function layerMenu(){
 }
 var layerPage=0;
 function collectNatalIndicators(keys) {
+  return indicatorMetrics.measure(
+   "collectNatalIndicators",
+   ()=>calculateNatalIndicatorPositions(keys)
+  );
+}
+
+function calculateNatalIndicatorPositions(keys) {
   const { defs,phaseEvent } = layerCatalog(), all = [];
   // Ek göstergeler yalnızca açıkça seçilen anahtarlardan çizilir.
   const unknown = [];
