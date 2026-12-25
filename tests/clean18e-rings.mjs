@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {prepareRingData} from '../src/api/ring-data.mjs';
+import {extendRingData} from '../src/web/app/calc/rings.mjs';
+const entries=[{j:6,i:31}], read=(t,i)=>[t,-1];
+const make=t=>extendRingData({v:[0],raw:[[0,1]],speed:[1]},t,null,entries,read);
+const a=make(30),b=make(120),c=make(90),d=make(180);
+assert.equal(a.v[31],30);assert.equal(b.v[31],120);
+assert.equal(b.speed[31],-1);
+assert.equal(extendRingData({v:[0]},120,20,entries,read).v[31],140);
+assert.equal(extendRingData({v:[0]},120,null,[],read).v[31],undefined);
+const run=(layers,list=[0,31])=>prepareRingData({layers,list,orb:1,aspect:true}).aspects;
+assert.ok(run([a,b]).some(q=>q.x===0&&q.y===120&&q.angle===120));
+assert.ok(run([a,b,c,d]).some(q=>q.x===0&&q.y===180&&q.angle===180));
+assert.equal(run([a,b,c,d],[0]).length,0);
+assert.equal(run([{v:[0]},{v:[NaN]}],[0]).length,0);
+console.log('CLEAN-18E: 9 assertions PASS');
