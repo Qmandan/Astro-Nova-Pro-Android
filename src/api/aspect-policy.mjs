@@ -6,7 +6,7 @@ function valid(v){if(!Number.isInteger(v)||v<0||v>10800)throw new RangeError('In
 export function resolveOrb(policy,aspect,a,b){
  const pair=own(policy.pairs,pairKey(a,b)),x=own(policy.bodies,a),y=own(policy.bodies,b);
  const both=(u,v)=>{const vals=[u,v].filter(z=>z!==undefined).map(valid);return vals.length?Math.min(...vals):undefined;};
- const levels=[['pair-aspect',own(pair?.aspects,aspect.id)],['pair',pair?.orbMinutes],['body-aspect',both(own(x?.aspects,aspect.id),own(y?.aspects,aspect.id))],['body',both(x?.orbMinutes,y?.orbMinutes)],['aspect',own(policy.aspects,aspect.id)],['catalog',aspect.orbMinutes],['profile',policy.defaultOrbMinutes]];
+ const levels=[['pair-aspect',own(pair?.aspects,aspect.id)],['pair',pair?.orbMinutes],['body-aspect',both(own(x?.aspects,aspect.id),own(y?.aspects,aspect.id))],['body',both(x?.orbMinutes,y?.orbMinutes)],['aspect',own(policy.aspects,aspect.id)],['profile',policy.defaultOrbMinutes],['catalog',aspect.orbMinutes]];
  for(const [source,value] of levels)if(value!==undefined)return {minutes:valid(value),source};
  throw new RangeError('No orb defined');
 }
