@@ -93,10 +93,11 @@ for(const fragment of [
  'openAspectProfileAdapter()',
  'createProfileStore(adapter)',
  'activeAspectPolicy=profile?.policy??{}',
- 'profilePolicy:activeAspectPolicy',
- 'V.orb,[60,90,120,180],activeAspectPolicy',
- 'selectedMatrixHit(q,r,orb,aspectAngles,activeAspectPolicy)',
- 'orb,[0,60,90,120,180],activeAspectPolicy).map'
+ 'const natalRules=natalPolicy(activeAspectPolicy,layerKeys)',
+ 'profilePolicy:natalRules',
+ 'V.orb,[60,90,120,180],natalRules',
+ 'selectedMatrixHit(q,r,drawOptions.orb,aspectAngles,natalRules)',
+ 'orb,[0,60,90,120,180],natalPolicy(activeAspectPolicy,layerKeys)).map'
 ]){
  assert.ok(
   runtime.includes(fragment),

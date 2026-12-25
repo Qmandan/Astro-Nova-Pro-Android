@@ -977,9 +977,8 @@ function renderInlineAspectSettings(dest,state){
   controls.forEach(c=>c.disabled=true);
 
   try{
-   await api().updateAspectSettings(
-    id,field,value
-   );
+   if(field==='group')await api().updateAspectGroup(id,value);
+   else await api().updateAspectSettings(id,field,value);
 
    refreshChart();
 
@@ -1028,6 +1027,19 @@ function renderInlineAspectSettings(dest,state){
   cell.append(fold);head.append(cell);table.append(head);
  }
  table.append(body);
+ const actions=el('tr'),slot=el('td'),bar=el('div');
+ slot.colSpan=4;
+ bar.style.cssText='display:flex;flex-wrap:wrap;gap:5px;justify-content:center';
+ for(const [action,label] of [['enable','Tümünü aç'],['disable','Tümünü kapat'],['reset','Sıfırla']]){
+  const control=button(label,()=>{
+   if(action==='reset'&&!confirm(title+' için seçimler, renkler ve açı orbları sıfırlansın mı?'))return;
+   return update(category,'group',action);
+  });
+  control.setAttribute('aria-label',title+' · '+label);
+  control.style.cssText='font-size:12px;padding:7px 5px;min-width:0';
+  bar.append(control);
+ }
+ slot.append(bar);actions.append(slot);body.append(actions);
  for(const [id,name,angle,defaultColor,catalogOrb] of items){
   const tr=el('tr');
 

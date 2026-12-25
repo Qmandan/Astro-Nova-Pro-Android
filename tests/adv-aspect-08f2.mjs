@@ -1,3 +1,4 @@
+import {natalPolicy} from '../src/api/natal-aspects.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -46,7 +47,7 @@ const ctx=vm.createContext({
   {length:n},(_,i)=>i
  ),
  names:['Güneş','Ay'],
- layerKeys:[],
+ natalPolicy,layerKeys:[],
  drawOptions:{extras:true},
  orb:3,
  activeAspectPolicy:{},

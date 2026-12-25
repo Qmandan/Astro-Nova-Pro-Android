@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {extendedAspects,styleNatalLines} from '../src/api/natal-aspects.mjs';
+import {extendedAspects,styleNatalLines,natalPolicy,setNatalGroup} from '../src/api/natal-aspects.mjs';
 import {prepareMainAspects,selectedNatalAspects,selectedMatrixHit,prepareMainIndicators} from '../src/api/ring-data.mjs';
 import {validateProfileTransfer} from '../src/api/aspect-profile-transfer.mjs';
 import {renderCurrentMainAspects} from '../src/api/render-engine.mjs';
@@ -45,7 +45,7 @@ import {readFileSync} from 'node:fs';
 const runtime=readFileSync('src/web/runtime.html','utf8');
 const design=readFileSync('src/web/design.js','utf8');
 const bridge=runtime.slice(runtime.indexOf('    aspectSettingsState:()=>'),runtime.indexOf('    openAspectSettings:()=>'));
-const api=Function('extendedAspects',`
+const api=Function('extendedAspects','natalPolicy','setNatalGroup','layerKeys',`
  let activeAspectPolicy={};
  const drawOptions={orb:6},requireReady=()=>{},clone=structuredClone;
  const applyActiveAspectPolicy=p=>{activeAspectPolicy=p};
@@ -55,7 +55,7 @@ const api=Function('extendedAspects',`
   save:async p=>{profile=p}
  };
  return { ${bridge} };
-`)(extendedAspects);
+`)(extendedAspects,natalPolicy,setNatalGroup,[]);
 class Element{
  constructor(){this.children=[];this.style={};this.dataset={}}
  append(...nodes){this.children.push(...nodes)}
@@ -91,3 +91,15 @@ await group.children[2].onclick();
 assert.equal(field('Septil orb').value,'1.5');
 await assert.rejects(api.updateAspectSettings('unknown','aspects',30));
 console.log('08I inline settings and profile bridge PASS');
+await field('Harmonik açılar · Tümünü aç').onclick();
+assert.equal(field('Quintil etkin').checked,true);
+await field('Harmonik açılar · Tümünü kapat').onclick();
+assert.equal(field('Septil etkin').checked,false);
+assert.equal(field('Septil orb').value,'1.5');
+assert.equal(field('Septil rengi').value,'#884422');
+await api.updateAspectGroup('harmonic','reset');
+render();
+assert.equal(field('Septil orb').value,'1');
+assert.equal(field('Septil rengi').value,'#8754c7');
+assert.equal(field('Kare etkin').checked,true);
+await assert.rejects(api.updateAspectGroup('unknown','reset'));

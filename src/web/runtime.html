@@ -1083,7 +1083,7 @@ let profileBridge;
 try { profileBridge=await createProfileStorage(window.localStorage,{onError:()=>alert('Kişi arşivi depolama hatası. Kayıt doğrulanamadı; uygulamayı kapatmadan yedek alın.')}); }
 catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtlarını korumak için uygulama başlatılmadı.'); throw error; }
 const profileStorage=profileBridge.storage;
-import {extendedAspects,styleNatalLines,formatNatalAngle} from './api/natal-aspects.mjs';
+import {extendedAspects,styleNatalLines,formatNatalAngle,natalPolicy,setNatalGroup,natalMatrixPolicy} from './api/natal-aspects.mjs';
 import {selectedNatalAspects} from './api/ring-data.mjs';
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
 import {
@@ -2455,17 +2455,18 @@ function draw() {
   const showCusps = drawOptions.cusps && a2[17] && !keys.has("hideHouses");
   s2+=anpRenderMainFrame({a2,dial,M,A2,V,gap,background:extra.background,hideHouses:keys.has("hideHouses"),hideAxes:keys.has("hideAxes")});
   let list = (!layersOn && group === 1 ? range(6, 11) : range(11)).filter((i2) => !keys.has("hide" + i2)), b = mode === 2 ? charts[1][E2] : a2;
-  const ordinary=anpPrepareMainAspects({a2,b,same:a2===b,list,dial,V,profilePolicy:activeAspectPolicy});
+  const natalRules=natalPolicy(activeAspectPolicy,layerKeys);
+  const ordinary=anpPrepareMainAspects({a2,b,same:a2===b,list,dial,V,profilePolicy:natalRules});
   let indicators=[];
-  if(layersOn && V.extras !== false && ["oob","parallels","contra","minorLines"].some(k=>keys.has(k))){
+  if(layersOn && V.extras !== false && ["oob","parallels","contra"].some(k=>keys.has(k))){
     const planets=list.filter(i=>i<10&&a2[i]);
     const {dec,limit}=anpSharedService(sw,p).mainDeclinations(dates[0],planets,E2,p);
-    indicators=anpPrepareMainIndicators({a2,planets,dec,limit,keys:[...keys],orb,minorOrb:V.orb,profilePolicy:activeAspectPolicy});
+    indicators=anpPrepareMainIndicators({a2,planets,dec,limit,keys:[...keys].filter(k=>k!=="minorLines"),orb,minorOrb:V.orb,profilePolicy:natalRules});
   }
   if(layersOn && V.extras !== false && V.aspect){
     const base=list.filter(i=>a2[i]).map(i=>({key:'base:'+i,name:names[i],x:a2[i][0]}));
     const visible=new Set(overlayPoints.map(q=>q.key));
-    ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180],activeAspectPolicy).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
+    ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180],natalRules).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
   }
   if(!dial)styleNatalLines(ordinary);
   s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap,aspectColors:activeAspectPolicy.aspectColors??{}});
@@ -4946,7 +4947,7 @@ function study() {
             "Natal × Natal",
             "Transit × Natal",
             "Transit × Transit"
-          ]) + choose("minorAsp", "Açılar", ["Ana", "Ana ve minör", "22,5° katları"]) + choose("pointSet", "Noktalar", [
+          ]) + (!cfg.matrix&&!cfg.pointSet?choose("natalMatrixFilter","Profil filtresi",["Seçili açılar","22,5° katları"]):choose("minorAsp", "Açılar", ["Ana", "Ana ve minör", "22,5° katları"])) + choose("pointSet", "Noktalar", [
             "Gezegenler + seçili natal göstergeler",
             "Gezegenler ve eksenler",
             "Gezegenler ve küçük cisimler",
@@ -4965,11 +4966,12 @@ function study() {
         if (!cfg.matrix && !cfg.pointSet) {
           const points=range(11).filter(i=>!layerKeys.includes('hide'+i)).map(i=>({key:'base:'+i,name:names[i],x:A2[i]}));
           if(drawOptions.extras!==false)points.push(...collectNatalIndicators(new Set(layerKeys)).all);
-          const aspectAngles=cfg.minorAsp===2?range(9).map(k=>k*22.5):cfg.minorAsp?angles:major;
+          const natalRules=natalMatrixPolicy(natalPolicy(activeAspectPolicy,layerKeys),cfg.natalMatrixFilter);
+          const aspectAngles=cfg.natalMatrixFilter===1?[0,90,180]:major;
           s2 += table(["Satır / sütun",...points.map(q=>esc(q.name))],points.map((q,i)=>[esc(q.name),...points.map((r,j)=>{
             if(j>=i)return "—";
             if(!Number.isFinite(q.x)||!Number.isFinite(r.x))return "Eksik";
-            const h=selectedMatrixHit(q,r,orb,aspectAngles,activeAspectPolicy);
+            const h=selectedMatrixHit(q,r,drawOptions.orb,aspectAngles,natalRules);
             return h?'<b class="'+([90,180,45,135].includes(h.angle)?"red":"green")+'">'+formatNatalAngle(h.angle)+'</b> '+deg(h.error):"";
           })]));
         } else s2 += table(
@@ -7547,8 +7549,7 @@ function layerCatalog() {
   category("Deklinasyon ve açılar", "#51499a", [
     ["oob", "Deklinasyon sınırı dışı · K / G", "↕", null],
     ["parallels", "Paralel çizgileri", "∥", null],
-    ["contra", "Kontra paralel çizgileri", "∦", null],
-    ["minorLines", "Minör açılar · 30°, 45°, 72°, 135°, 144°, 150°", "∠", null]
+    ["contra", "Kontra paralel çizgileri", "∦", null]
   ]);
   category("Profeksiyon · tam burç evleri","#b06b0b",[
     ["profYear","Yıllık profeksiyon evi · altın","Y",()=>tlProfections(J,dates[1],p.date,A2[29])?.i*30],
@@ -7648,7 +7649,7 @@ function calculateNatalIndicatorPositions(keys) {
   const unknown = [];
   const alias=keys.has("preSyzygy")&&(keys.has("pre0")||keys.has("pre2"))?syzygyPhaseAlias(keys,phaseEvent([0,180])):null;
   for (const key2 of keys) {
-    if(key2===alias||key2==="profYear"||key2==="profMonth")continue;
+    if(key2==="minorLines"||key2===alias||key2==="profYear"||key2==="profMonth")continue;
     const v = defs.get(key2);
     if (!v) {
       unknown.push(key2);
@@ -7666,7 +7667,7 @@ function calculateNatalIndicatorPositions(keys) {
 }
 function drawNatalLayers(keys, A2, group2) {
   const {all,unknown}=collectNatalIndicators(keys);
-  $("declLegend").textContent = [keys.has("oob") ? "K / G · deklinasyon sınırı dışında" : "", keys.has("parallels") ? "Yeşil · paralel ±" + orb + "°" : "", keys.has("contra") ? "Mor · kontra paralel ±" + orb + "°" : "", keys.has("minorLines") ? "Altın · minör açılar ±" + drawOptions.orb + "°" : ""].filter(Boolean).join(" • ");
+  $("declLegend").textContent = [keys.has("oob") ? "K / G · deklinasyon sınırı dışında" : "", keys.has("parallels") ? "Yeşil · paralel ±" + orb + "°" : "", keys.has("contra") ? "Mor · kontra paralel ±" + orb + "°" : ""].filter(Boolean).join(" • ");
   $("layersBtn").textContent = "☷ Astrolojik Göstergeler" + (all.length ? " · " + all.length : "");
   $("layersReset").hidden = !keys.size;
   const pages = Math.ceil(all.length / 36);
@@ -7725,9 +7726,9 @@ function natalInspectorRows(target){
   :collectNatalIndicators(keys).all;
 
  return inspectIndicatorAspects({
-  target,base,extras,orb,
+  target,base,extras,orb:drawOptions.orb??orb,
   angles:[0,60,90,120,180],
-  policy:activeAspectPolicy
+  policy:natalPolicy(activeAspectPolicy,layerKeys)
  });
 }
 
@@ -8674,7 +8675,9 @@ function openBodyOrbSettings(){
   {id:"opposition",name:"Karşıt · 180°"}
  ];
 
- const aspectOptions=aspectEntries.map(v=>
+ const aspectOptions=[...aspectEntries,...extendedAspects.map(a=>({
+  id:a.id,name:a.tr+' · '+formatNatalAngle(a.angle)
+ }))].map(v=>
   '<option value="'+v.id+'">'+esc(v.name)+'</option>'
  ).join("");
 
@@ -8743,7 +8746,7 @@ function openBodyOrbSettings(){
   '<button type="button" id="anpAspectRemove">Genel kurala dön</button>'+
   '</div>'+
   '</div>'+
-  '<button type="button" id="anpAspectReset">Açı orblarını sıfırla</button>'+
+  '<button type="button" id="anpAspectReset">Majör açı orblarını sıfırla</button>'+
   '<hr>'+
   '<h3>Gösterge çiftine özel orb</h3>'+
   '<label>Birinci gösterge ara<input id="anpPairSearchA" type="search"></label>'+
@@ -8846,13 +8849,14 @@ function openBodyOrbSettings(){
  function refreshAspect(){
   const id=$("anpAspectType").value;
   const value=activeAspectPolicy.aspects?.[id];
+  const definition=extendedAspects.find(a=>a.id===id);
 
   $("anpAspectOrb").value=
    value===undefined?"":value/60;
 
   $("anpAspectOrbStatus").textContent=
    value===undefined
-    ?"Genel orb kuralları kullanılıyor."
+    ?(definition?"Katalog orbu "+formatNatalAngle(definition.orbMinutes/60):"Genel orb kuralları kullanılıyor.")
     :"Açıya özel orb: "+value/60+"°";
  }
 
@@ -9112,7 +9116,7 @@ function openBodyOrbSettings(){
  $("anpAspectSave").onclick=()=>save(policy=>{
   const id=$("anpAspectType").value;
 
-  if(!aspectEntries.some(a=>a.id===id))
+  if(!aspectEntries.some(a=>a.id===id)&&!extendedAspects.some(a=>a.id===id))
    throw new Error("Geçersiz açı türü.");
 
   const value=readOrb($("anpAspectOrb"));
@@ -9805,7 +9809,7 @@ if(charts&&!location.hash){
   // Only reusable method/display options may be stored, never a person's data,
   // event history, chart dates, search text, relocation coordinates or playback position.
   const preferenceKey="anDesignModulePrefs";
-  const reuseKeys=new Set("afBonus afMode angleRule angleX approach ascS asp aspectBand astStation axisRule bonus bspTolerance comHouse contactCosmoOrb contactFamily contactGraphDays contactGraphMoving contactGraphPlanet contactGraphSecond contactGraphTargets contactSolarMethod davGeo dialFocus dirKey eSpan eVoc edays elA elB eleAsp extra fine firdarNodes graphBody harm harmOrigin horaryOrb horizon horizonDays houseE how interval matrix minorAsp modulo moonS motion mover order pane parA parB parKind parRadius parScope pasp pattern patternAspectOrb patternFamily patternOrb period picFilter picTransit picType pkey plimit pm pointSet preDays primaryTarget psense questionHouse r30Days r31Beam r31Burnt r31DayLord r31ElOrb r31Home r31Hour r31HourDay r31HouseGate r31MoonMal r31Next r31Phase r31Speed r31Topic r31TopicGate r32Method r32Prom r32RectShow r33ParDistance r33StarContact r34Ayan r34D60 r34DashaMethod r35AVBody r35AVOccupancy r35AVView r35Drishti r36Body r36Mercury r36View r37Extended r38Gaja r38Karaka r38Kema r38YogaAll r40Orbs r42Draw r42Focus r42House radius rate rdays relExactDays relExtraExact relForecastMode relForecastOrb relMinorOrb relUDial relUMixed relUOrb retroE returnDir returnN riseRule rplanet sens sense set single span stepAnim stepE stepR stride sunE synth temper tr trCusps trSet track tripMode uAxisMode uCustomLots uFocus ua uh ul uxDays uxOffset uxProgress uxSolar varga vocBodies vocClock vocDays weekday widthR zrContext".split(" "));
+  const reuseKeys=new Set("afBonus afMode angleRule angleX approach ascS asp aspectBand astStation axisRule bonus bspTolerance comHouse contactCosmoOrb contactFamily contactGraphDays contactGraphMoving contactGraphPlanet contactGraphSecond contactGraphTargets contactSolarMethod davGeo dialFocus dirKey eSpan eVoc edays elA elB eleAsp extra fine firdarNodes graphBody harm harmOrigin horaryOrb horizon horizonDays houseE how interval matrix minorAsp natalMatrixFilter modulo moonS motion mover order pane parA parB parKind parRadius parScope pasp pattern patternAspectOrb patternFamily patternOrb period picFilter picTransit picType pkey plimit pm pointSet preDays primaryTarget psense questionHouse r30Days r31Beam r31Burnt r31DayLord r31ElOrb r31Home r31Hour r31HourDay r31HouseGate r31MoonMal r31Next r31Phase r31Speed r31Topic r31TopicGate r32Method r32Prom r32RectShow r33ParDistance r33StarContact r34Ayan r34D60 r34DashaMethod r35AVBody r35AVOccupancy r35AVView r35Drishti r36Body r36Mercury r36View r37Extended r38Gaja r38Karaka r38Kema r38YogaAll r40Orbs r42Draw r42Focus r42House radius rate rdays relExactDays relExtraExact relForecastMode relForecastOrb relMinorOrb relUDial relUMixed relUOrb retroE returnDir returnN riseRule rplanet sens sense set single span stepAnim stepE stepR stride sunE synth temper tr trCusps trSet track tripMode uAxisMode uCustomLots uFocus ua uh ul uxDays uxOffset uxProgress uxSolar varga vocBodies vocClock vocDays weekday widthR zrContext".split(" "));
   const reusable=k=>reuseKeys.has(k)||/^(?:ua|ast)\d{1,3}$/.test(k);
   const defaultsCalc=Object.fromEntries(calcKeys.map(k=>[k,[...fields[k].options].find(o=>o.defaultSelected)?.value??fields[k].options[0].value]));
   function validateModulePrefs(v){
@@ -9884,11 +9888,23 @@ if(charts&&!location.hash){
      requireReady();
 
      return {
-      policy:clone(activeAspectPolicy),
+      policy:clone(natalPolicy(activeAspectPolicy,layerKeys)),
       extended:clone(extendedAspects),
       generalOrb:drawOptions.orb,
       available:Boolean(aspectProfileStore)
      };
+    },
+
+    updateAspectGroup:async(category,action)=>{
+     requireReady();
+     if(!aspectProfileStore)throw Error("Profil deposu hazır değil.");
+     const state=await aspectProfileStore.list();
+     const profile=state.profiles.find(p=>p.id===state.active);
+     if(!profile)throw Error("Aktif profil bulunamadı.");
+     const policy=setNatalGroup(natalPolicy(profile.policy,layerKeys),category,action);
+     await aspectProfileStore.save({...profile,policy});
+     applyActiveAspectPolicy(policy);
+     return clone(policy);
     },
 
     updateAspectSettings:async(id,field,value)=>{
@@ -9931,7 +9947,7 @@ if(charts&&!location.hash){
      if(!profile)
       throw Error("Aktif profil bulunamadı.");
 
-     const policy=clone(profile.policy);
+     const policy=clone(natalPolicy(profile.policy,layerKeys));
 
      policy[field]??={};
 
@@ -10067,7 +10083,7 @@ if(charts&&!location.hash){
      const extras=drawOptions.extras===false?[]:
       collectNatalIndicators(new Set(layerKeys)).all.map(q=>({...q,extra:true}));
      const orb=drawOptions.orb;
-     return selectedNatalAspects(base,extras,orb,[0,60,90,120,180],activeAspectPolicy).map(
+     return selectedNatalAspects(base,extras,orb,[0,60,90,120,180],natalPolicy(activeAspectPolicy,layerKeys)).map(
       q=>[q.a.name,q.b.name,formatNatalAngle(q.angle),Math.abs(q.error).toFixed(3)+'°']
      );
     },

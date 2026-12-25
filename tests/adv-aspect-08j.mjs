@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {natalPolicy,setNatalGroup,natalMatrixPolicy} from '../src/api/natal-aspects.mjs';
+import {selectedMatrixHit,prepareMainAspects} from '../src/api/ring-data.mjs';
+import {createProfileStore} from '../src/api/aspect-profile.mjs';
+import {pairKey} from '../src/api/aspect-policy.mjs';
+
+const layers=['minorLines'];
+const original={enabledAspects:{quintile:false},aspectColors:{square:'#223344'},
+ aspects:{square:60},bodies:{},pairs:{[pairKey('base:0','base:1')]:{aspects:{semisquare:15}}}};
+const inherited=natalPolicy(original,layers);
+assert.equal(Object.values(natalPolicy({},layers).enabledAspects).filter(Boolean).length,6);
+assert.equal(inherited.enabledAspects.quintile,false);
+assert.equal(original.enabledAspects.semisquare,undefined);
+const hit=(x,p)=>selectedMatrixHit({key:'base:0',x:0},{key:'base:1',x},6,[0,60,90,120,180],p);
+assert.equal(hit(45.25,inherited).angle,45);
+assert.equal(hit(45.26,inherited),null);
+const filtered=natalMatrixPolicy(inherited,1);
+assert.equal(hit(45,filtered).angle,45);
+assert.equal(hit(30,filtered),null);
+assert.equal(hit(30,inherited).angle,30);
+const draw=(p)=>prepareMainAspects({a2:[[0],[45]],list:[0,1],same:true,V:{aspect:true,orb:6},profilePolicy:p});
+assert.equal(draw(inherited).length,1);
+const reset=setNatalGroup(inherited,'minor','reset');
+assert.equal(draw(natalPolicy(reset,layers)).length,0);
+assert.deepEqual(reset.pairs,original.pairs);
+assert.equal(reset.aspectColors.square,'#223344');
+assert.equal(reset.aspects.square,60);
+let data=null;
+const store=createProfileStore({read:async()=>data,write:async s=>{data=structuredClone(s)}});
+await store.save({id:'custom',name:'Test',policy:reset,custom:[]});
+await store.activate('custom');
+const saved=await store.list();
+assert.deepEqual(saved.profiles.find(p=>p.id==='default').policy,{});
+assert.deepEqual(saved.profiles.find(p=>p.id==='custom').policy,reset);
+console.log('ADV-ASPECT-08J PASS');

@@ -29,3 +29,38 @@ export function styleNatalLines(lines){
 export function formatNatalAngle(angle){
  return Number(angle.toFixed(3)).toLocaleString('tr-TR',{maximumFractionDigits:3})+'°';
 }
+
+// Read pre-08I layer preferences without rewriting stored profiles.
+export function natalPolicy(policy,layers){
+ if(!layers.includes('minorLines'))return policy;
+ const enabledAspects={...policy.enabledAspects};
+ for(const a of extendedAspects){
+  if([30,45,72,135,144,150].includes(a.angle))enabledAspects[a.id]??=true;
+ }
+ return {...policy,enabledAspects};
+}
+
+export function setNatalGroup(policy,category,action){
+ if(!['major','minor','harmonic'].includes(category)||
+    !['enable','disable','reset'].includes(action))
+  throw new RangeError('Geçersiz açı grubu veya işlem.');
+ const next=structuredClone(policy);
+ next.enabledAspects??={};
+ for(const a of ASPECT_CATALOG){
+  if(a.category!==category)continue;
+  if(action==='reset'){
+   delete next.aspectColors?.[a.id];
+   delete next.aspects?.[a.id];
+   next.enabledAspects[a.id]=a.enabled;
+  }else next.enabledAspects[a.id]=action==='enable';
+ }
+ return next;
+}
+
+export function natalMatrixPolicy(policy,filter){
+ if(filter!==1)return policy;
+ const enabledAspects={...policy.enabledAspects};
+ for(const a of ASPECT_CATALOG)
+  if(a.coordinate==='longitude'&&a.angle%22.5!==0)enabledAspects[a.id]=false;
+ return {...policy,enabledAspects};
+}
