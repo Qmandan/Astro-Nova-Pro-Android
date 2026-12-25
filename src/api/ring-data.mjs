@@ -4,7 +4,7 @@ export function prepareRingData({layers,list,orb,aspect}) {
  if(!Array.isArray(layers)||layers.length<1||layers.length>4) throw new RangeError('1–4 rings required');
  const base=layers[0].v, houses=layers.map(({v})=>Object.fromEntries(list.map(i=>[i,chartEngine.houseIndex(v[i],base)]))), aspects=[];
  if(aspect) for(let k=layers.length===1?0:1;k<layers.length;k++) for(const i of list) for(const j of list){
-  const x=base[i],y=layers[k].v[j];if(x==null||y==null||!k&&i>=j)continue;
+  const x=base[i],y=layers[k].v[j];if(!Number.isFinite(x)||!Number.isFinite(y)||!k&&i>=j)continue;
   const r=(x-y+180)%360,d=Math.abs((r<0?(r+360)%360:r===0?0:r)-180),angle=[60,90,120,180].find(a=>Math.abs(a-d)<=orb);
   if(angle)aspects.push({x,y,angle});
  }
@@ -72,4 +72,12 @@ export function positionalPairs(points){
   const a=points[i],b=points[j];rows.push({a,b,distance:Number.isFinite(a.x)&&Number.isFinite(b.x)?Math.abs(mainDiff(a.x,b.x)):null});
  }
  return rows;
+}
+
+// CLEAN-18D: short-arc midpoints for the same positional point set.
+export function positionalMidpoints(points){
+ return positionalPairs(points).map(q=>{const d=q.distance===null?null:mainDiff(q.b.x,q.a.x);const midpoint=d===null||Math.abs(Math.abs(d)-180)<=1e-10?null:((q.a.x+d/2)%360+360)%360;return {...q,midpoint,opposite:midpoint===null?null:(midpoint+180)%360};});
+}
+export function appendPatternIndicators(base,extras){
+ const seen=new Set();return [...base,...extras.filter(q=>Number.isFinite(q.x)&&typeof q.key==='string'&&!q.key.startsWith('star:')&&!seen.has(q.key)&&seen.add(q.key)).map(q=>({track:0,i:'extra:'+encodeURIComponent(q.key),x:q.x,name:q.name}))];
 }
