@@ -6566,7 +6566,7 @@ function r40Orbs(){
  return Object.fromEntries(R40_ANGLES.map(a=>[a,Number.isFinite(cfg.r40Orbs?.[a])&&cfg.r40Orbs[a]>=0&&cfg.r40Orbs[a]<=15?cfg.r40Orbs[a]:R40_MINOR.has(a)?Math.min(base,2):base]));
 }
 function r40Source(k){const s=R40_SRC[k];return s?'<a target="_blank" rel="noopener noreferrer" href="'+esc(s[1])+'">'+esc(s[0])+'</a>':"";}
-function r40PointName(p,layers){return (layers.length>1?esc(layers[p.track]?.name??"")+" · ":"")+body(p.i);}
+function r40PointName(p,layers){return (layers.length>1?esc(layers[p.track]?.name??"")+" · ":"")+(p.name?esc(p.name):body(p.i));}
 function r40Render(root){
  const st=r40States.get(root);if(!st)return;
  const panel=st.main?root:root.querySelector(".r40Panel"),svg=st.main?$("wheel")?.querySelector("svg"):root.querySelector(".stackImg svg");
@@ -6574,7 +6574,11 @@ function r40Render(root){
  const {layers}=st,modern=cfg.patternFamily!==1,orbs=r40Orbs();if(!layers[+st.scope]&&st.scope!=="mixed"||st.scope==="mixed"&&layers.length!==2)st.scope="0";
  panel.innerHTML='<button type="button" class="r40Toggle" data-r40="open" aria-expanded="'+st.open+'">Açı Kalıpları / Harita Şekilleri '+(st.open?"▾":"▸")+'</button>';
  if(!st.open){r40Paint(svg,st,[],[]);return;}
- const pts=r40Points(layers,st.scope,modern),rows=r40Patterns(pts,orbs,modern,st.scope==="mixed"),types=st.scope==="mixed"?null:r29ChartTypes(layers[+st.scope].v);
+ const basePts=r40Points(layers,st.scope,modern);
+ const dynamic=st.main&&mode===0&&natalReady&&layers.length===1&&drawOptions.extras!==false;
+ const pts=dynamic?basePts.filter(q=>!layerKeys.includes('hide'+q.i)):basePts;
+ if(dynamic){const seen=new Set();for(const q of collectNatalIndicators(new Set(layerKeys)).all){if(!Number.isFinite(q.x)||typeof q.key!=='string'||q.key.startsWith('star:')||seen.has(q.key))continue;seen.add(q.key);pts.push({track:0,i:'extra:'+encodeURIComponent(q.key),x:q.x,name:q.name});}}
+ const rows=r40Patterns(pts,orbs,modern,st.scope==="mixed"),types=st.scope==="mixed"?null:r29ChartTypes(layers[+st.scope].v);
  const shapeRows=(types?.candidates??[]).map(q=>({...q,groups:q.groups.map(g=>({...g,points:g.points.map(p=>({...p,track:+st.scope}))})),handles:q.handles.map(p=>({...p,track:+st.scope})),points:types.points.map(p=>({...p,track:+st.scope}))}));
  const active=st.selected,activeShape=st.shapes;
  if(st.auto&&rows.length&&!active.size){active.add(rows[0].key);st.auto=false;}
