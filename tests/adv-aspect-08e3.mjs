@@ -60,7 +60,7 @@ const runtime=fs.readFileSync(
 
 for(const fragment of [
  'function openBodyOrbSettings(){',
- 'anpBodyOrbButton',
+ 'openAspectSettings:()=>{',
  'anpGeneralOrb',
  'anpOrbSearch',
  'anpBodyOrb',
@@ -76,4 +76,40 @@ for(const fragment of [
  );
 }
 
+
+const design=fs.readFileSync(
+ 'src/web/design.js','utf8'
+);
+
+assert.ok(
+ design.includes("button('Açı ve orb ayarları'"),
+ 'Missing visible aspect settings button'
+);
+
+assert.ok(
+ design.includes('api().openAspectSettings();'),
+ 'Missing aspect settings API connection'
+);
+
+assert.ok(
+ design.includes("button('Açı ve orb profilleri'"),
+ 'Missing visible profile button'
+);
+
+assert.ok(
+ design.includes('api().openAspectProfileSettings();'),
+ 'Missing profile API connection'
+);
+
+assert.ok(
+ !runtime.includes('anpBodyOrbButton'),
+ 'Duplicate orb settings button'
+);
+
+assert.ok(
+ runtime.includes('id="anpOrbBack">Açılara dön'),
+ 'Missing return to aspect menu'
+);
+
 console.log('ADV-ASPECT-08E-3 PASS');
+

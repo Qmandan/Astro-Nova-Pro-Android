@@ -943,7 +943,15 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
  const changed=mirror(root,d,analysis);if(changed){const titles=[...d.querySelectorAll('.r40Title')],results=[...d.querySelectorAll('.r40Results')],hide=analysis==='Açı Kalıpları'?1:0;for(const n of [titles[hide],results[hide]])if(n)n.hidden=true;const btn=d.querySelector('.r40Toggle');if(btn)btn.hidden=true;d.append(button('Diğer haritalarda incele',()=>safe(()=>openNativePage(60,'Açı Kalıpları ve Harita Şekilleri'))))}
  refreshChart();
  }
- else if(analysis==='Açılar'){const rows=api().selectedAspects(),signature=JSON.stringify(rows);if(d.dataset.aspectSignature===signature&&d.children.length)return;d.dataset.aspectSignature=signature;d.replaceChildren(button('Açı matrisi',()=>safe(()=>openNativePage(59,'Açı matrisi'))),button('Paralel ve kontraparalel',()=>safe(()=>openNativePage(10,'Paralel açılar'))));if(rows.length){d.append(el('p','Seçili ek göstergelerin açıları'));const t=el('table');for(const values of [['A','B','Açı','Orb'],...rows]){const tr=el('tr');for(const v of values)tr.append(el('td',v));t.append(tr)}d.append(t)}}
+ else if(analysis==='Açılar'){const rows=api().selectedAspects(),signature=JSON.stringify(rows);if(d.dataset.aspectSignature===signature&&d.children.length)return;d.dataset.aspectSignature=signature;d.replaceChildren(button('Açı matrisi',()=>safe(()=>openNativePage(59,'Açı matrisi'))),button('Paralel ve kontraparalel',()=>safe(()=>openNativePage(10,'Paralel açılar'))),
+ button('Açı ve orb ayarları',()=>safe(()=>{
+  api().openAspectSettings();
+  syncModal();
+ })),
+ button('Açı ve orb profilleri',()=>safe(async()=>{
+  await api().openAspectProfileSettings();
+  syncModal();
+ })));if(rows.length){d.append(el('p','Seçili ek göstergelerin açıları'));const t=el('table');for(const values of [['A','B','Açı','Orb'],...rows]){const tr=el('tr');for(const v of values)tr.append(el('td',v));t.append(tr)}d.append(t)}}
 }
 function openNativePage(i,title){currentPage=i;currentModule=title;api().openPage(i);applySavedModule();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudio();showStudio()}
 // Person archive: native records plus stable IDs, groups and notes.
