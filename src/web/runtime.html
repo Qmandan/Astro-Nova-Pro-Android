@@ -1085,6 +1085,12 @@ catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtl
 const profileStorage=profileBridge.storage;
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
 import {inspectIndicatorAspects} from './api/aspect-inspector.mjs';
+import {
+ minorIndicatorKey,
+ minorIndicatorIndex,
+ minorIndicatorAt,
+ minorDisplayName
+} from './api/indicator-identity.mjs';
 
 import {
  createProfileStore,
@@ -2473,7 +2479,7 @@ function specialPoints(a2, b, labels, offset) {
   const items = b.map((x, i2) => {
     const j = i2 + offset, n2 = labels[j];
     const name = page === 40 ? j + 1 + " " + minorInfo(n2).name : page === 18 ? String(n2[1]) + " " + (j + 1) : String(n2);
-    const key2 = lot ? "lot:" + j + ":" + name : starPage ? "star:" + name : page === 40 ? "minor:" + names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n))[n2] : page + ":" + name;
+    const key2 = lot ? "lot:" + j + ":" + name : starPage ? "star:" + name : page === 40 ? minorIndicatorAt(n2,minorIdentityNames()) : page + ":" + name;
     return { x, i: j, name, key: key2, minor: page === 40 ? n2 : null };
   }).filter(v=>!lot||lotDisplayIndices(labels.length,page===7?"personal":"standard").includes(v.i));
   const base=Array.from(a2,x=>Number.isFinite(x)?x:null);
@@ -7673,17 +7679,15 @@ function natalInspectorHTML(target){
 }
 
 function minorNatalInspectorHTML(index,info,longitude){
- const raw=names.slice(11,17)
-  .concat(
-   builtNames,
-   userBodies.map(o=>o.n)
-  )[index];
+ const key=minorIndicatorAt(
+  index,minorIdentityNames()
+ );
 
- if(!raw||!Number.isFinite(longitude))
+ if(!key||!Number.isFinite(longitude))
   return "<p>Veri eksik.</p>";
 
  return natalInspectorHTML({
-  key:"minor:"+raw,
+  key,
   name:info.name,
   x:longitude
  });
@@ -7901,10 +7905,19 @@ function minorInfo(i2) {
   const id = [1, 2, 3, 4, 2060, 5145][i2] ?? minorIds[i2 - 6] ?? userBodies[i2 - 6 - minorIds.length]?.id;
   const raw = names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n))[i2];
   if (!raw || !id) return null;
-  return { id, name: raw.replace(" (" + id + ")", ""), words: themes[id]?.split("|") || [] };
+  return { id, name: minorDisplayName(raw,id), words: themes[id]?.split("|") || [] };
 }
-function keyIndex(key2) {
-  return key2?.startsWith("minor:") ? names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n)).indexOf(key2.slice(6)) : -1;
+function minorIdentityNames(){
+  return names.slice(11,17).concat(
+   builtNames,
+   userBodies.map(o=>o.n)
+  );
+}
+
+function keyIndex(key2){
+ return minorIndicatorIndex(
+  key2,minorIdentityNames()
+ );
 }
 function infoButton(i2, name) {
   const v = minorInfo(i2);
