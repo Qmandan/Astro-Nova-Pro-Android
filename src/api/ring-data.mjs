@@ -118,7 +118,9 @@ export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
  });
  if(!V.aspect)return [];
 
- const angles=[60,90,120,180];
+ const angles=[60,90,120,180].filter(
+  angle=>V['a'+angle]!==false
+ );
  const catalog=createAspectCatalog();
  const minutes=Math.round(Number(V.orb)*60);
 
@@ -175,18 +177,22 @@ export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
   const key=pairKey(hit.a,hit.b);
   const prev=best.get(key);
 
+  const error=Math.abs(hit.separation-angle);
+
   if(!prev||
-   angles.indexOf(angle)<angles.indexOf(prev.angle)){
+   error<prev.error||
+   (error===prev.error&&
+    angles.indexOf(angle)<angles.indexOf(prev.angle))){
    best.set(key,{
     x:a2[Number(hit.a.split(':')[1])][0],
     y:(same?a2:b)[Number(hit.b.split(':')[1])][0],
-    angle
+    angle,error
    });
   }
  }
 
- return [...best.values()].filter(
-  row=>V['a'+row.angle]!==false
+ return [...best.values()].map(
+  ({x,y,angle})=>({x,y,angle})
  );
 }
 
