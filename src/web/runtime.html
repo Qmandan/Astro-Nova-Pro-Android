@@ -1009,7 +1009,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </script><script type=module>
 import {chartEngine as anpSharedEngine} from './api/chart-engine.mjs';
 import {renderAssignedNatal as anpRenderNatal, renderCurrentUiRings as anpRenderRings, renderCurrentMainRing as anpRenderMainRing, renderCurrentMainFrame as anpRenderMainFrame, renderCurrentMainRim as anpRenderMainRim, renderCurrentMainAspects as anpRenderMainAspects, renderPreparedProfection as anpRenderProfection, renderAssignedPoints as anpRenderPoints} from './api/render-engine.mjs';
-import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, selectedIndicatorAspects, selectedMatrixHit, positionalPairs, positionalMidpoints, appendPatternIndicators, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
+import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, selectedIndicatorAspects, selectedMatrixHit, positionalPairs, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
 import {createEphemerisService as anpSharedService} from './api/ephemeris-core.mjs';
 import {deg, diff, mod2, pad} from './app/calc/angular-format.mjs';
 import {personSearchKey, personSearchMatch, sfImportRows} from './app/calc/archive-core.mjs';
@@ -2408,7 +2408,7 @@ function draw() {
   if(layersOn && V.extras !== false && V.aspect){
     const base=list.filter(i=>a2[i]).map(i=>({key:'base:'+i,name:names[i],x:a2[i][0]}));
     const visible=new Set(overlayPoints.map(q=>q.key));
-    ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180]).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key)).map(({x,y,angle})=>({x,y,angle})));
+    ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180]).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
   }
   s2+=anpRenderMainAspects({ordinary,indicators,dial,M,A2,gap});
   const ringInput={a2,list,dial,M,A2,mode,V,colors,names,glyph,signs,element,gap};
@@ -6566,7 +6566,7 @@ function r40Orbs(){
  return Object.fromEntries(R40_ANGLES.map(a=>[a,Number.isFinite(cfg.r40Orbs?.[a])&&cfg.r40Orbs[a]>=0&&cfg.r40Orbs[a]<=15?cfg.r40Orbs[a]:R40_MINOR.has(a)?Math.min(base,2):base]));
 }
 function r40Source(k){const s=R40_SRC[k];return s?'<a target="_blank" rel="noopener noreferrer" href="'+esc(s[1])+'">'+esc(s[0])+'</a>':"";}
-function r40PointName(p,layers){return (layers.length>1?esc(layers[p.track]?.name??"")+" · ":"")+(p.name?esc(p.name):body(p.i));}
+function r40PointName(p,layers){return (layers.length>1?esc(layers[p.track]?.name??"")+" · ":"")+body(p.i);}
 function r40Render(root){
  const st=r40States.get(root);if(!st)return;
  const panel=st.main?root:root.querySelector(".r40Panel"),svg=st.main?$("wheel")?.querySelector("svg"):root.querySelector(".stackImg svg");
@@ -6574,8 +6574,7 @@ function r40Render(root){
  const {layers}=st,modern=cfg.patternFamily!==1,orbs=r40Orbs();if(!layers[+st.scope]&&st.scope!=="mixed"||st.scope==="mixed"&&layers.length!==2)st.scope="0";
  panel.innerHTML='<button type="button" class="r40Toggle" data-r40="open" aria-expanded="'+st.open+'">Açı Kalıpları / Harita Şekilleri '+(st.open?"▾":"▸")+'</button>';
  if(!st.open){r40Paint(svg,st,[],[]);return;}
- const basePts=r40Points(layers,st.scope,modern),dynamic=st.main&&mode===0&&natalReady&&layers.length===1&&drawOptions.extras!==false;
- const pts=dynamic?appendPatternIndicators(basePts.filter(q=>!layerKeys.includes('hide'+q.i)),collectNatalIndicators(new Set(layerKeys)).all):basePts,rows=r40Patterns(pts,orbs,modern,st.scope==="mixed"),types=st.scope==="mixed"?null:r29ChartTypes(layers[+st.scope].v);
+ const pts=r40Points(layers,st.scope,modern),rows=r40Patterns(pts,orbs,modern,st.scope==="mixed"),types=st.scope==="mixed"?null:r29ChartTypes(layers[+st.scope].v);
  const shapeRows=(types?.candidates??[]).map(q=>({...q,groups:q.groups.map(g=>({...g,points:g.points.map(p=>({...p,track:+st.scope}))})),handles:q.handles.map(p=>({...p,track:+st.scope})),points:types.points.map(p=>({...p,track:+st.scope}))}));
  const active=st.selected,activeShape=st.shapes;
  if(st.auto&&rows.length&&!active.size){active.add(rows[0].key);st.auto=false;}
@@ -8931,7 +8930,15 @@ if(charts&&!location.hash){
       if(kind==="houses")return result(["Nokta","Zodyak boylamı","Burç"],range(14,17).map(i=>[names[i],degrees(x(i)),valid(x(i))?signNames[sign(x(i))]:"Eksik"]),"Ev sistemi: "+p.h+". Doğum saati bilinmiyorsa ev ve eksenler eksik gösterilir.");
       if(kind==="placements")return result(["Gösterge","Zodyak boylamı","Ev"],range(11).map(i=>({name:label(i),x:x(i)})).concat(extras).map(q=>[q.name,degrees(q.x),valid(q.x)&&birthTimeStatus(p.birthTimeStatus)!=="Bilinmiyor"?houseLabel(q.x,L(a)):"Eksik"]));
       if(kind==="distances")return result(["Gösterge A","Gösterge B","Kısa yay uzaklığı"],positionalPairs(range(11).map(i=>({name:label(i),x:x(i)})).concat(extras)).map(q=>[q.a.name,q.b.name,degrees(q.distance)]),"Orb filtresi uygulanmaz; 0–180° arasında tüm çiftler.");
-      if(kind==="midpoints")return result(["Gösterge A","Gösterge B","Kısa yay orta noktası","Karşıt nokta"],positionalMidpoints(range(11).map(i=>({name:label(i),x:x(i)})).concat(extras)).map(q=>[q.a.name,q.b.name,degrees(q.midpoint),degrees(q.opposite)]),"Tam karşıtlıkta tekil kısa yay orta noktası bulunmaz; belirsiz değerler eksik olarak işaretlenir.");
+      if(kind==="midpoints"){
+        const rows=[];
+        for(let i=0;i<11;i++)for(let k=i+1;k<11;k++){
+          const v=x(i),w=x(k),ok=valid(v)&&valid(w);
+          if(kind==="distances")rows.push([label(i),label(k),degrees(ok?Math.abs(diff(v,w)):null)]);
+          else{const m=ok?shortArcMidpoint(v,w):null;rows.push([label(i),label(k),degrees(m),degrees(valid(m)?mod2(m+180):null)]);}
+        }
+        return kind==="distances"?result(["Gösterge A","Gösterge B","Kısa yay uzaklığı"],rows,"Orb filtresi uygulanmaz; 0–180° arasında tüm çiftler."):result(["Gösterge A","Gösterge B","Kısa yay orta noktası","Karşıt nokta"],rows,"Tam karşıtlıkta tekil kısa yay orta noktası bulunmaz; belirsiz değerler eksik olarak işaretlenir.");
+      }
       if(kind==="dignities"){
         let sect=null;if(birthTimeStatus(p.birthTimeStatus)!=="Bilinmiyor")try{sect=lotSect(J,E2,+p.lon,+p.lat);}catch{}if(sect!==0&&sect!==1)sect=null;
         const model=[0,1,2,3].includes(cfg.tripMode)?cfg.tripMode:0;
