@@ -929,6 +929,32 @@ function renderTechnical(d){
 const tabs=['Konumlar','Açılar','Evler','Açı Kalıpları','Harita Şekli','Tablolar'];for(const t of tabs){const b=button(t,()=>safe(()=>{analysis=t;renderAnalysis()}));$('analysisTabs').append(b)}
 let aspectSettingsBusy=false;
 const aspectViews=new Map();
+const majorAspectEntries=[
+  ["conjunction","Kavuşum",0,"#326bd0"],
+  ["opposition","Karşıt",180,"#d85259"],
+  ["trine","Üçgen",120,"#326bd0"],
+  ["square","Kare",90,"#d85259"],
+  ["sextile","Sekstil",60,"#326bd0"]
+ ];
+
+const aspectMarks={
+ conjunction:'☌',opposition:'☍',trine:'△',square:'□',sextile:'⚹',
+ semioctile:'1/16',semisextile:'⚺',semisquare:'∠',sesquiquadrate:'⚼',quincunx:'⚻',
+ decile:'D',tridecile:'3D',quintile:'Q',biquintile:'2Q',septile:'S',
+ biseptile:'2S',triseptile:'3S',novile:'N',binovile:'2N',quadranovile:'4N'
+};
+function natalLabels(settings){
+ const labels=new Map();
+ function add(id,name,angle,color,group){
+  const chosen=settings.policy?.aspectColors?.[id];
+  labels.set(Number(angle.toFixed(3)),{name,group,mark:aspectMarks[id]||'',
+   color:/^#[0-9a-f]{6}$/i.test(chosen)?chosen:color});
+ }
+ for(const entry of majorAspectEntries)add(...entry,'Majör');
+ for(const a of settings.extended||[])add(a.id,a.tr,a.angle,a.color,a.category==='minor'?'Minör':'Harmonik');
+ return labels;
+}
+
 function aspectView(id){
  if(aspectViews.has(id))return aspectViews.get(id);
  const key='anp.aspects.view.v1:'+id;
@@ -950,14 +976,7 @@ function renderInlineAspectSettings(dest,state){
  const profileId=state.profile.id;
  const view=aspectView(profileId),expandedAspectGroups=view.groups;
 
- const entries=[
-  ["conjunction","Kavuşum",0,"#326bd0"],
-  ["opposition","Karşıt",180,"#d85259"],
-  ["trine","Üçgen",120,"#326bd0"],
-  ["square","Kare",90,"#d85259"],
-  ["sextile","Sekstil",60,"#326bd0"]
- ];
-
+ const entries=majorAspectEntries;
  const panel=el('div');
  panel.id='inlineAspectSettings';
  const profileLabel=el('p','Aktif profil · '+state.profile.name);
@@ -1207,7 +1226,10 @@ function filterNatalRows(rows,opts){
  if(opts.sort==='angle')out.sort((a,b)=>natalRowNumber(a[2])-natalRowNumber(b[2]));
  return out;
 }
-function renderNatalAspectRows(dest,rows,profileId='default'){
+function renderNatalAspectRows(dest,rows,profileId='default',settings={}){
+ const labels=natalLabels(settings);
+ const labelFor=angle=>labels.get(natalRowNumber(angle));
+ const degrees=x=>String(x).replace('.',',');
  const view=aspectView(profileId);
  let {phase:natalPhaseFilter,body:natalBodyFilter,angle:natalAngleFilter,category:natalCategoryFilter,sort:natalSort}=view.filters;
  let natalSearch=view.search;
@@ -1223,13 +1245,65 @@ function renderNatalAspectRows(dest,rows,profileId='default'){
  const bodies=[...new Set(rows.flatMap(r=>r.slice(0,2)))].sort((a,b)=>a.localeCompare(b,'tr'));
  const angles=[...new Set(rows.map(r=>r[2]))].sort((a,b)=>natalRowNumber(a)-natalRowNumber(b));
  const body=select('Gösterge',[['','Tüm göstergeler'],...bodies.map(v=>[v,v])],natalBodyFilter,v=>natalBodyFilter=v);
- const angle=select('Açı',[['','Tüm açılar'],...angles.map(v=>[v,v])],natalAngleFilter,v=>natalAngleFilter=v);
+ const angle=select('Açı',[['','Tüm açılar'],...angles.map(v=>[v,labelFor(v)?labelFor(v).name+' · '+v:v])],natalAngleFilter,v=>natalAngleFilter=v);
  const category=select('Açı grubu',[['','Tüm gruplar'],['major','Majör'],['minor','Minör'],['harmonic','Harmonik']],natalCategoryFilter,v=>natalCategoryFilter=v);
  const phase=select('Evre',[['','Tüm evreler'],...['Yaklaşan','Uzaklaşan','Kesin','Bağıl durağan','Belirsiz','Hız yok'].map(v=>[v,v])],natalPhaseFilter,v=>natalPhaseFilter=v);
  const sort=select('Sıralama',[['orb','En kesin orb'],['wide','En geniş orb'],['body','Gösterge adı'],['angle','Açı derecesi'],['original','Orijinal sıra']],natalSort,v=>natalSort=v);
  const reset=button('Filtreleri sıfırla',()=>{natalSearch=natalBodyFilter=natalAngleFilter=natalCategoryFilter=natalPhaseFilter='';natalSort='orb';search.value=body.value=angle.value=category.value=phase.value='';sort.value='orb';persist();refresh()});reset.style.cssText='min-height:40px;font-size:12px;padding:5px;align-self:end';controls.append(reset);
  const count=el('p'),table=el('table');table.style.cssText='width:100%;table-layout:fixed;overflow-wrap:anywhere;font-size:13px';
- function refresh(){const filtered=filterNatalRows(rows,{search:natalSearch,body:natalBodyFilter,angle:natalAngleFilter,category:natalCategoryFilter,phase:natalPhaseFilter,sort:natalSort});count.textContent=filtered.length+' / '+rows.length+' açı';table.replaceChildren();const head=el('tr');for(const name of ['A','B','Açı','Orb / Evre'])head.append(el('th',name));table.append(head);for(const [a,b,angle,orb,phase] of filtered){const tr=el('tr'),cell=el('td');cell.append(el('div',orb),el('small',phase));tr.append(el('td',a),el('td',b),el('td',angle),cell);table.append(tr)}if(!filtered.length){const tr=el('tr'),td=el('td','Filtreye uygun açı yok.');td.colSpan=4;tr.append(td);table.append(tr)}}
+ function refresh(){
+  const filtered=filterNatalRows(rows,{search:natalSearch,body:natalBodyFilter,angle:natalAngleFilter,category:natalCategoryFilter,phase:natalPhaseFilter,sort:natalSort});
+  count.textContent=filtered.length+' / '+rows.length+' açı';
+  table.replaceChildren();
+  const head=el('tr');
+  for(const name of ['A','B','Açı','Orb / Evre']){
+   const th=el('th',name);
+   if(name==='Açı')th.style.width='32%';
+   head.append(th);
+  }
+  table.append(head);
+  let opened;
+  for(const [a,b,angle,orb,phase,separation] of filtered){
+   const tr=el('tr'),cell=el('td'),slot=el('td');
+   const info=labelFor(angle),name=info?.name||'Açı';
+   const toggle=button('',()=>{
+    const close=opened?.toggle===toggle;
+    if(opened){
+     opened.detail.remove();
+     opened.toggle.setAttribute('aria-expanded','false');
+     opened=null;
+    }
+    if(close)return;
+    const detail=el('tr'),td=el('td');
+    td.colSpan=4;
+    td.style.cssText='text-align:left;padding:10px;white-space:normal;line-height:1.6';
+    td.append(el('strong',a+' · '+name+' · '+b));
+    td.append(el('div',(info?.group||'Açı')+' · Hedef '+angle));
+    if(Number.isFinite(separation))td.append(el('div','Açısal uzaklık '+degrees(separation.toFixed(3))+'°'));
+    td.append(el('div','Orb '+degrees(orb)+' · '+phase));
+    if(settings.profile?.name)td.append(el('small','Profil · '+settings.profile.name));
+    detail.append(td);
+    tr.after(detail);
+    toggle.setAttribute('aria-expanded','true');
+    opened={toggle,detail};
+   });
+   toggle.setAttribute('aria-label',a+' · '+name+' '+angle+' · '+b+' ayrıntıları');
+   toggle.setAttribute('aria-expanded','false');
+   toggle.style.cssText='display:block;width:100%;min-width:0;min-height:44px;padding:4px 2px;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;color:inherit';
+   const mark=el('strong',info?.mark||'');
+   mark.style.fontSize='16px';
+   if(info)mark.style.color=info.color;
+   toggle.append(mark,el('div',name),el('small',angle));
+   slot.append(toggle);
+   cell.append(el('div',degrees(orb)),el('small',phase));
+   tr.append(el('td',a),el('td',b),slot,cell);
+   table.append(tr);
+  }
+  if(!filtered.length){
+   const tr=el('tr'),td=el('td','Filtreye uygun açı yok.');
+   td.colSpan=4;tr.append(td);table.append(tr);
+  }
+ }
  refresh();panel.append(title,controls,count,table,el('small','Evre, anlık bağıl hızdan hesaplanır. Yaklaşan bir açı kesinleşmeden yön değiştirebilir.'));dest.append(panel);
 }
 
@@ -1267,7 +1341,7 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
  for(const b of aspectActions.children)b.style.cssText='width:100%;min-width:0;min-height:42px;padding:6px 4px;font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:anywhere';d.replaceChildren(aspectActions);
  renderInlineAspectSettings(d,settings);
 
- renderNatalAspectRows(d,rows,settings.profile.id);}
+ renderNatalAspectRows(d,rows,settings.profile.id,settings);}
 }
 function openNativePage(i,title){currentPage=i;currentModule=title;api().openPage(i);applySavedModule();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudio();showStudio()}
 // Person archive: native records plus stable IDs, groups and notes.

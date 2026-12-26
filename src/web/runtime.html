@@ -9949,7 +9949,7 @@ if(charts&&!location.hash){
       q=>{
        const motion=r29AspectState([q.a.x,q.a.speed],[q.b.x,q.b.speed],q.angle);
        const phase=motion?.phase??(Math.abs(q.error)<=1e-6?'Kesin':'Hız yok');
-       return [q.a.name,q.b.name,formatNatalAngle(q.angle),Math.abs(q.error).toFixed(3)+'°',phase];
+       return [q.a.name,q.b.name,formatNatalAngle(q.angle),Math.abs(q.error).toFixed(3)+'°',phase,q.angle+q.error];
       }
      );
     },

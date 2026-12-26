@@ -126,3 +126,32 @@ for(const bad of ['{','{"filters":{"sort":"wrong","phase":2}}']){
  assert.equal(read('one')('Evre').value,'Kesin');
 }
 console.log('08N-02A profile filters PASS');
+
+import {extendedAspects} from '../src/api/natal-aspects.mjs';
+const labels=Function(design.slice(design.indexOf('const aspectViews='),design.indexOf('function renderAnalysis()'))+';return natalLabels;')();
+const settings={profile:{name:'Özel'},extended:extendedAspects,policy:{aspectColors:{square:'#123456'}}};
+const catalog=labels(settings);
+assert.equal(catalog.size,20);
+for(const item of catalog.values())assert.ok(item.mark&&item.name&&item.color);
+assert.equal(catalog.get(51.429).name,'Septil');
+const view=el('div');
+render(view,[read([[0,0],[91,-1]])[0],read([[0,0],[60,1]])[0]],'test',settings);
+const grid=view.children[0].children[3];
+const [,exact,square]=grid.children;
+for(const row of [exact,square])row.after=detail=>{
+ grid.children.splice(grid.children.indexOf(row)+1,0,detail);
+ detail.remove=()=>grid.children.splice(grid.children.indexOf(detail),1);
+};
+const tap=row=>row.children[2].children[0];
+assert.equal(tap(square).children[0].style.color,'#123456');
+assert.equal(tap(square).children[1].text,'Kare');
+tap(square).onclick();
+assert.equal(tap(square).attrs['aria-expanded'],'true');
+assert.ok(all(grid.children[3]).some(n=>n.text==='Açısal uzaklık 91,000°'));
+assert.ok(all(grid.children[3]).some(n=>n.text==='Orb 1,000° · Yaklaşan'));
+tap(exact).onclick();
+assert.equal(grid.children.length,4);
+assert.equal(tap(square).attrs['aria-expanded'],'false');
+tap(exact).onclick();
+assert.equal(grid.children.length,3);
+console.log('08N-03 aspect details PASS');
