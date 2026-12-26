@@ -324,21 +324,28 @@ function r40Points(layers,scope,modern){
 function r40Patterns(points,orbs,modern=true,mixed=false){
  const seen=new Map(),limit=a=>typeof orbs==="number"?orbs:orbs[a],legal=a=>Number.isFinite(limit(a))&&limit(a)>=0&&limit(a)<=15;
  if(!Array.isArray(points)||!R40_ANGLES.every(legal))return [];
- const p=points.filter(q=>r29Valid(q.x)),distCache=new Map(),
+ const p=points.filter(q=>r29Valid(q.x)),distCache=new Map(
+  p.map((q,i)=>[q,i])
+ ),
+ distances=new Float64Array(p.length*p.length),
+ initialized=new Uint8Array(p.length*p.length),
  dist=(a,b)=>{
-  let row=distCache.get(a);
-  if(!row){
-   row=new Map();
-   distCache.set(a,row);
-  }
+  const i=distCache.get(a);
+  const j=distCache.get(b);
 
-  if(row.has(b))return row.get(b);
+  if(i===undefined||j===undefined)
+   return r29Dist(a.x,b.x);
 
-  const reverse=distCache.get(b);
-  if(reverse?.has(a))return reverse.get(a);
+  const k=i*p.length+j;
+
+  if(initialized[k])return distances[k];
 
   const value=r29Dist(a.x,b.x);
-  row.set(b,value);
+  const reverse=j*p.length+i;
+
+  distances[k]=distances[reverse]=value;
+  initialized[k]=initialized[reverse]=1;
+
   return value;
  },match=(a,b,t)=>Math.abs(dist(a,b)-t)<=limit(t)+1e-9;
  const save=(id,name,label,ideal,src,ps)=>{

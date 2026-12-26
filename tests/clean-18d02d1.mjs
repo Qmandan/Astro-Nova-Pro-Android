@@ -21,7 +21,7 @@ assert.ok(start>=0&&end>start);
 // Eski uzaklik hesabini geri kur.
 const current=source.slice(start,end);
 
-const a=current.indexOf('distCache=new Map(),');
+const a=current.indexOf('distCache=new Map(');
 const b=current.indexOf('},match=',a);
 
 assert.ok(a>=0&&b>a);
