@@ -64,19 +64,17 @@ const runtime=fs.readFileSync(
  'src/web/runtime.html','utf8'
 );
 
+const design=fs.readFileSync('src/web/design.js','utf8');
 for(const fragment of [
- 'anpAspectType',
- 'anpAspectOrb',
- 'anpAspectSave',
- 'anpAspectRemove',
- 'anpAspectReset',
- 'function refreshAspect(){',
- 'policy.aspects[id]=value'
-]){
- assert.ok(
-  runtime.includes(fragment),
-  'Missing connection: '+fragment
- );
-}
+ 'anpAspectReset','updateAspectSettings:async(id,field,value)',
+ 'delete policy[field][id]','policy[field][id]=value'
+])assert.ok(runtime.includes(fragment),fragment);
+for(const fragment of [
+ 'renderInlineAspectSettings(d,settings)',
+ "update(id,'aspects',null)",
+ "update(id,'aspects',Math.round(n*60))"
+])assert.ok(design.includes(fragment),fragment);
+assert.ok(!runtime.includes('anpAspectType'));
+assert.ok(!runtime.includes('anpAspectTable'));
 
 console.log('ADV-ASPECT-08E-4 PASS');

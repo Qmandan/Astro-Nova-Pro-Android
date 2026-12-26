@@ -1083,7 +1083,7 @@ let profileBridge;
 try { profileBridge=await createProfileStorage(window.localStorage,{onError:()=>alert('Kişi arşivi depolama hatası. Kayıt doğrulanamadı; uygulamayı kapatmadan yedek alın.')}); }
 catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtlarını korumak için uygulama başlatılmadı.'); throw error; }
 const profileStorage=profileBridge.storage;
-import {extendedAspects,styleNatalLines,formatNatalAngle,natalPolicy,setNatalGroup,natalMatrixPolicy} from './api/natal-aspects.mjs';
+import {extendedAspects,styleNatalLines,formatNatalAngle,natalPolicy as resolveNatalPolicy,setNatalGroup,natalMatrixPolicy} from './api/natal-aspects.mjs';
 import {selectedNatalAspects} from './api/ring-data.mjs';
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
 import {
@@ -1125,6 +1125,16 @@ import {
 
 let aspectProfileStore=null;
 let activeAspectPolicy={};
+let activeAspectProfile={id:'default',name:'Standart'};
+function natalPolicy(policy,layers){
+ return resolveNatalPolicy(policy,layers,activeAspectProfile.id);
+}
+function rememberAspectProfile(profile){
+ activeAspectProfile={id:profile.id,name:profile.name};
+}
+function snapshotAspectProfile(profile){
+ return {...profile,policy:resolveNatalPolicy(profile.policy,layerKeys,profile.id)};
+}
 
 try{
  const adapter=await openAspectProfileAdapter();
@@ -1135,6 +1145,7 @@ try{
   p=>p.id===state.active
  );
 
+ if(profile)rememberAspectProfile(profile);
  activeAspectPolicy=profile?.policy??{};
 }catch(error){
  console.error('Aspect profile storage:',error);
@@ -8510,6 +8521,7 @@ async function openAspectProfiles(){
     if(!active)
      throw new Error("Aktif profil bulunamadı.");
 
+    rememberAspectProfile(active);
     applyActiveAspectPolicy(active.policy);
 
     close();
@@ -8547,9 +8559,9 @@ async function openAspectProfiles(){
   );
 
   $("anpProfileCopy").onclick=()=>run(
-   ()=>aspectProfileStore.duplicate(
-    selected().id,newId(),name()
-   )
+   ()=>aspectProfileStore.save({
+    ...snapshotAspectProfile(selected()),id:newId(),name:name()
+   })
   );
 
   $("anpProfileRename").onclick=()=>run(
@@ -8586,7 +8598,9 @@ async function openAspectProfiles(){
    try{
     const v=selected();
 
-    const json=await aspectProfileStore.exportProfile(v.id);
+    const backup=JSON.parse(await aspectProfileStore.exportProfile(v.id));
+    backup.profile=snapshotAspectProfile(backup.profile);
+    const json=JSON.stringify(backup);
 
     validateProfileTransfer(json);
 
@@ -8685,43 +8699,9 @@ function openBodyOrbSettings(){
   '<option value="'+i+'">'+esc(v.name)+'</option>'
  ).join("");
 
- const aspectColors={
-  conjunction:"#326bd0",
-  opposition:"#d85259",
-  trine:"#326bd0",
-  square:"#d85259",
-  sextile:"#326bd0"
- };
-
- const aspectOrder=[
-  "conjunction","opposition",
-  "trine","square","sextile"
- ];
-
- const aspectTable=
-  '<div id="anpAspectTable">'+
-  '<table style="width:100%">'+
-  '<thead><tr>'+
-  '<th>Renk</th><th>Açı</th>'+
-  '<th colspan="3">Orb (°)</th>'+
-  '<th>Durum</th>'+
-  '</tr></thead><tbody>'+
-  aspectOrder.map(id=>{
-   const a=aspectEntries.find(v=>v.id===id);
-   return '<tr>'+
-    '<td><input type="color" id="anpColor_'+id+'" aria-label="'+esc(a.name)+' renk" value="'+aspectColors[id]+'" style="width:30px;height:30px;padding:2px"></td>'+
-    '<td>'+esc(a.name)+'</td>'+
-    '<td><button type="button" id="anpMinus_'+id+'">−</button></td>'+
-    '<td><input aria-label="'+esc(a.name)+' orb" type="number" min="0" max="180" step="any" style="width:65px" id="anpValue_'+id+'"></td>'+
-    '<td><button type="button" id="anpPlus_'+id+'">+</button></td>'+
-    '<td><input type="checkbox" role="switch" aria-label="'+esc(a.name)+' etkin" id="anpEnabled_'+id+'" style="width:24px;height:24px;accent-color:#299b58"></td>'+
-    '</tr>';
-  }).join("")+
-  '</tbody></table></div>'+
-  '<small>Boş değer genel orb kuralını kullanır.</small>';
-
- show("Açı ve orb ayarları",
-  aspectTable+
+ show("Gelişmiş orb ayarları",
+  '<p>Aktif profil · '+esc(activeAspectProfile.name)+'</p>'+
+  '<small>Açıları, renkleri ve açı orblarını haritanın altındaki Açılar sekmesinden düzenleyebilirsiniz.</small><hr>'+
   '<button type="button" id="anpColorReset">Açı renklerini sıfırla</button><hr>'+
   '<button type="button" id="anpOpenProfiles">Açı ve orb profilleri</button><hr>'+
   '<label>Genel orb (derece)'+
@@ -8737,15 +8717,6 @@ function openBodyOrbSettings(){
   '<button type="button" id="anpOrbSave">Kaydet</button>'+
   '<button type="button" id="anpOrbRemove">Genel kurala dön</button>'+
   '</div><hr>'+
-  '<div hidden><h3>Açı türüne özel orb</h3>'+
-  '<label>Açı türü<select id="anpAspectType">'+aspectOptions+'</select></label>'+
-  '<label>Orb (derece)<input id="anpAspectOrb" type="number" min="0" max="180" step="any"></label>'+
-  '<p id="anpAspectOrbStatus"></p>'+
-  '<div class="row">'+
-  '<button type="button" id="anpAspectSave">Kaydet</button>'+
-  '<button type="button" id="anpAspectRemove">Genel kurala dön</button>'+
-  '</div>'+
-  '</div>'+
   '<button type="button" id="anpAspectReset">Majör açı orblarını sıfırla</button>'+
   '<hr>'+
   '<h3>Gösterge çiftine özel orb</h3>'+
@@ -8754,7 +8725,7 @@ function openBodyOrbSettings(){
   '<label>İkinci gösterge ara<input id="anpPairSearchB" type="search"></label>'+
   '<label>İkinci gösterge<select id="anpPairB">'+options+'</select></label>'+
   '<label>Açı türü<select id="anpPairAspect">'+
-  '<option value="">Bütün majör açılar</option>'+
+  '<option value="">Tüm açık açılar</option>'+
   aspectOptions+'</select></label>'+
   '<label>Özel orb (derece)<input id="anpPairOrb" type="number" min="0" max="180" step="any"></label>'+
   '<p id="anpPairStatus"></p>'+
@@ -8846,42 +8817,7 @@ function openBodyOrbSettings(){
   return entries[Number(select.value)]||null;
  }
 
- function refreshAspect(){
-  const id=$("anpAspectType").value;
-  const value=activeAspectPolicy.aspects?.[id];
-  const definition=extendedAspects.find(a=>a.id===id);
-
-  $("anpAspectOrb").value=
-   value===undefined?"":value/60;
-
-  $("anpAspectOrbStatus").textContent=
-   value===undefined
-    ?(definition?"Katalog orbu "+formatNatalAngle(definition.orbMinutes/60):"Genel orb kuralları kullanılıyor.")
-    :"Açıya özel orb: "+value/60+"°";
- }
-
  function refresh(){
-  for(const id of aspectOrder){
-   const color=$("anpColor_"+id);
-   if(color)
-    color.value=
-     activeAspectPolicy.aspectColors?.[id]??
-     aspectColors[id];
-
-   const enabled=$("anpEnabled_"+id);
-
-   if(enabled)
-    enabled.checked=
-     activeAspectPolicy.enabledAspects?.[id]!==false;
-
-   const input=$("anpValue_"+id);
-   if(input){
-    const value=activeAspectPolicy.aspects?.[id];
-    input.value=value===undefined?"":value/60;
-    input.placeholder="Genel";
-   }
-  }
-  refreshAspect();
   refreshPair();
   const v=selected();
   const value=v
@@ -8916,21 +8852,11 @@ function openBodyOrbSettings(){
   const controls=[
    "anpGeneralSave","anpOrbSave",
    "anpOrbRemove","anpOrbReset","anpOrbBack",
-   "anpAspectSave","anpAspectRemove","anpAspectReset",
+   "anpAspectReset",
    "anpPairSave","anpPairRemove","anpPairReset",
    "anpAllOrbReset","anpOpenProfiles",
    "anpColorReset"
   ].map(id=>$(id));
-
-  for(const id of aspectOrder){
-   controls.push(
-    $("anpMinus_"+id),
-    $("anpPlus_"+id),
-    $("anpValue_"+id),
-    $("anpEnabled_"+id),
-    $("anpColor_"+id)
-   );
-  }
 
   controls.forEach(el=>el.disabled=true);
 
@@ -8942,9 +8868,8 @@ function openBodyOrbSettings(){
 
    if(!profile)throw new Error("Aktif profil bulunamadı.");
 
-   const policy=JSON.parse(
-    JSON.stringify(profile.policy)
-   );
+   if(profile.id!==activeAspectProfile.id)throw Error("Aktif profil değişti. Ayarları yeniden açın.");
+   const policy=structuredClone(snapshotAspectProfile(profile).policy);
 
    change(policy);
 
@@ -8967,67 +8892,10 @@ function openBodyOrbSettings(){
   }
  }
 
- for(const id of aspectOrder){
-  const color=$("anpColor_"+id);
-
-  color.onchange=()=>{
-   const value=color.value;
-   save(policy=>{
-    policy.aspectColors??={};
-    policy.aspectColors[id]=value;
-   });
-  };
-
-  const enabled=$("anpEnabled_"+id);
-
-  enabled.onchange=()=>{
-   const checked=enabled.checked;
-
-   save(policy=>{
-    policy.enabledAspects??={};
-    policy.enabledAspects[id]=checked;
-   });
-  };
-
-  const input=$("anpValue_"+id);
-
-  input.onchange=()=>{
-   save(policy=>{
-    const value=readOrb(input);
-    policy.aspects??={};
-
-    if(value===undefined)
-     delete policy.aspects[id];
-    else
-     policy.aspects[id]=value;
-   });
-  };
-
-  for(const [prefix,delta] of [
-   ["anpMinus_",-30],
-   ["anpPlus_",30]
-  ]){
-   $(prefix+id).onclick=()=>save(policy=>{
-    const current=
-     policy.aspects?.[id]??
-     policy.defaultOrbMinutes??
-     Math.round(drawOptions.orb*60);
-
-    if(!Number.isFinite(current))
-     throw new Error("Genel orb değeri bulunamadı.");
-
-    policy.aspects??={};
-
-    policy.aspects[id]=Math.max(
-     0,Math.min(10800,current+delta)
-    );
-   });
-  }
- }
-
- $("anpColorReset").onclick=()=>save(policy=>{
-  delete policy.aspectColors;
- });
+ $("anpColorReset").onclick=()=>{
+  if(confirm("Aktif profilin tüm açı renkleri sıfırlansın mı?"))
+   save(policy=>{delete policy.aspectColors;});
+ };
 
  select.onchange=refresh;
 
@@ -9110,30 +8978,6 @@ function openBodyOrbSettings(){
    }
   });
  };
-
- $("anpAspectType").onchange=refreshAspect;
-
- $("anpAspectSave").onclick=()=>save(policy=>{
-  const id=$("anpAspectType").value;
-
-  if(!aspectEntries.some(a=>a.id===id)&&!extendedAspects.some(a=>a.id===id))
-   throw new Error("Geçersiz açı türü.");
-
-  const value=readOrb($("anpAspectOrb"));
-
-  if(value===undefined)
-   throw new Error("Orb değeri girin.");
-
-  policy.aspects??={};
-  policy.aspects[id]=value;
- });
-
- $("anpAspectRemove").onclick=()=>save(policy=>{
-  const id=$("anpAspectType").value;
-
-  if(policy.aspects)
-   delete policy.aspects[id];
- });
 
  $("anpAspectReset").onclick=()=>{
   if(!confirm("Majör açıların özel orb değerleri sıfırlansın mı?"))
@@ -9888,6 +9732,7 @@ if(charts&&!location.hash){
      requireReady();
 
      return {
+      profile:clone(activeAspectProfile),
       policy:clone(natalPolicy(activeAspectPolicy,layerKeys)),
       extended:clone(extendedAspects),
       generalOrb:drawOptions.orb,
@@ -9901,6 +9746,7 @@ if(charts&&!location.hash){
      const state=await aspectProfileStore.list();
      const profile=state.profiles.find(p=>p.id===state.active);
      if(!profile)throw Error("Aktif profil bulunamadı.");
+     if(profile.id!==activeAspectProfile.id)throw Error("Aktif profil değişti. Açılar sekmesini yeniden açın.");
      const policy=setNatalGroup(natalPolicy(profile.policy,layerKeys),category,action);
      await aspectProfileStore.save({...profile,policy});
      applyActiveAspectPolicy(policy);
@@ -9947,6 +9793,7 @@ if(charts&&!location.hash){
      if(!profile)
       throw Error("Aktif profil bulunamadı.");
 
+     if(profile.id!==activeAspectProfile.id)throw Error("Aktif profil değişti. Açılar sekmesini yeniden açın.");
      const policy=clone(natalPolicy(profile.policy,layerKeys));
 
      policy[field]??={};

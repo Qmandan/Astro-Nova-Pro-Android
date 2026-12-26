@@ -943,6 +943,9 @@ function renderInlineAspectSettings(dest,state){
 
  const panel=el('div');
  panel.id='inlineAspectSettings';
+ const profileLabel=el('p','Aktif profil · '+state.profile.name);
+ profileLabel.style.cssText='margin:6px 0;font-weight:600;overflow-wrap:anywhere';
+ panel.append(profileLabel);
  panel.style.cssText=
   'width:100%;grid-column:1/-1;min-width:0';
 

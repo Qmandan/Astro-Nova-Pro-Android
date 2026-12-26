@@ -46,6 +46,7 @@ const runtime=readFileSync('src/web/runtime.html','utf8');
 const design=readFileSync('src/web/design.js','utf8');
 const bridge=runtime.slice(runtime.indexOf('    aspectSettingsState:()=>'),runtime.indexOf('    openAspectSettings:()=>'));
 const api=Function('extendedAspects','natalPolicy','setNatalGroup','layerKeys',`
+ const activeAspectProfile={id:'demo',name:'Test'};
  let activeAspectPolicy={};
  const drawOptions={orb:6},requireReady=()=>{},clone=structuredClone;
  const applyActiveAspectPolicy=p=>{activeAspectPolicy=p};
@@ -76,6 +77,7 @@ const render=Function('document','api','root',`
 render();
 const find=fn=>root.querySelectorAll().find(fn);
 const field=label=>find(n=>n['aria-label']===label);
+assert.ok(find(n=>n.textContent==='Aktif profil · Test'));
 assert.equal(root.querySelectorAll().filter(n=>n.role==='switch').length,20);
 assert.equal(field('Septil etkin').checked,false);
 find(n=>n['aria-controls']==='aspectRows-harmonic').onclick();

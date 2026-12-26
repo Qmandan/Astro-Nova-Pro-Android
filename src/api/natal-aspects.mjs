@@ -31,8 +31,8 @@ export function formatNatalAngle(angle){
 }
 
 // Read pre-08I layer preferences without rewriting stored profiles.
-export function natalPolicy(policy,layers){
- if(!layers.includes('minorLines'))return policy;
+export function natalPolicy(policy,layers,profileId='default'){
+ if(profileId!=='default'||!layers.includes('minorLines'))return policy;
  const enabledAspects={...policy.enabledAspects};
  for(const a of extendedAspects){
   if([30,45,72,135,144,150].includes(a.angle))enabledAspects[a.id]??=true;
