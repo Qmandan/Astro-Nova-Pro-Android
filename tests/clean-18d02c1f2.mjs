@@ -205,3 +205,98 @@ console.log(
 );
 
 console.log('CLEAN-18D-02C1F2 PASS:',count);
+
+
+let uranianChecks=0;
+
+for(let d=0;d<360;d++){
+ const v=Array(31).fill(null);
+
+ v[0]=d;
+ v[1]=norm(d+20);
+ v[29]=norm(d+80);
+
+ const layer={
+  v,
+  epoch:2451545+d,
+  engine:d%2,
+  lat:38.46,
+  lon:27.11,
+  house:'Placidus'
+ };
+
+ const original=sandbox.layerKeys;
+
+ try{
+  sandbox.layerKeys=[];
+
+  const empty=
+   sandbox.transitPatternIndicators(layer);
+
+  assert.equal(empty.length,0);
+  uranianChecks++;
+
+  const selected=[
+   'lot:0:Şans',
+   'lot:8:Test Formülü'
+  ];
+
+  const rows=
+   sandbox.transitPatternIndicators(
+    layer,selected
+   );
+
+  const result=new Map(
+   rows.map(q=>[q.key,q.x])
+  );
+
+  assert.equal(rows.length,2);
+
+  assert.equal(
+   result.get(selected[0]),
+   norm(d+100)
+  );
+
+  assert.equal(
+   result.get(selected[1]),
+   norm(2*d+20)
+  );
+
+  assert.equal(
+   sandbox.layerKeys.length,0
+  );
+
+  uranianChecks+=4;
+
+  const repeated=
+   sandbox.transitPatternIndicators(
+    layer,[...selected,...selected]
+   );
+
+  assert.equal(repeated.length,2);
+
+  const single=
+   sandbox.transitPatternIndicators(
+    layer,[selected[1]]
+   );
+
+  assert.equal(single.length,1);
+  assert.equal(single[0].key,selected[1]);
+
+  const none=
+   sandbox.transitPatternIndicators(
+    layer,[]
+   );
+
+  assert.equal(none.length,0);
+
+  uranianChecks+=4;
+
+ }finally{
+  sandbox.layerKeys=original;
+ }
+}
+
+console.log(
+ 'CLEAN-18D-03C2 PASS:',uranianChecks
+);
