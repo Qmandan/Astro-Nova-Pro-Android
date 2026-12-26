@@ -1073,7 +1073,7 @@ import {swisseph_exports} from './app/calc/wasm-swisseph.mjs';
 import {r40Paint} from './app/chart/pattern-overlay.mjs';
 import {r42Wheel} from './app/chart/study-helpers.mjs';
 import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
-import {fourAxisContacts,fourAxisGeometry} from './api/four-axis.mjs';
+import {fourAxisContacts,fourAxisGeometry,fourAxisPointer,fourAxisDrag} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
 import {minor_default} from './app/data/minor.mjs';
 import {__export} from './app/data/module-helpers.mjs';
@@ -5542,6 +5542,120 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
           ])
          );
        }
+
+       const axisSvg=group.ownerSVGElement;
+       const ns="http://www.w3.org/2000/svg";
+
+       const handle=document.createElementNS(
+        ns,"circle"
+       );
+
+       handle.setAttribute("cx","320");
+       handle.setAttribute("cy","320");
+       handle.setAttribute("r","58");
+       handle.setAttribute("fill","transparent");
+       handle.setAttribute("data-four-axis-handle","true");
+       handle.setAttribute("aria-label",
+        "Dört kollu ekseni döndür");
+
+       handle.style.touchAction="none";
+       handle.style.cursor="grab";
+
+       axisSvg.appendChild(handle);
+
+       let drag=null;
+
+       function pointerAngle(e){
+        const matrix=axisSvg.getScreenCTM();
+
+        if(!matrix)return null;
+
+        const point=axisSvg.createSVGPoint();
+
+        point.x=e.clientX;
+        point.y=e.clientY;
+
+        const v=point.matrixTransform(
+         matrix.inverse()
+        );
+
+        if(Math.hypot(v.x-320,v.y-320)<8)
+         return null;
+
+        return fourAxisPointer(
+         v.x-320,v.y-320,d,clockwise
+        );
+       }
+
+       function applyAnchor(value){
+        slider.value=String(value);
+        updateFourAxis(Number(slider.value));
+       }
+
+       handle.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+
+        const angle=pointerAngle(e);
+
+        if(angle===null)return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        drag={
+         id:e.pointerId,
+         start:angle,
+         anchor:Number(slider.value)
+        };
+
+        handle.setPointerCapture(e.pointerId);
+        handle.style.cursor="grabbing";
+       };
+
+       handle.onpointermove=e=>{
+        if(!drag||drag.id!==e.pointerId)
+         return;
+
+        const angle=pointerAngle(e);
+
+        if(angle===null)return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        applyAnchor(fourAxisDrag(
+         drag.anchor,drag.start,angle,d
+        ));
+       };
+
+       function finishAxisDrag(e,cancel){
+        if(!drag||drag.id!==e.pointerId)
+         return;
+
+        const previous=drag.anchor;
+
+        drag=null;
+
+        if(cancel)applyAnchor(previous);
+
+        handle.style.cursor="grab";
+
+        if(handle.hasPointerCapture(e.pointerId))
+         handle.releasePointerCapture(e.pointerId);
+       }
+
+       handle.onpointerup=e=>{
+        handle.onpointermove(e);
+        finishAxisDrag(e,false);
+       };
+
+       handle.onpointercancel=e=>
+        finishAxisDrag(e,true);
+
+       handle.onlostpointercapture=e=>
+        finishAxisDrag(e,true);
+
+       handle.onclick=e=>e.stopPropagation();
 
        slider.oninput=e=>{
         e.stopPropagation();
