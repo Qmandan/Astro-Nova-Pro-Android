@@ -36,7 +36,7 @@ assert.equal(read([[0,0]],[{key:'minor:Juno',name:'Juno',x:46,speed:-1}],
  {enabledAspects:{semisquare:true}})[0][4],'Yaklaşan');
 assert.equal(read([[0,0],[360/7+0.2,-1]],[],
  {enabledAspects:{septile:true}})[0][4],'Yaklaşan');
-assert.equal(read([[0,0]],[{key:'ax29',name:'ASC',x:61}])[0][4],'Hız yok');
+assert.equal(read([[0,0]],[{key:'ax29',name:'ASC',x:61}])[0][4],'Bağıl durağan');
 const design=readFileSync('src/web/design.js','utf8');
 
 const el=(tag,text)=>({

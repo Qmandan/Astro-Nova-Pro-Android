@@ -9966,7 +9966,8 @@ if(charts&&!location.hash){
       collectNatalIndicators(new Set(layerKeys)).all.map(q=>{
        let speed=q.speed;
        if(q.key==='south')speed=a[10]?.[1];
-       if(q.key==='aries')speed=0;
+       // Solar Fire 9, p. 413: fixed angles for single-chart aspect phase only.
+       if(['aries','ax29','ax30','vertex','east'].includes(q.key))speed=0;
        const mirror=/^mirror[01]-(\d+)$/.exec(q.key);
        if(mirror&&Number.isFinite(a[+mirror[1]]?.[1]))speed=-a[+mirror[1]][1];
        return {...q,speed,extra:true};
