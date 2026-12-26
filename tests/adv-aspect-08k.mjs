@@ -54,3 +54,20 @@ assert.equal(stored[1].policy.pairs['["base:0","base:1"]'].aspects.septile,30);
 assert.deepEqual(stored[0].policy,{});
 assert.equal(stored[1].policy.enabledAspects,undefined);
 console.log('ADV-ASPECT-08K PASS');
+
+// Both the store and runtime now agree, but the old controls belong to second.
+await store.activate(standard.id);
+api.activate(standard);
+const before=await store.list();
+await assert.rejects(api.updateAspectGroup('minor','enable',other.id),/profil değişti/);
+await assert.rejects(api.updateAspectSettings('square','aspects',20,other.id),/profil değişti/);
+const log=console.error;
+let message='';
+try{
+ console.error=e=>{message=e.message};
+ get('anpPairOrb').value='1';
+ await get('anpPairSave').onclick();
+}finally{console.error=log}
+assert.match(message,/profil değişti/);
+assert.deepEqual(await store.list(),before);
+console.log('08N-02A stale controls PASS');

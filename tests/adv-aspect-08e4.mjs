@@ -66,7 +66,7 @@ const runtime=fs.readFileSync(
 
 const design=fs.readFileSync('src/web/design.js','utf8');
 for(const fragment of [
- 'anpAspectReset','updateAspectSettings:async(id,field,value)',
+ 'anpAspectReset','updateAspectSettings:async(id,field,value,openedProfileId=activeAspectProfile.id)',
  'delete policy[field][id]','policy[field][id]=value'
 ])assert.ok(runtime.includes(fragment),fragment);
 for(const fragment of [

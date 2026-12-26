@@ -105,3 +105,17 @@ assert.equal(field('Septil orb').value,'1');
 assert.equal(field('Septil rengi').value,'#8754c7');
 assert.equal(field('Kare etkin').checked,true);
 await assert.rejects(api.updateAspectGroup('unknown','reset'));
+
+const initialState=api.aspectSettingsState;
+api.aspectSettingsState=()=>{
+ const state=initialState();
+ return {...state,profile:{...state.profile,id:'second'}};
+};
+render();
+assert.equal(find(n=>n.id==='aspectRows-harmonic').hidden,true);
+find(n=>n['aria-controls']==='aspectRows-minor').onclick();
+api.aspectSettingsState=initialState;
+render();
+assert.equal(find(n=>n.id==='aspectRows-harmonic').hidden,false);
+assert.equal(find(n=>n.id==='aspectRows-minor').hidden,true);
+console.log('08N-02A independent groups PASS');

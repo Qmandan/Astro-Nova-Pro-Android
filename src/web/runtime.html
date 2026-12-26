@@ -8673,6 +8673,7 @@ async function openAspectProfiles(){
 }
 
 function openBodyOrbSettings(){
+ const openedProfileId=activeAspectProfile.id;
  if(!charts)return msg("Harita henüz hazır değil.");
  if(!aspectProfileStore)return msg("Açı profili depolaması kullanılamıyor.");
 
@@ -8875,7 +8876,7 @@ function openBodyOrbSettings(){
 
    if(!profile)throw new Error("Aktif profil bulunamadı.");
 
-   if(profile.id!==activeAspectProfile.id)throw Error("Aktif profil değişti. Ayarları yeniden açın.");
+   if(profile.id!==activeAspectProfile.id||profile.id!==openedProfileId)throw Error("Aktif profil değişti. Ayarları yeniden açın.");
    const policy=structuredClone(snapshotAspectProfile(profile).policy);
 
    change(policy);
@@ -8884,7 +8885,7 @@ function openBodyOrbSettings(){
     ...profile,policy
    });
 
-   applyActiveAspectPolicy(policy);
+   if(activeAspectProfile.id===openedProfileId)applyActiveAspectPolicy(policy);
 
    if($("anpOrbStatus"))refresh();
 
@@ -9747,20 +9748,20 @@ if(charts&&!location.hash){
      };
     },
 
-    updateAspectGroup:async(category,action)=>{
+    updateAspectGroup:async(category,action,openedProfileId=activeAspectProfile.id)=>{
      requireReady();
      if(!aspectProfileStore)throw Error("Profil deposu hazır değil.");
      const state=await aspectProfileStore.list();
      const profile=state.profiles.find(p=>p.id===state.active);
      if(!profile)throw Error("Aktif profil bulunamadı.");
-     if(profile.id!==activeAspectProfile.id)throw Error("Aktif profil değişti. Açılar sekmesini yeniden açın.");
+     if(profile.id!==activeAspectProfile.id||profile.id!==openedProfileId)throw Error("Aktif profil değişti. Açılar sekmesini yeniden açın.");
      const policy=setNatalGroup(natalPolicy(profile.policy,layerKeys),category,action);
      await aspectProfileStore.save({...profile,policy});
-     applyActiveAspectPolicy(policy);
+     if(activeAspectProfile.id===openedProfileId)applyActiveAspectPolicy(policy);
      return clone(policy);
     },
 
-    updateAspectSettings:async(id,field,value)=>{
+    updateAspectSettings:async(id,field,value,openedProfileId=activeAspectProfile.id)=>{
      requireReady();
 
      if(!aspectProfileStore)
@@ -9800,7 +9801,7 @@ if(charts&&!location.hash){
      if(!profile)
       throw Error("Aktif profil bulunamadı.");
 
-     if(profile.id!==activeAspectProfile.id)throw Error("Aktif profil değişti. Açılar sekmesini yeniden açın.");
+     if(profile.id!==activeAspectProfile.id||profile.id!==openedProfileId)throw Error("Aktif profil değişti. Açılar sekmesini yeniden açın.");
      const policy=clone(natalPolicy(profile.policy,layerKeys));
 
      policy[field]??={};
@@ -9814,7 +9815,7 @@ if(charts&&!location.hash){
       ...profile,policy
      });
 
-     applyActiveAspectPolicy(policy);
+     if(activeAspectProfile.id===openedProfileId)applyActiveAspectPolicy(policy);
 
      return clone(policy);
     },

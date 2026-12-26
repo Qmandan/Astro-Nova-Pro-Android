@@ -55,7 +55,7 @@ const norm=s=>String(s).toLocaleLowerCase('tr')
  .replace(/ı/g,'i');
 const render=Function('el','button','norm',
  design.slice(
-  design.indexOf("let natalPhaseFilter="),
+  design.indexOf("const aspectViews="),
   design.indexOf('function renderAnalysis()')
  )+';return renderNatalAspectRows;'
 )(el,button,norm);
@@ -83,3 +83,46 @@ reset.onclick();
 assert.equal(table.children.length,rows.length+1);
 assert.equal(count.textContent,rows.length+' / '+rows.length+' açı');
 console.log('08L/08M aspect phase and filters PASS');
+
+const memory=new Map();
+const storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+function session(localStorage){
+ const draw=Function('el','button','norm','localStorage',
+  design.slice(design.indexOf('const aspectViews='),design.indexOf('function renderAnalysis()'))+
+  ';return renderNatalAspectRows;')(el,button,norm,localStorage);
+ return (id,data=rows)=>{
+  const root=el('div');
+  draw(root,data,id);
+  const nodes=all(root);
+  return name=>nodes.find(n=>n.attrs['aria-label']===name||(n.tag==='button'&&n.text===name));
+ };
+}
+const open=session(storage);
+const first=open('one');
+const set=(node,value)=>{node.value=value;node.onchange()};
+set(first('Evre'),'Yaklaşan');
+set(first('Sıralama'),'wide');
+first('Gösterge ara').value='Mercury';
+first('Gösterge ara').oninput();
+const second=open('two');
+assert.equal(second('Evre').value,'');
+assert.equal(second('Gösterge ara').value,'');
+assert.equal(second('Sıralama').value,'orb');
+set(second('Açı'),'90°');
+assert.equal(open('one')('Gösterge ara').value,'Mercury');
+const reopen=session(storage);
+assert.equal(reopen('one')('Evre').value,'Yaklaşan');
+assert.equal(reopen('one')('Sıralama').value,'wide');
+assert.equal(reopen('one')('Gösterge ara').value,'');
+assert.equal(reopen('two')('Açı').value,'90°');
+assert.equal(reopen('two',rows.slice(0,1))('Açı').value,'');
+reopen('one')('Filtreleri sıfırla').onclick();
+assert.equal(session(storage)('one')('Evre').value,'');
+assert.equal(session(storage)('two')('Açı').value,'90°');
+for(const bad of ['{','{"filters":{"sort":"wrong","phase":2}}']){
+ const read=session({getItem:()=>bad,setItem(){throw Error('blocked')}});
+ assert.equal(read('one')('Sıralama').value,'orb');
+ set(read('one')('Evre'),'Kesin');
+ assert.equal(read('one')('Evre').value,'Kesin');
+}
+console.log('08N-02A profile filters PASS');
