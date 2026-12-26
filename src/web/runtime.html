@@ -5359,6 +5359,64 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   let ast = names.slice(11, 17).concat(minorNames), av = A2.slice(11, 17).concat(minorVals);
   for (let i2 of uranianAsteroidSelection(cfg,ast.length))
       add(ast[i2] + (i2 === 6 ? " (433)" : ""), av[i2], uranianMinorStyle(minorInfo(i2)?.id).sym, uranianMinorStyle(minorInfo(i2)?.id).col, skyPoint(T, i2 + 11)?.[0], i2);
+  const uSensitiveDefs=[
+   ['vertex','Vertex','Vx'],
+   ['antiV','Anti-Vertex','AV'],
+   ['south','Güney Düğümü','☋'],
+   ['east','Doğu noktası · ekvatoral ASC','EP'],
+   ['opp29','DSC','DC'],
+   ['opp30','IC','IC']
+  ];
+
+  const uTimeKnown=
+   !birthTimeUncertain(p.birthTimeStatus);
+
+  const uSensitiveKeys=uSensitiveDefs
+   .filter(([key])=>
+    cfg['uSensitive_'+key]===true&&
+    (key==='south'||uTimeKnown)
+   )
+   .map(([key])=>key);
+
+  if(uSensitiveKeys.length){
+   const context={
+    engine:E2,
+    lat:+p.lat,
+    lon:+p.lon,
+    house:p.h
+   };
+
+   const natal=new Map(
+    transitPatternIndicators({
+     ...context,
+     v:A2,
+     epoch:J,
+     timeStatus:p.birthTimeStatus
+    },uSensitiveKeys).map(q=>[q.key,q.x])
+   );
+
+   const transit=new Map(
+    transitPatternIndicators({
+     ...context,
+     v:B,
+     epoch:T,
+     timeStatus:p.birthTimeStatus
+    },uSensitiveKeys).map(q=>[q.key,q.x])
+   );
+
+   for(const [key,name,tag] of uSensitiveDefs){
+    if(!natal.has(key))continue;
+
+    add(
+     name,
+     natal.get(key),
+     tag,
+     '#155a73',
+     transit.get(key)
+    );
+   }
+  }
+
   let list = pts.filter(o=>Number.isFinite(o.x)&&o.x>=0&&o.x<360),
     q = list.find(o=>o.n===cfg.uFocus)||list[0];
   if(!q) return note("Geçerli natal konum yok.");
@@ -5377,6 +5435,19 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     "A = B = C = D · Dört kollu eksen",
     cfg.uFourAxis===true
   ));
+
+  s2+='<details><summary>Hassas noktalar ve eksenler</summary>'+
+   box(uSensitiveDefs.map(([key,name])=>
+    check(
+     'uSensitive_'+key,
+     name,
+     cfg['uSensitive_'+key]===true
+    )
+   ).join(''))+
+   (!uTimeKnown?
+    note('Doğum saati belirsiz: zamana bağlı hassas noktalar hesaplamaya dahil edilmedi.')
+    :'')+
+   '</details>';
 
   const focusMode=Number(cfg.uAxisMode??0), focusRows=uranianFocusFilter(rows,focusMode,orb);
   s2 += '<details id="uFocusTree" '+(cfg.openFocusTree===true?'open':'')+'><summary>Odak eksen ağacı · '+esc(q.n)+' ('+focusRows.length+')</summary><label>Temas türü <select id="uAxisMode">'+['Tümü','Doğrudan','Karşı eksen','Dolaylı'].map((n,i)=>'<option value="'+i+'" '+(i===focusMode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Ortak orb: '+orb+'° · en yakın temas önce. Eşit eksenler Tümü altında gösterilir. Filtre yalnız bu tabloyu etkiler.</small>'+table(['Orta nokta çifti','Odak teması','Boylam','İşaretli fark','Natal','Transit'],focusRows.map(r=>[r.n,r.focusKind,pos(r.mid),(-r.gap).toFixed(6)+'°',r.natalDetail,r.transitDetail]))+'</details>';
