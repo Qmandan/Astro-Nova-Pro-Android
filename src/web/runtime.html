@@ -6770,6 +6770,56 @@ function transitPatternIndicators(layer){
  return out;
 }
 
+function compositePatternIndicators(layer){
+ const {defs}=layerCatalog();
+ const parts=layer.components;
+
+ if(!Array.isArray(parts)||parts.length!==2)
+  return [];
+
+ const maps=parts.map(part=>new Map(
+  transitPatternIndicators(part).map(
+   q=>[q.key,q.x]
+  )
+ ));
+
+ const out=[];
+
+ for(const key of new Set(layerKeys)){
+  const def=defs.get(key);
+  if(!def||!def.calc)continue;
+
+  if(key.startsWith("star:")||
+     key.startsWith("lot:"))continue;
+
+  const paired=
+   key.startsWith("minor:")||
+   /^hyp[0-7]$/.test(key)||
+   ["mean","true","apogee","osc",
+    "vertex","antiV","east"].includes(key);
+
+  let x=null;
+
+  if(paired){
+   const a=maps[0].get(key);
+   const b=maps[1].get(key);
+
+   if(Number.isFinite(a)&&Number.isFinite(b))
+    x=shortArcMidpoint(a,b);
+  }else{
+   x=resolveContextIndicator(key,{
+    positions:layer.v,
+    midpoint:shortArcMidpoint
+   });
+  }
+
+  if(Number.isFinite(x))
+   out.push({key,name:def.name,x});
+ }
+
+ return out;
+}
+
 const r40States=new WeakMap(),r40Mounted=new Set();
 function r40Orbs(){
  
@@ -6795,12 +6845,19 @@ function r40Render(root){
  layers.length===2&&
  layers.every(q=>Number.isFinite(q.epoch));
 
- const dynamic=synastryDynamic||transitDynamic||
+ const compositeDynamic=
+ cfg.patternFamily===2&&
+ st.dedicated&&cfg.pattern===6&&
+ layers.length===1&&
+ Array.isArray(layers[0].components);
+
+ const dynamic=compositeDynamic||
+ synastryDynamic||transitDynamic||
  (cfg.patternFamily===2&&natalReady&&layers.length===1&&
  ((st.main&&mode===0)||
  (st.dedicated&&(cfg.pattern??0)===0)));
  const pts=dynamic?basePts.filter(q=>!layerKeys.includes('hide'+q.i)):basePts;
- if(dynamic&&!synastryDynamic){const seen=new Set();for(const q of (transitDynamic?transitPatternIndicators(layers[0]):collectNatalIndicators(new Set(layerKeys)).all)){if(!Number.isFinite(q.x)||typeof q.key!=='string'||q.key.startsWith('star:')||seen.has(q.key))continue;seen.add(q.key);pts.push({track:0,i:'extra:'+encodeURIComponent(q.key),x:q.x,name:q.name});}}
+ if(dynamic&&!synastryDynamic){const seen=new Set();for(const q of (compositeDynamic?compositePatternIndicators(layers[0]):transitDynamic?transitPatternIndicators(layers[0]):collectNatalIndicators(new Set(layerKeys)).all)){if(!Number.isFinite(q.x)||typeof q.key!=='string'||q.key.startsWith('star:')||seen.has(q.key))continue;seen.add(q.key);pts.push({track:0,i:'extra:'+encodeURIComponent(q.key),x:q.x,name:q.name});}}
  if(synastryDynamic){
   const tracks=st.scope==="mixed"?
    [0,1]:[Number(st.scope)];
@@ -6902,7 +6959,22 @@ function r29PatternScreen(J,T,A,B,engine,ret,progress){
    timeStatus:ub?"Bilinmiyor":"Biliniyor"
   }
  ];
-  else{s+=choose("comHouse","Ev modeli",["Bağımsız orta noktalar","Kompozit ASC ile eşit ev","Kompozit ASC ile tam burç"]);views=[{name:"Kompozit",v:compositeChart(RA,V,cfg.comHouse||0).positions}];}
+  else{s+=choose("comHouse","Ev modeli",["Bağımsız orta noktalar","Kompozit ASC ile eşit ev","Kompozit ASC ile tam burç"]);views=[{
+  name:"Kompozit",
+  v:compositeChart(RA,V,cfg.comHouse||0).positions,
+  components:[
+   {
+    v:RA,epoch:J,engine,
+    lat:+p.lat,lon:+p.lon,house:p.h,
+    timeStatus:ua?"Bilinmiyor":"Biliniyor"
+   },
+   {
+    v:V,epoch:j,engine,
+    lat:la,lon:lo,house:p.h,
+    timeStatus:ub?"Bilinmiyor":"Biliniyor"
+   }
+  ]
+ }];}
  }else s+=para(stampUTC(epoch)+" UTC · "+esc(p.place));
  s+=para("Her kenar gerçek boylamdan doğrulanır. Klasik aile yalnızca yedi gezegen ve ana açılardır; modern adlar tarihsel hüküm değildir.")+studioStack(views,views.map((_,i)=>i));
  if(k<2){s+=choose("patternAspectOrb","Tekil açı orb",["Genel sabit orb","Lilly · dar (s.107/110)","Lilly · geniş (s.107)"])+r29AspectScreen(epoch,ids,cfg.patternAspectOrb??0,orb,(t,i)=>precisionPoint(t,i,engine));}

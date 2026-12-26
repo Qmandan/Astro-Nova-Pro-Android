@@ -16,7 +16,7 @@ const start=source.indexOf(
  'function transitPatternIndicators(layer){'
 );
 const end=source.indexOf(
- 'const r40States=',start
+ 'function compositePatternIndicators(',start
 );
 
 assert.ok(start>=0&&end>start);
