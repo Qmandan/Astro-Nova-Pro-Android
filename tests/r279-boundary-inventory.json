@@ -74,6 +74,7 @@
       "wasm-swisseph.mjs"
     ],
     "chart": [
+      "four-axis-renderer.mjs",
       "pattern-overlay.mjs",
       "rings.mjs",
       "study-helpers.mjs",

@@ -5371,6 +5371,12 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
       (o2, i2) => '<option value="' + i2 + '" ' + (o2 === q ? "selected" : "") + ">" + esc(o2.n) + "</option>"
     ).join("") + "</select></label>" + check("uh", "8 Uranyen nokta", cfg.uh !== false) + check("ul", "Paulus · Hermetik noktalar", cfg.ul) + check("uCustomLots","Kişisel formüller",cfg.uCustomLots) + check("ua", "Varsayılan 8 asteroid", cfg.ua)
   );
+  s2+=box(check(
+    "uFourAxis",
+    "A = B = C = D · Dört kollu eksen",
+    cfg.uFourAxis===true
+  ));
+
   const focusMode=Number(cfg.uAxisMode??0), focusRows=uranianFocusFilter(rows,focusMode,orb);
   s2 += '<details id="uFocusTree" '+(cfg.openFocusTree===true?'open':'')+'><summary>Odak eksen ağacı · '+esc(q.n)+' ('+focusRows.length+')</summary><label>Temas türü <select id="uAxisMode">'+['Tümü','Doğrudan','Karşı eksen','Dolaylı'].map((n,i)=>'<option value="'+i+'" '+(i===focusMode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Ortak orb: '+orb+'° · en yakın temas önce. Eşit eksenler Tümü altında gösterilir. Filtre yalnız bu tabloyu etkiler.</small>'+table(['Orta nokta çifti','Odak teması','Boylam','İşaretli fark','Natal','Transit'],focusRows.map(r=>[r.n,r.focusKind,pos(r.mid),(-r.gap).toFixed(6)+'°',r.natalDetail,r.transitDetail]))+'</details>';
   s2 += uranianPersonalTable(A2,B,uranianAries(J,E2),uranianAries(T,E2));
@@ -5397,7 +5403,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     box(
     ast.map((n2, i2) => '<span class="minorPick"><input type=checkbox aria-label="' + esc(n2) + ' seç" data-u="ua' + i2 + '" ' + (cfg["ua" + i2] ?? (cfg.ua && i2 < 8) ? "checked" : "") + ">" + infoButton(i2, n2) + "</span>").join("")
   ) + "</details>";
-  const {svg,layout}=renderUranianDial({list,q,d,clockwise,z,hits,visible,minorInfo});
+  const {svg,layout}=renderUranianDial({list,q,d,clockwise,z,hits,visible,minorInfo,fourAxis:cfg.uFourAxis===true});
   s2 += "<div class=northInfo>↑ Kuzey sabit · 0°</div><div class=twocol><div class=wheel>" + svg + "</div><div id=utree>" + head("Orta nokta ağacı · " + esc(q.n)) + para(pos(z) + " · " + hits.length + " eşleşme · ±" + orb + "°") + para("Transit · " + p.transit + " " + p.tt + " UTC" + p.tz);
   s2 += (hits.length ? hits : rows.slice(0, 3)).map(
     (r2) => "<div class=branch><strong>" + r2.n + "</strong> · " + deg(r2.gap) + "<br><small>Transit · " + r2.touch + "</small></div>"
