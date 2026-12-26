@@ -11,6 +11,9 @@ export function resolveContextIndicator(key,ctx){
 
  if(key==='aries')return 0;
 
+ if(/^lot:\d+:.+$/.test(key))
+  return output(ctx.lot?.(key));
+
  if(['vertex','antiV','east'].includes(key)){
   const x=ctx.axis?.(key==='east'?4:3);
   if(!valid(x))return null;

@@ -96,3 +96,19 @@ for(const key of ['vertex','antiV','east']){
  axisChecks+=2;
 }
 console.log('CLEAN-18D-02C1D PASS:',axisChecks);
+
+let lotChecks=0;
+for(let x=0;x<360;x++){
+ const c={
+  lot:key=>key==='lot:0:Şans'?x:null
+ };
+ assert.equal(r('lot:0:Şans',c),x);
+ assert.equal(r('lot:1:Ruh',c),null);
+ lotChecks+=2;
+}
+assert.equal(r('lot:0:Şans',{}),null);
+assert.equal(r('lot:0:Şans',{
+ lot:()=>NaN
+}),null);
+lotChecks+=2;
+console.log('CLEAN-18D-02C1E1 PASS:',lotChecks);

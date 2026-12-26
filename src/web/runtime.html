@@ -6667,6 +6667,36 @@ function transitPatternIndicators(layer){
  const out=[];
  let frame;
  let frameRead=false;
+ let lots=null;
+
+ function lot(key){
+  if(!lots){
+   lots=new Map();
+   const N=names.slice(0,31);
+   const X=Array.from(
+    {length:31},
+    (_,i)=>layer.v[i]??null
+   );
+
+   let sect=null;
+   try{
+    sect=lotSect(
+     layer.epoch,layer.engine,
+     layer.lon,layer.lat
+    );
+   }catch{}
+
+   appendLots(N,X,sect,true);
+
+   for(let i=31;i<N.length;i++){
+    lots.set(
+     'lot:'+(i-31)+':'+N[i],
+     X[i]
+    );
+   }
+  }
+  return lots.get(key);
+ }
 
  function axis(i){
   if(!frameRead){
@@ -6693,6 +6723,7 @@ function transitPatternIndicators(layer){
   try{
    x=resolveContextIndicator(key,{
     positions:layer.v,
+    lot,
     axis,
     midpoint:shortArcMidpoint,
     ephemeris:id=>checkedEphemeris(
