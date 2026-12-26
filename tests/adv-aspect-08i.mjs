@@ -119,3 +119,54 @@ render();
 assert.equal(find(n=>n.id==='aspectRows-harmonic').hidden,false);
 assert.equal(find(n=>n.id==='aspectRows-minor').hidden,true);
 console.log('08N-02A independent groups PASS');
+
+// 08R-02B: real panel + bridge, in-memory storage, no browser required.
+const phaseSelect=()=>field('Evre orbu için açı');
+const phaseInput=(group,dir)=>field((group?'Diğer gösterge çiftleri':'Güneş veya Ay içeren çiftler')+' · '+(dir?'Uzaklaşan':'Yaklaşan'));
+const phaseButton=text=>find(n=>n.textContent===text&&n.type==='button');
+const typePhase=(i,j,value)=>{
+ const n=phaseInput(i,j);n.value=value;n.oninput();
+};
+assert.equal(phaseSelect().children.length,20);
+assert.equal(phaseSelect().value,'square');
+for(const bad of ['-1','1:60','180:01','0.001','NaN']){
+ typePhase(0,0,bad);
+ assert.equal(phaseButton('Kaydet').disabled,true);
+}
+typePhase(0,0,'1:30');
+typePhase(0,1,'1,5');
+typePhase(1,0,'0');
+typePhase(1,1,'');
+assert.equal(phaseButton('Kaydet').disabled,false);
+await phaseButton('Kaydet').onclick();
+assert.deepEqual(api.aspectSettingsState().policy.phaseOrbs.square,{
+ luminaryApplying:90,luminarySeparating:90,otherApplying:0
+});
+assert.equal(phaseInput(0,1).value,'1:30');
+assert.equal(phaseInput(1,0).value,'0:00');
+assert.equal(phaseInput(1,1).value,'');
+phaseSelect().value='septile';
+phaseSelect().onchange();
+typePhase(1,1,'0:15');
+await phaseButton('Kaydet').onclick();
+assert.equal(phaseSelect().value,'septile');
+assert.equal(phaseInput(1,1).value,'0:15');
+const oldConfirm=globalThis.confirm;
+try{
+ globalThis.confirm=()=>false;
+ await phaseButton('Bu açıyı sıfırla').onclick();
+ assert.equal(api.aspectSettingsState().policy.phaseOrbs.septile.otherSeparating,15);
+ globalThis.confirm=()=>true;
+ await phaseButton('Bu açıyı sıfırla').onclick();
+}finally{
+ if(oldConfirm===undefined)delete globalThis.confirm;else globalThis.confirm=oldConfirm;
+}
+assert.equal(api.aspectSettingsState().policy.phaseOrbs.septile,undefined);
+assert.equal(api.aspectSettingsState().policy.phaseOrbs.square.otherApplying,0);
+await assert.rejects(api.updateAspectSettings('square','phaseOrbs',null,'old'),/profil değişti/);
+for(const value of [{otherApplying:-1},{unknown:3},{},[],{otherApplying:10801}]){
+ await assert.rejects(api.updateAspectSettings('square','phaseOrbs',value),/evre orbu/);
+}
+await api.updateAspectSettings('square','phaseOrbs',null);
+assert.equal(api.aspectSettingsState().policy.phaseOrbs,undefined);
+console.log('08R-02B phase editor and profile protection PASS');

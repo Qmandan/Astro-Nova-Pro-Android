@@ -1029,6 +1029,93 @@ function aspectView(id){
  return view;
 }
 
+function phaseOrbMinutes(text){
+ const s=text.trim().replace(',','.');
+ if(!s)return null;
+ const m=s.match(/^(\d{1,3}):(\d{1,2})$/);
+ const n=m&&+m[2]<60?Number(m[1])*60+Number(m[2]):
+  /^\d{1,3}(\.\d+)?$/.test(s)?Number(s)*60:NaN;
+ return n<=10800&&Math.abs(n-Math.round(n))<1e-8?Math.round(n):NaN;
+}
+
+function renderPhaseEditor(state,view,update){
+ const panel=el('details');
+ panel.open=!!view.phaseOpen;
+ panel.ontoggle=()=>{view.phaseOpen=panel.open};
+ const count=Object.keys(state.policy.phaseOrbs||{}).length;
+ const title=el('summary','Evreye göre orb sınırları'+(count?' · '+count+' açı':''));
+ title.style.cssText='min-height:44px;padding:10px 0;cursor:pointer;font-weight:600';
+ const select=el('select');
+ select.setAttribute('aria-label','Evre orbu için açı');
+ select.style.cssText='width:100%;min-width:0;min-height:44px;font-size:16px';
+ const entries=[...majorAspectEntries,...state.extended.map(a=>[a.id,a.tr,a.angle])];
+ for(const [id,name,angle] of entries){
+  const option=el('option',name+' · '+angle.toLocaleString('tr-TR',{maximumFractionDigits:3})+'°');
+  option.value=id;select.append(option);
+ }
+ select.value=view.phaseId||'square';
+ const grid=el('div'),fields={},notice=el('p');
+ grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0';
+ notice.setAttribute('role','status');
+ const save=button('Kaydet',()=>commit(false)),reset=button('Bu açıyı sıfırla',()=>commit(true));
+ let dirty=false;
+ function read(){
+  const rule={};
+  let bad=false;
+  for(const [key,input] of Object.entries(fields)){
+   const value=phaseOrbMinutes(input.value);
+   input.setAttribute('aria-invalid',String(Number.isNaN(value)));
+   input.style.outline=Number.isNaN(value)?'2px solid #d85259':'';
+   if(Number.isNaN(value))bad=true;
+   else if(value!==null)rule[key]=value;
+  }
+  save.disabled=bad||!state.available;
+  notice.textContent=bad?'0–180° arasında tam dakika girin. Örnek 1:30.':
+   dirty?'Kaydedilmemiş değişiklik var.':view.phaseNotice||'';
+  return bad?undefined:Object.keys(rule).length?rule:null;
+ }
+ for(const [prefix,label] of [['luminary','Güneş veya Ay içeren çiftler'],['other','Diğer gösterge çiftleri']]){
+  const head=el('strong',label);head.style.gridColumn='1/-1';grid.append(head);
+  for(const [suffix,phase] of [['Applying','Yaklaşan'],['Separating','Uzaklaşan']]){
+   const input=el('input'),wrap=el('label',phase);
+   fields[prefix+suffix]=input;
+   input.type='text';input.placeholder='Mevcut';input.maxLength=12;
+   input.setAttribute('aria-label',label+' · '+phase);
+   input.style.cssText='display:block;width:100%;min-width:0;min-height:44px;font-size:16px;text-align:center';
+   input.oninput=()=>{dirty=true;read()};
+   wrap.style.minWidth='0';wrap.append(input);grid.append(wrap);
+  }
+ }
+ function load(){
+  const data=state.policy.phaseOrbs?.[select.value];
+  for(const [key,input] of Object.entries(fields)){
+   const n=data?.[key];
+   input.value=n==null?'':Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+  }
+  dirty=false;read();view.phaseNotice='';
+ }
+ view.phaseId=select.value;
+ select.onchange=()=>{
+  if(dirty&&!confirm('Kaydedilmeyen değişiklikler silinsin mi?')){select.value=view.phaseId;return}
+  view.phaseId=select.value;load();
+ };
+ function commit(clear){
+  if(aspectSettingsBusy||!state.available)return;
+  const value=clear?null:read();
+  if(value===undefined)return;
+  if(value===null&&!confirm('Seçili açının evre sınırları kaldırılsın mı?'))return;
+  view.phaseOpen=true;
+  return update(select.value,'phaseOrbs',value);
+ }
+ const actions=el('div');
+ actions.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';
+ for(const b of [reset,save])b.style.cssText='min-height:44px;min-width:0;white-space:normal;padding:6px';
+ actions.append(reset,save);
+ panel.append(title,select,grid,el('small','1:30 = 1,5°. Boş alan mevcut kuralı korur. 0 yalnızca tam açıyı kabul eder. Çift ve gösterge kuralları önceliklidir.'),actions,notice);
+ load();
+ return panel;
+}
+
 function renderInlineAspectSettings(dest,state){
  const policy=state.policy;
  const profileId=state.profile.id;
@@ -1068,7 +1155,7 @@ function renderInlineAspectSettings(dest,state){
   aspectSettingsBusy=true;
 
   const controls=[
-   ...panel.querySelectorAll('button,input')
+   ...panel.querySelectorAll('button,input,select')
   ];
 
   controls.forEach(c=>c.disabled=true);
@@ -1077,6 +1164,7 @@ function renderInlineAspectSettings(dest,state){
    if(field==='group')await api().updateAspectGroup(id,value,profileId);
    else await api().updateAspectSettings(id,field,value,profileId);
 
+   if(field==='phaseOrbs')view.phaseNotice=value===null?'Evre sınırları kaldırıldı.':'Evre sınırları kaydedildi.';
    refreshChart();
 
   }catch(error){
@@ -1255,7 +1343,7 @@ function renderInlineAspectSettings(dest,state){
  }
  }
 
- panel.append(table);
+ panel.append(renderPhaseEditor(state,view,update),table);
 
  panel.append(el(
   'small',
@@ -1263,7 +1351,7 @@ function renderInlineAspectSettings(dest,state){
  ));
 
  if(!state.available){
-  panel.querySelectorAll('button,input')
+  panel.querySelectorAll('button,input,select')
    .forEach(c=>c.disabled=true);
  }
 

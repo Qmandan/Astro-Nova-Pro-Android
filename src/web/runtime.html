@@ -9807,10 +9807,17 @@ if(charts&&!location.hash){
       throw Error("Desteklenmeyen açı.");
 
      if(![
-      "aspects","enabledAspects","aspectColors"
+      "aspects","enabledAspects","aspectColors","phaseOrbs"
      ].includes(field))
       throw Error("Geçersiz ayar.");
 
+     if(field==="phaseOrbs"&&value!==null){
+      const allowed=['luminaryApplying','luminarySeparating','otherApplying','otherSeparating'];
+      if(typeof value!=='object'||Array.isArray(value)||!Object.keys(value).length||
+         Object.entries(value).some(([k,n])=>!allowed.includes(k)||!Number.isInteger(n)||n<0||n>10800))
+       throw Error("Geçersiz evre orbu.");
+      value=clone(value);
+     }
      if(field==="aspects"&&value!==null&&
       (!Number.isInteger(value)||
        value<0||value>10800))
@@ -9844,6 +9851,7 @@ if(charts&&!location.hash){
      else
       policy[field][id]=value;
 
+     if(field==="phaseOrbs"&&!Object.keys(policy[field]).length)delete policy[field];
      await aspectProfileStore.save({
       ...profile,policy
      });
