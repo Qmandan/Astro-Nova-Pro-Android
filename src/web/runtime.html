@@ -6688,6 +6688,26 @@ function transitPatternIndicators(layer){
 
    appendLots(N,X,sect,true);
 
+   if(N.length===39&&custom.length){
+    try{
+     const sources=prepareFormulaSources(
+      N,X,names,
+      layer.v.map(x=>[x]),
+      minorIds,
+      i=>skyPoint(
+       layer.epoch,i,layer.engine
+      )
+     );
+
+     for(const v of evaluateList(
+      custom,...sources
+     )){
+      N.push(v.name);
+      X.push(v.x);
+     }
+    }catch{}
+   }
+
    for(let i=31;i<N.length;i++){
     lots.set(
      'lot:'+(i-31)+':'+N[i],
