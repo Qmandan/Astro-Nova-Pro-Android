@@ -38,6 +38,24 @@ export function resolveContextIndicator(key,ctx){
   return i<12?output(read(17+i)):null;
  }
 
+ const ids={mean:10,true:11,apogee:12,osc:13};
+ if(Object.hasOwn(ids,key))
+  return output(ctx.ephemeris?.(ids[key]));
+
+ const mid=key==='midACMC'?
+  [29,30]:
+  /^mid(\d+)-(\d+)$/.exec(key)?.slice(1).map(Number);
+
+ if(mid){
+  const allowed=i=>
+   (i>=0&&i<=10)||i===29||i===30;
+  if(!mid.every(allowed)||mid[0]>=mid[1])
+   return null;
+  const x=read(mid[0]),y=read(mid[1]);
+  if(x===null||y===null)return null;
+  return output(ctx.midpoint?.(x,y));
+ }
+
  if(key.startsWith('minor:')){
   return output(ctx.minor?.(key));
  }

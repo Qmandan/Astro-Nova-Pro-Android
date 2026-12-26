@@ -52,3 +52,32 @@ check(r('minor:Juno',{
 }),0);
 
 console.log('CLEAN-18D-02C1A PASS:',count);
+
+const positions=Array(31).fill(null);
+positions[0]=350;
+positions[1]=10;
+positions[29]=90;
+positions[30]=120;
+
+const midpoint=(x,y)=>
+ ((x+(((y-x+540)%360)-180)/2)%360+360)%360;
+
+const context={
+ positions,
+ midpoint,
+ ephemeris:id=>id*10
+};
+
+assert.equal(r('mid0-1',context),0);
+assert.equal(r('midACMC',context),105);
+assert.equal(r('mid0-2',context),null);
+assert.equal(r('mid0-17',context),null);
+assert.equal(r('mid1-0',context),null);
+assert.equal(r('mean',context),100);
+assert.equal(r('true',context),110);
+assert.equal(r('apogee',context),120);
+assert.equal(r('osc',context),130);
+assert.equal(r('mean',{}),null);
+assert.equal(r('mid0-1',{positions}),null);
+
+console.log('CLEAN-18D-02C1C PASS: 11 checks');

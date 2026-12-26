@@ -6674,6 +6674,10 @@ function transitPatternIndicators(layer){
   try{
    x=resolveContextIndicator(key,{
     positions:layer.v,
+    midpoint:shortArcMidpoint,
+    ephemeris:id=>checkedEphemeris(
+     layer.epoch,id,layer.engine,sid()
+    )?.[0],
     minor:k=>{
      const i=keyIndex(k);
      return i>=0?
