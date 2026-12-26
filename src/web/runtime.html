@@ -1085,6 +1085,7 @@ catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtl
 const profileStorage=profileBridge.storage;
 import {extendedAspects,styleNatalLines,formatNatalAngle,natalPolicy as resolveNatalPolicy,setNatalGroup,natalMatrixPolicy} from './api/natal-aspects.mjs';
 import {selectedNatalAspects} from './api/ring-data.mjs';
+import {declinationStudy} from './api/declination-study.mjs';
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
 import {
  createCalculationMetrics
@@ -4084,17 +4085,29 @@ function study() {
         ["Gezegen", "Konum", "Antisya · 180° − λ", "Kontra · −λ"],
         anpMergedStudy(3,{positions:A2.slice(0,10)}).map(([i2,x,a,c])=>[body(i2),pos(x),pos(a),pos(c)])
       );
-    if (t2 === 4 || t2 === 10) {
-      let dec = ten.map((i2) => at(J, i2, 2048)[1]), limit = readObliquity(sw,J,2), rows = [];
-      for (let i2 of ten)
-        for (let j of ten)
-          if (j > i2 && Math.abs(Math.abs(dec[i2]) - Math.abs(dec[j])) <= orb)
-            rows.push([
-              body(i2),
-              body(j),
-              dec[i2] * dec[j] < 0 ? "Kontra paralel" : "Paralel",
-              deg(Math.abs(dec[i2]) - Math.abs(dec[j]))
-            ]);
+    if (t2 === 10) {
+      const dec=ten.map(i=>{
+        try{return at(J,i,2048)?.[1]}catch{return null}
+      });
+      const result=declinationStudy(dec,orb);
+      const limit=readObliquity(sw,J,2);
+      const fmt=x=>x.toLocaleString('tr-TR',{maximumFractionDigits:6,minimumFractionDigits:3})+'°';
+      const direction=x=>fmt(Math.abs(x))+(x<0?' G':x>0?' K':' · Ekvator');
+      const point=i=>body(i)+'<br><small>'+direction(dec[i])+'</small>';
+      const group=(title,hits)=>head(title+' · '+hits.length)+(hits.length
+        ?table(['A','B','Orb'],hits.map(({a,b,delta})=>[point(a),point(b),fmt(delta)]))
+        :para(result.pairs?'Bu orb içinde eşleşme yok.':'Karşılaştırma için yeterli veri yok.'));
+      s2+=para('Orb sınırı '+fmt(orb)+' · '+result.pairs+' çift tarandı · '+
+        (result.parallel.length+result.contraparallel.length)+' eşleşme');
+      if(result.missing.length)s2+=note('Deklinasyonu alınamayanlar · '+result.missing.map(i=>body(i)).join(', '));
+      s2+=group('∥ Paralel',result.parallel)+group('∦ Kontraparalel',result.contraparallel);
+      s2+=head('Deklinasyonlar')+para('K kuzeyi, G güneyi gösterir. Ekliptik eğikliği ±'+fmt(limit))+
+        table(['Gezegen','Deklinasyon','Sınır'],ten.map(i=>result.missing.includes(i)
+          ?[body(i),'Veri yok','—']
+          :[body(i),direction(dec[i]),Math.abs(dec[i])>limit?'<span class=red>Dışarıda</span>':'İçeride']));
+    }
+    if (t2 === 4) {
+      let dec = ten.map((i2) => at(J, i2, 2048)[1]), limit = readObliquity(sw,J,2);
       s2 += para("Tarihin gerçek ekliptik eğikliği ±" + deg(limit)) + table(
         ["Gezegen", "Deklinasyon", "Sınır"],
         dec.map((v, i2) => [
@@ -4102,7 +4115,7 @@ function study() {
           deg(v) + (v < 0 ? " G" : " K"),
           Math.abs(v) > limit ? "<span class=red>Dışarıda</span>" : "İçeride"
         ])
-      ) + (t2 === 10 ? table(["A", "B", "Açı", "Fark"], rows) + para(rows.length + " eşleşme") : "");
+      );
     }
     if (t2 === 5)
       s2 += phase(A2[0], A2[1]) + para(
