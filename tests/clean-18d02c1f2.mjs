@@ -144,4 +144,64 @@ for(let d=0;d<360;d++){
  count+=2;
 }
 
+
+let progressChecks=0;
+
+for(let d=0;d<360;d++){
+ const v=Array(31).fill(null);
+
+ v[0]=d;
+ v[1]=norm(d+20);
+ v[10]=norm(d+40);
+
+ const epoch=2451545+d;
+
+ calls=[];
+
+ const rows=sandbox.transitPatternIndicators({
+  v,epoch,engine:0,
+  lat:38.46,lon:27.11,
+  house:'Placidus',
+  timeStatus:'Bilinmiyor'
+ });
+
+ const result=new Map(
+  rows.map(q=>[q.key,q.x])
+ );
+
+ for(const k of [
+  'vertex','antiV','east',
+  'cusp0','ax29','opp29'
+ ]){
+  assert.equal(result.has(k),false,k);
+  progressChecks++;
+ }
+
+ assert.equal(
+  calls.some(c=>c[0]==='house'),false
+ );
+
+ assert.equal(
+  calls.some(c=>c[0]==='sect'),false
+ );
+
+ assert.equal(
+  result.get('south'),norm(d+220)
+ );
+
+ assert.equal(
+  result.get('minor:Juno'),norm(epoch+13)
+ );
+
+ assert.equal(
+  result.get('mid0-1'),norm(d+10)
+ );
+
+ progressChecks+=5;
+}
+
+console.log(
+ 'CLEAN-18D-02C2C PASS:',progressChecks
+);
+
 console.log('CLEAN-18D-02C1F2 PASS:',count);
