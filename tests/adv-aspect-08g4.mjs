@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {scanProfile} from '../src/api/aspect-scanner.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
@@ -60,6 +61,7 @@ let renders=0;
 let chart=[];
 let matrix=null;
 let card=[];
+let scanner=[];
 
 const ctx=vm.createContext({
  activeAspectPolicy:{},
@@ -74,6 +76,7 @@ const ctx=vm.createContext({
   renders++;
 
   const policy=ctx.activeAspectPolicy;
+  scanner=scanProfile([sun],[juno],3,policy);
 
   chart=selectedIndicatorAspects(
    [sun],[juno],3,angles,policy
@@ -142,6 +145,7 @@ await activate('wide');
 assert.equal(chart.length,1);
 assert.ok(matrix);
 assert.equal(card.length,1);
+assert.equal(scanner.length,1);
 
 assert.equal(inspector.hidden,true);
 assert.equal(inspector.innerHTML,'');
@@ -156,6 +160,7 @@ await activate('narrow');
 assert.equal(chart.length,0);
 assert.ok(!matrix);
 assert.equal(card.length,0);
+assert.equal(scanner.length,0);
 
 assert.equal(inspector.hidden,true);
 assert.equal(inspector.innerHTML,'');
@@ -166,6 +171,7 @@ await activate('wide');
 assert.equal(chart.length,1);
 assert.ok(matrix);
 assert.equal(card.length,1);
+assert.equal(scanner.length,1);
 
 assert.equal(renders,3);
 
