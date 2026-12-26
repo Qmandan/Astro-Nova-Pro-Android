@@ -1073,7 +1073,7 @@ import {swisseph_exports} from './app/calc/wasm-swisseph.mjs';
 import {r40Paint} from './app/chart/pattern-overlay.mjs';
 import {r42Wheel} from './app/chart/study-helpers.mjs';
 import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
-import {fourAxisContacts} from './api/four-axis.mjs';
+import {fourAxisContacts,fourAxisGeometry} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
 import {minor_default} from './app/data/minor.mjs';
 import {__export} from './app/data/module-helpers.mjs';
@@ -5426,6 +5426,9 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
 
     s2+='<section data-four-axis-results="true">'+
       head("A = B = C = D")+
+      '<label>Kolu çevir <input type="range" id="uFourAxisSlider" min="0" max="'+(d-0.001)+'" step="0.001" value="'+(z%d)+'" style="width:100%"></label>'+
+      '<button type="button" id="uFourAxisAlign">Odağa hizala</button>'+
+      '<div id="uFourAxisLive">'+
       para("Natal · ±"+axisOrb+"°")+
       table(
         ["Kol","Kadran","Göstergeler"],
@@ -5440,7 +5443,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
             :"—"
         ])
       )+
-      '</section>';
+      '</div></section>';
   }
   s2 += "</div></div>" + para(
     "0° kuzeyde sabit kalır. Simgeye dokununca yalnız odak ve gösterge doğrusu değişir. 360° kadranında doğrudan ve karşı orta nokta ayrı gösterilir; diğer kadranlarda ortak eksen tek gösterilir. Turuncu çizgiler orb içindeki orta noktaları gösterir. Cupido–Poseidon varsayımsal noktalardır. Transit taraması seçili an için gezegenleri, düğümü, ASC, MC ve seçili Uranyen noktalarla küçük cisimleri kapsar. Ek asteroitler Swiss dosyalarını kullanır."
@@ -5484,6 +5487,77 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
       }
       study();
     };
+    if(cfg.uFourAxis===true){
+      const slider=$("uFourAxisSlider");
+      const live=$("uFourAxisLive");
+      const align=$("uFourAxisAlign");
+      const group=$("out").querySelector(
+       '[data-four-axis="true"]'
+      );
+
+      if(slider&&live&&align&&group){
+       function updateFourAxis(value){
+        const anchor=((value%d)+d)%d;
+        const arms=fourAxisGeometry(anchor,d);
+        const lines=group.querySelectorAll('[data-arm]');
+        const circles=group.querySelectorAll('circle');
+        const texts=group.querySelectorAll('text');
+
+        arms.forEach((arm,i)=>{
+         const t=arm.longitude/d*Math.PI*2*
+          (clockwise?1:-1);
+
+         const x=r=>320+r*Math.sin(t);
+         const y=r=>320-r*Math.cos(t);
+
+         lines[i].setAttribute('x2',x(257));
+         lines[i].setAttribute('y2',y(257));
+         circles[i].setAttribute('cx',x(240));
+         circles[i].setAttribute('cy',y(240));
+         texts[i].setAttribute('x',x(240));
+         texts[i].setAttribute('y',y(240)+5);
+        });
+
+        const axisOrb=Math.min(
+         Math.max(Number(orb)||0,0),d/8
+        );
+
+        const rows=fourAxisContacts(
+         list,anchor,d,axisOrb
+        );
+
+        live.innerHTML=
+         para("Natal · ±"+axisOrb+"°")+
+         table(
+          ["Kol","Kadran","Göstergeler"],
+          rows.map(arm=>[
+           arm.id,
+           deg(arm.longitude),
+           arm.contacts.length
+            ?arm.contacts.map(point=>
+             esc(point.n)+" ("+
+             deg(point.orb)+")"
+            ).join("<br>")
+            :"—"
+          ])
+         );
+       }
+
+       slider.oninput=e=>{
+        e.stopPropagation();
+        updateFourAxis(Number(slider.value));
+       };
+
+       slider.onchange=e=>e.stopPropagation();
+
+       align.onclick=e=>{
+        e.stopPropagation();
+        slider.value=String(z%d);
+        updateFourAxis(z);
+       };
+      }
+    }
+
     function pick(i2) {
       cfg.uFocus = list[i2].n;
       study();
