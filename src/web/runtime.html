@@ -7813,7 +7813,7 @@ function natalInspectorHTML(target){
   '</tbody></table></div>';
 }
 
-function minorNatalInspectorHTML(index,info,longitude){
+function minorNatalInspectorHTML(index,info,longitude,speed){
  const key=minorIndicatorAt(
   index,minorIdentityNames()
  );
@@ -7824,7 +7824,8 @@ function minorNatalInspectorHTML(index,info,longitude){
  return natalInspectorHTML({
   key,
   name:info.name,
-  x:longitude
+  x:longitude,
+  speed:Number.isFinite(speed)?speed:undefined
  });
 }
 
@@ -8074,7 +8075,7 @@ function openMinor(i2,ringLayers=null) {
   html("minorCard", "<header><div><small>KÜÇÜK CİSİM  ·  № " + v.id + '</small><h2 id="minorName">' + esc(v.name) + '</h2></div><button type="button" aria-label="Kartı kapat" id="exitMinor" autofocus>×</button></header><div class="minorContent"><h3>Anahtar kelimeler</h3><div class="words">' + (v.words.map((s2) => "<span>" + esc(s2) + "</span>").join("") || "Bu ek cisim için kayıtlı tema yok.") + "</div>" + (v.id === 1181 ? "<p>1181 Lilith asteroidi. Kara Ay Lilith ayrı bir noktadır.</p>" : v.id === 763 ? "<p>763 Cupido asteroidi. Uranyen Cupido ayrı bir göstergedir.</p>" : "") + (stacks ? cardLayers.map((q) => describe(q.name, q.raw?.[ri], cardLayers[0].v)).join("") : describe("Natal · " + p.date, n2, base) + describe("Transit · " + p.transit + " · natal evlerde", t2, base)) + (stacks
    ? "<p>Evler iç halkaya göre gösterilir.</p>"
    : "<h3>Natal açılar</h3>"+
-     minorNatalInspectorHTML(i2,v,n2?.[0])
+     minorNatalInspectorHTML(i2,v,n2?.[0],n2?.[1])
   ) + "<small>" + ( ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] ? "Kaynak: Uranyen Kitapçık, s. " + ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] + " (sembolik özet)." : "Mevcut uygulama sözlüğü; kaynak doğrulaması bekliyor.") + "</small></div>");
   attachMinorEditor(v,dlg);
  $("exitMinor").onclick = () => dlg.close();

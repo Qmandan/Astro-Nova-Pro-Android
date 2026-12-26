@@ -120,8 +120,19 @@ assert.ok(
 
 assert.ok(
  runtime.includes(
-  'minorNatalInspectorHTML(i2,v,n2?.[0])'
+  'minorNatalInspectorHTML(i2,v,n2?.[0],n2?.[1])'
  )
 );
 
 console.log('ADV-ASPECT-08F-2 PASS');
+
+let captured;
+ctx.minorIndicatorAt=()=> 'minor:test';
+ctx.minorIdentityNames=()=> [];
+ctx.natalInspectorHTML=point=>{captured=point;return '';};
+for(const speed of [1,-1,0,undefined,NaN]){
+ ctx.minorNatalInspectorHTML(17,{name:'Juno'},120,speed);
+ assert.equal(captured.x,120);
+ assert.equal(captured.speed,Number.isFinite(speed)?speed:undefined);
+}
+console.log('08R-04 SPEED TRANSFER PASS');
