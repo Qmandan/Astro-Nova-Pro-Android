@@ -1073,6 +1073,7 @@ import {swisseph_exports} from './app/calc/wasm-swisseph.mjs';
 import {r40Paint} from './app/chart/pattern-overlay.mjs';
 import {r42Wheel} from './app/chart/study-helpers.mjs';
 import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
+import {fourAxisContacts} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
 import {minor_default} from './app/data/minor.mjs';
 import {__export} from './app/data/module-helpers.mjs';
@@ -5413,6 +5414,34 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
       "<div class=branch>",
       note("Orb içinde çift yok. En yakın üç çift gösteriliyor.") + "<div class=branch>"
     );
+
+  if(cfg.uFourAxis===true){
+    const axisOrb=Math.min(
+      Math.max(Number(orb)||0,0),d/8
+    );
+
+    const axisRows=fourAxisContacts(
+      list,z,d,axisOrb
+    );
+
+    s2+='<section data-four-axis-results="true">'+
+      head("A = B = C = D")+
+      para("Natal · ±"+axisOrb+"°")+
+      table(
+        ["Kol","Kadran","Göstergeler"],
+        axisRows.map(arm=>[
+          arm.id,
+          deg(arm.longitude),
+          arm.contacts.length
+            ?arm.contacts.map(point=>
+              esc(point.n)+
+              " ("+deg(point.orb)+")"
+            ).join("<br>")
+            :"—"
+        ])
+      )+
+      '</section>';
+  }
   s2 += "</div></div>" + para(
     "0° kuzeyde sabit kalır. Simgeye dokununca yalnız odak ve gösterge doğrusu değişir. 360° kadranında doğrudan ve karşı orta nokta ayrı gösterilir; diğer kadranlarda ortak eksen tek gösterilir. Turuncu çizgiler orb içindeki orta noktaları gösterir. Cupido–Poseidon varsayımsal noktalardır. Transit taraması seçili an için gezegenleri, düğümü, ASC, MC ve seçili Uranyen noktalarla küçük cisimleri kapsar. Ek asteroitler Swiss dosyalarını kullanır."
   );
