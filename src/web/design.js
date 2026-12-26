@@ -1533,6 +1533,180 @@ studioBody.addEventListener('pointermove',e=>{if(!animDrag||animDrag.id!==e.poin
 function endAnimationDrag(e){if(animDrag?.id!==e.pointerId)return;if(animDrag.active){if(animFrame){cancelAnimationFrame(animFrame);animFrame=0}animApply(animValue);animIgnoreUntil=Date.now()+400}animDrag=null;if(studioBody.hasPointerCapture(e.pointerId))studioBody.releasePointerCapture(e.pointerId)}
 studioBody.addEventListener('pointerup',endAnimationDrag);studioBody.addEventListener('pointercancel',e=>{if(animDrag?.id!==e.pointerId)return;if(animFrame){cancelAnimationFrame(animFrame);animFrame=0}animDrag=null;if(studioBody.hasPointerCapture(e.pointerId))studioBody.releasePointerCapture(e.pointerId)});
 studioBody.addEventListener('click',e=>{if(Date.now()<animIgnoreUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+let dialSwipe=null;
+let dialSwipeFrame=0;
+let dialSwipeValue=0;
+let dialIgnoreUntil=0;
+
+function applyDialSwipe(value){
+ if(currentPage!==17)return;
+
+ const input=nativeDoc()
+  .getElementById('uFourAxisSlider');
+
+ if(!input)return;
+
+ const d=Number(input.max)+0.000000001;
+
+ if(!Number.isFinite(d)||d<=0)return;
+
+ input.value=String(((value%d)+d)%d);
+
+ input.dispatchEvent(
+  new frame.contentWindow.Event(
+   'input',{bubbles:true}
+  )
+ );
+
+ renderStudio();
+}
+
+studioBody.addEventListener(
+ 'pointerdown',e=>{
+  if(currentPage!==17)return;
+
+  if(!e.isPrimary){
+   dialSwipe=null;
+
+   if(dialSwipeFrame){
+    cancelAnimationFrame(dialSwipeFrame);
+    dialSwipeFrame=0;
+   }
+
+   return;
+  }
+
+  if(e.button!==0)return;
+
+  const host=e.target.closest('.dialViewport');
+
+  const range=nativeDoc()
+   .getElementById('uFourAxisSlider');
+
+  if(!host||!range)return;
+
+  const svg=host.querySelector('svg');
+
+  if(!svg||
+     !svg.querySelector('[data-four-axis]'))
+   return;
+
+  dialSwipe={
+   id:e.pointerId,
+   x:e.clientX,
+   y:e.clientY,
+   anchor:Number(range.value),
+   step:Math.max(
+    8,Math.min(16,svg.clientWidth/30)
+   ),
+   direction:api().dialAppearance()
+    .clockwise?1:-1,
+   active:false
+  };
+ },true
+);
+
+studioBody.addEventListener(
+ 'pointermove',e=>{
+  if(!dialSwipe||
+     dialSwipe.id!==e.pointerId)return;
+
+  const dx=e.clientX-dialSwipe.x;
+  const dy=e.clientY-dialSwipe.y;
+
+  if(!dialSwipe.active){
+   if(Math.abs(dy)>10&&
+      Math.abs(dy)>Math.abs(dx)*1.3){
+    dialSwipe=null;
+    return;
+   }
+
+   if(Math.abs(dx)<6||
+      Math.abs(dx)<=Math.abs(dy))return;
+
+   dialSwipe.active=true;
+
+   studioBody.setPointerCapture(
+    e.pointerId
+   );
+  }
+
+  if(e.cancelable)e.preventDefault();
+
+  e.stopPropagation();
+
+  dialSwipeValue=
+   dialSwipe.anchor+
+   dialSwipe.direction*
+   dx/dialSwipe.step;
+
+  if(!dialSwipeFrame)
+   dialSwipeFrame=requestAnimationFrame(
+    ()=>{
+     dialSwipeFrame=0;
+     applyDialSwipe(dialSwipeValue);
+    }
+   );
+ },true
+);
+
+function finishDialSwipe(e){
+ if(!dialSwipe||
+    dialSwipe.id!==e.pointerId)return;
+
+ const active=dialSwipe.active;
+
+ dialSwipe=null;
+
+ if(dialSwipeFrame){
+  cancelAnimationFrame(dialSwipeFrame);
+  dialSwipeFrame=0;
+ }
+
+ if(active){
+  applyDialSwipe(dialSwipeValue);
+  dialIgnoreUntil=Date.now()+400;
+ }
+
+ if(studioBody.hasPointerCapture(e.pointerId))
+  studioBody.releasePointerCapture(
+   e.pointerId
+  );
+}
+
+studioBody.addEventListener(
+ 'pointerup',finishDialSwipe,true
+);
+
+studioBody.addEventListener(
+ 'pointercancel',e=>{
+  if(dialSwipe?.id!==e.pointerId)return;
+
+  dialSwipe=null;
+
+  if(dialSwipeFrame){
+   cancelAnimationFrame(dialSwipeFrame);
+   dialSwipeFrame=0;
+  }
+
+  if(studioBody.hasPointerCapture(e.pointerId))
+   studioBody.releasePointerCapture(
+    e.pointerId
+   );
+ },true
+);
+
+studioBody.addEventListener(
+ 'click',e=>{
+  if(currentPage===17&&
+     Date.now()<dialIgnoreUntil){
+   e.preventDefault();
+   e.stopImmediatePropagation();
+  }
+ },true
+);
+
 let nativeSyncTimer=0,nativeSyncDelay=0;
 function scheduleNativeSync(delay=0){if(nativeSyncTimer){if(delay>=nativeSyncDelay)return;clearTimeout(nativeSyncTimer)}nativeSyncDelay=delay;nativeSyncTimer=setTimeout(()=>{nativeSyncTimer=0;syncNative()},delay)}
 function syncNative(){if(nativeSyncTimer){clearTimeout(nativeSyncTimer);nativeSyncTimer=0}if(!apiReady||updating)return;updating=true;try{if(!$('workspace').hidden&&!$('moduleStudio').open&&!$('personEditor').open)refreshChart();syncModal();if($('moduleStudio').open){const screen=api().screen();if(currentPage>0&&!relationshipPending&&!screen.studio){closeStudio();home();activeSlot();return}renderStudio();}if(!$('workspace').hidden&&!$('personEditor').open&&!$('moduleStudio').open&&!currentSettings)renderAnalysis()}catch(e){console.error(e)}finally{updating=false}}

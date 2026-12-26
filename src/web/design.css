@@ -705,3 +705,10 @@ body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent 
   overscroll-behavior-y: auto;
   touch-action: pan-x pan-y;
 }
+
+/* CLEAN-18D-04C10 */
+.dialViewport:has([data-four-axis="true"]),
+.dialViewport:has([data-four-axis="true"]) svg,
+.dialViewport:has([data-four-axis="true"]) svg * {
+ touch-action: pan-y;
+}
