@@ -130,6 +130,7 @@ export function prepareMainAspects({a2,b,same,list,dial,V,profilePolicy={}}){
   .map(i=>({
    id:chartId+':'+i,
    chartId,
+   bodyId:"base:"+i,speed:data[i][1],
    longitude:data[i][0]
   }));
 
@@ -275,7 +276,7 @@ export function selectedIndicatorAspects(
       resolveOrb(
        policy,
        catalog.find(q=>q.id==='conjunction'),
-       a.key,b.key
+       a.key,b.key,a,b
       ).minutes
      ),
      enabledAspects:Object.fromEntries(
@@ -352,7 +353,7 @@ export function selectedMatrixHit(a,b,orb,angles,profilePolicy={}){
      projected.defaultOrbMinutes??
      Math.round(orb*60)
    },
-   conjunction,idA,idB
+   conjunction,idA,idB,a,b
   ).minutes;
 
   projected.pairs[key]={
@@ -363,8 +364,8 @@ export function selectedMatrixHit(a,b,orb,angles,profilePolicy={}){
  }
 
  const rows=selectedIndicatorAspects(
-  [{...a,key:idA,extra:false}],
-  [{...b,key:idB,extra:true}],
+  [{...a,bodyId:a.key,key:idA,extra:false}],
+  [{...b,bodyId:b.key,key:idB,extra:true}],
   star?Math.min(orb,1):orb,
   allowed,
   projected

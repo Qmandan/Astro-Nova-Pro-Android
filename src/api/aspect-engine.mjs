@@ -20,7 +20,7 @@ export function calculateAspects(points,policy={}, {custom=[],crossOnly=false}={
     if(![a.longitude,b.longitude].every(Number.isFinite))continue;
     const d=norm(norm(a.longitude)-norm(b.longitude));separation=Math.min(d,360-d);
    }
-   const deviation=Math.abs(separation-aspect.angle),orb=resolveOrb(policy,aspect,a.id,b.id);
+   const deviation=Math.abs(separation-aspect.angle),orb=resolveOrb(policy,aspect,a.id,b.id,a,b);
    if(deviation<=orb.minutes/60+1e-10)results.push({a:a.id,b:b.id,aspectId:aspect.id,coordinate:aspect.coordinate,separation,deviation,orbMinutes:orb.minutes,orbSource:orb.source});
   }
  }

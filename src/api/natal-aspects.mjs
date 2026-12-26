@@ -51,6 +51,7 @@ export function setNatalGroup(policy,category,action){
   if(action==='reset'){
    delete next.aspectColors?.[a.id];
    delete next.aspects?.[a.id];
+   delete next.phaseOrbs?.[a.id];
    next.enabledAspects[a.id]=a.enabled;
   }else next.enabledAspects[a.id]=action==='enable';
  }

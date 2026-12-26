@@ -79,6 +79,18 @@ export function validateProfileTransfer(json){
  createAspectCatalog(p.custom);
 
  const policy=p.policy;
+ if(policy.phaseOrbs!==undefined){
+  if(!object(policy.phaseOrbs))throw Error('Geçersiz evre orbları.');
+  const ids=new Set(createAspectCatalog(p.custom).filter(a=>a.coordinate==='longitude').map(a=>a.id));
+  for(const [id,rule] of Object.entries(policy.phaseOrbs)){
+   if(!ids.has(id)||!object(rule))throw Error('Geçersiz evre açısı.');
+   for(const [key,value] of Object.entries(rule)){
+    if(!['luminaryApplying','luminarySeparating','otherApplying','otherSeparating'].includes(key))
+     throw Error('Geçersiz evre alanı.');
+    checkOrb(value);
+   }
+  }
+ }
 
  if(policy.defaultOrbMinutes!==undefined)
   checkOrb(policy.defaultOrbMinutes);

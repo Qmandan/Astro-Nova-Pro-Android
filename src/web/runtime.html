@@ -2477,7 +2477,7 @@ function draw() {
     indicators=anpPrepareMainIndicators({a2,planets,dec,limit,keys:[...keys].filter(k=>k!=="minorLines"),orb,minorOrb:V.orb,profilePolicy:natalRules});
   }
   if(layersOn && V.extras !== false && V.aspect){
-    const base=list.filter(i=>a2[i]).map(i=>({key:'base:'+i,name:names[i],x:a2[i][0]}));
+    const base=list.filter(i=>a2[i]).map(i=>({key:'base:'+i,name:names[i],x:a2[i][0],speed:a2[i][1]}));
     const visible=new Set(overlayPoints.map(q=>q.key));
     ordinary.push(...selectedIndicatorAspects(base,(extra.all||[]).map(q=>({...q,extra:true})),V.orb,[60,90,120,180],natalRules).filter(q=>q.angle!==0&&V['a'+q.angle]!==false&&(!q.a.extra||visible.has(q.a.key))&&(!q.b.extra||visible.has(q.b.key))).map(({x,y,angle})=>({x,y,angle})));
   }
@@ -4569,7 +4569,7 @@ function study() {
       let rows;
       if(profileScan){
         const base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&Number.isFinite(A2[i]))
-          .map(i=>({key:'base:'+i,name:names[i],x:A2[i]}));
+          .map(i=>({key:'base:'+i,name:names[i],x:A2[i],speed:activeAspectPolicy.phaseOrbs?charts[0][E2][i]?.[1]:undefined}));
         const extras=drawOptions.extras===false?[]:collectNatalIndicators(new Set(layerKeys)).all;
         const policy=natalPolicy(activeAspectPolicy,layerKeys);
         rows=scanProfile(base,extras,drawOptions.orb,policy,cap).map(row);
@@ -5001,7 +5001,7 @@ function study() {
           s2 += para("Ek cisimler Swiss dosyalarından alınır. Eksik konumlar hesaplamaya katılmaz.");
         }
         if (!cfg.matrix && !cfg.pointSet) {
-          const points=range(11).filter(i=>!layerKeys.includes('hide'+i)).map(i=>({key:'base:'+i,name:names[i],x:A2[i]}));
+          const points=range(11).filter(i=>!layerKeys.includes('hide'+i)).map(i=>({key:'base:'+i,name:names[i],x:A2[i],speed:activeAspectPolicy.phaseOrbs?charts[0][E2][i]?.[1]:undefined}));
           if(drawOptions.extras!==false)points.push(...collectNatalIndicators(new Set(layerKeys)).all);
           const natalRules=natalMatrixPolicy(natalPolicy(activeAspectPolicy,layerKeys),cfg.natalMatrixFilter);
           const aspectAngles=cfg.natalMatrixFilter===1?[0,90,180]:major;
@@ -7706,6 +7706,12 @@ function calculateNatalIndicatorPositions(keys) {
       }else x=value;
     } catch {
     }
+    if(key2==='south')speed=charts?.[0]?.[E2]?.[10]?.[1]??null;
+    const reflected=/^mirror[01]-(\d+)$/.exec(key2);
+    if(reflected){
+      const rate=charts?.[0]?.[E2]?.[Number(reflected[1])]?.[1];
+      if(Number.isFinite(rate))speed=-rate;
+    }
     all.push({ ...v, speed, name:key2==="preSyzygy"&&alias?v.name+" · "+defs.get(alias).name:v.name, x: Number.isFinite(x) ? mod2(x) : null });
   }
   return {all,unknown};
@@ -7763,7 +7769,7 @@ function natalInspectorRows(target){
   .map(i=>({
    key:"base:"+i,
    name:names[i],
-   x:natal[i][0]
+   speed:natal[i][1],x:natal[i][0]
   }));
 
  const extras=drawOptions.extras===false

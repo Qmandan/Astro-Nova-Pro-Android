@@ -36,6 +36,8 @@ export function adaptAspectPoints(
   points.push({
    id,
    chartId:p.chartId??chartId,
+   ...(p.bodyId?{bodyId:p.bodyId}:{}),
+   ...(Number.isFinite(p.speed)?{speed:p.speed}:{}),
    name:p.name??id,
    longitude,
    declination

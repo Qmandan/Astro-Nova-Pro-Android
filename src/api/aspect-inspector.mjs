@@ -61,7 +61,7 @@ export function inspectIndicatorAspects({
    if(!aspect)continue;
 
    const resolved=resolveOrb(
-    effective,aspect,p.key,target.key
+    effective,aspect,p.key,target.key,p,target
    );
 
    const star=p.key.startsWith('star:')||
