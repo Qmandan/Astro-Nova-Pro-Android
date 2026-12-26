@@ -6789,12 +6789,41 @@ function r40Render(root){
  const transitDynamic=cfg.patternFamily===2&&
  st.dedicated&&[1,2,3,4].includes(cfg.pattern)&&layers.length===1&&
  Number.isFinite(layers[0].epoch);
- const dynamic=transitDynamic||
+ const synastryDynamic=
+ cfg.patternFamily===2&&
+ st.dedicated&&cfg.pattern===5&&
+ layers.length===2&&
+ layers.every(q=>Number.isFinite(q.epoch));
+
+ const dynamic=synastryDynamic||transitDynamic||
  (cfg.patternFamily===2&&natalReady&&layers.length===1&&
  ((st.main&&mode===0)||
  (st.dedicated&&(cfg.pattern??0)===0)));
  const pts=dynamic?basePts.filter(q=>!layerKeys.includes('hide'+q.i)):basePts;
- if(dynamic){const seen=new Set();for(const q of (transitDynamic?transitPatternIndicators(layers[0]):collectNatalIndicators(new Set(layerKeys)).all)){if(!Number.isFinite(q.x)||typeof q.key!=='string'||q.key.startsWith('star:')||seen.has(q.key))continue;seen.add(q.key);pts.push({track:0,i:'extra:'+encodeURIComponent(q.key),x:q.x,name:q.name});}}
+ if(dynamic&&!synastryDynamic){const seen=new Set();for(const q of (transitDynamic?transitPatternIndicators(layers[0]):collectNatalIndicators(new Set(layerKeys)).all)){if(!Number.isFinite(q.x)||typeof q.key!=='string'||q.key.startsWith('star:')||seen.has(q.key))continue;seen.add(q.key);pts.push({track:0,i:'extra:'+encodeURIComponent(q.key),x:q.x,name:q.name});}}
+ if(synastryDynamic){
+  const tracks=st.scope==="mixed"?
+   [0,1]:[Number(st.scope)];
+
+  for(const track of tracks){
+   const seen=new Set();
+   for(const q of transitPatternIndicators(layers[track])){
+    if(!Number.isFinite(q.x)||
+       typeof q.key!=="string"||
+       q.key.startsWith("star:")||
+       seen.has(q.key))continue;
+
+    seen.add(q.key);
+
+    pts.push({
+     track,
+     i:"extra:"+encodeURIComponent(q.key),
+     x:q.x,
+     name:q.name
+    });
+   }
+  }
+ }
  const rows=r40Patterns(pts,orbs,modern,st.scope==="mixed"),types=st.scope==="mixed"?null:r29ChartTypes(layers[+st.scope].v);
  const shapeRows=(types?.candidates??[]).map(q=>({...q,groups:q.groups.map(g=>({...g,points:g.points.map(p=>({...p,track:+st.scope}))})),handles:q.handles.map(p=>({...p,track:+st.scope})),points:types.points.map(p=>({...p,track:+st.scope}))}));
  const active=st.selected,activeShape=st.shapes;
@@ -6859,7 +6888,20 @@ function r29PatternScreen(J,T,A,B,engine,ret,progress){
   try{p={...p,lat:la,lon:lo};v=L(calc(j,engine));}finally{p=old;}
   const [ua,ub]=relationshipTimeFlags(),RA=relationshipTimeFilter(A,ua),V=relationshipTimeFilter(v,ub);
   if(ua||ub)s+=note("Doğum saati güvenilir değil; gezegen konumları yaklaşık, eksenler ve evler dışlandı.");
-  if(k===5)views=[{name:"Natal · "+relationshipPersonName(1),v:RA},{name:"Sinastri · "+relationshipPersonName(2),v:V}];
+  if(k===5)views=[
+  {
+   name:"Natal · "+relationshipPersonName(1),
+   v:RA,epoch:J,engine,
+   lat:+p.lat,lon:+p.lon,house:p.h,
+   timeStatus:ua?"Bilinmiyor":"Biliniyor"
+  },
+  {
+   name:"Sinastri · "+relationshipPersonName(2),
+   v:V,epoch:j,engine,
+   lat:la,lon:lo,house:p.h,
+   timeStatus:ub?"Bilinmiyor":"Biliniyor"
+  }
+ ];
   else{s+=choose("comHouse","Ev modeli",["Bağımsız orta noktalar","Kompozit ASC ile eşit ev","Kompozit ASC ile tam burç"]);views=[{name:"Kompozit",v:compositeChart(RA,V,cfg.comHouse||0).positions}];}
  }else s+=para(stampUTC(epoch)+" UTC · "+esc(p.place));
  s+=para("Her kenar gerçek boylamdan doğrulanır. Klasik aile yalnızca yedi gezegen ve ana açılardır; modern adlar tarihsel hüküm değildir.")+studioStack(views,views.map((_,i)=>i));
