@@ -1175,6 +1175,45 @@ function renderInlineAspectSettings(dest,state){
  dest.append(panel);
 }
 
+let natalPhaseFilter='';
+function renderNatalAspectRows(dest,rows){
+ const panel=el('section');
+ panel.style.cssText='grid-column:1/-1;min-width:0;width:100%';
+ const title=el('p','Seçili göstergelerin açıları');
+ const filter=el('select');
+ filter.setAttribute('aria-label','Açı evresi');
+ filter.style.cssText='max-width:100%;min-height:36px';
+ const phases=['','Yaklaşan','Uzaklaşan','Kesin','Bağıl durağan','Belirsiz','Hız yok'];
+ for(const phase of phases){
+  const count=phase?rows.filter(row=>row[4]===phase).length:rows.length;
+  if(!count&&phase)continue;
+  const option=el('option',(phase||'Tüm evreler')+' · '+count);
+  option.value=phase;
+  filter.append(option);
+ }
+ if(!rows.some(row=>row[4]===natalPhaseFilter))natalPhaseFilter='';
+ filter.value=natalPhaseFilter;
+ const table=el('table');
+ table.style.cssText='width:100%;table-layout:fixed;overflow-wrap:anywhere;font-size:13px';
+ function refresh(){
+  table.replaceChildren();
+  const head=el('tr');
+  for(const name of ['A','B','Açı','Orb / Evre'])head.append(el('th',name));
+  table.append(head);
+  for(const [a,b,angle,orb,phase] of rows){
+   if(natalPhaseFilter&&phase!==natalPhaseFilter)continue;
+   const tr=el('tr'),cell=el('td');
+   cell.append(el('div',orb),el('small',phase));
+   tr.append(el('td',a),el('td',b),el('td',angle),cell);
+   table.append(tr);
+  }
+ }
+ filter.onchange=()=>{natalPhaseFilter=filter.value;refresh()};
+ refresh();
+ panel.append(title,filter,table,el('small','Evre, anlık bağıl hızdan hesaplanır. Yaklaşan bir açı kesinleşmeden yön değiştirebilir.'));
+ dest.append(panel);
+}
+
 function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('analysisTabs').children].forEach(x=>x.classList.toggle('active',x.textContent===analysis));
  // Keep technical rows and folds mounted during unchanged native observer refreshes.
  if(analysis==='Tablolar'){if(d.dataset.analysisKind!=='Tablolar'){forgetProjection(d);d.replaceChildren();d.dataset.analysisKind='Tablolar';}delete d.dataset.positionSignature;renderTechnical(d);return}
@@ -1208,7 +1247,7 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
 
  renderInlineAspectSettings(d,settings);
 
- if(rows.length){d.append(el('p','Seçili göstergelerin açıları'));const t=el('table');for(const values of [['A','B','Açı','Orb'],...rows]){const tr=el('tr');for(const v of values)tr.append(el('td',v));t.append(tr)}d.append(t)}}
+ if(rows.length)renderNatalAspectRows(d,rows);else d.append(el('p','Seçili göstergeler arasında açı bulunamadı.'));}
 }
 function openNativePage(i,title){currentPage=i;currentModule=title;api().openPage(i);applySavedModule();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudio();showStudio()}
 // Person archive: native records plus stable IDs, groups and notes.

@@ -66,6 +66,8 @@ for(let i=0;i<100;i++){
 
 assert.equal(calls,1);
 assert.equal(cache.stats().hits,99);
+assert.equal(ctx.cachedNatalMinorLongitude(2451545,11,true)[1],0.123);
+assert.equal(calls,1);
 
 assert.equal(
  metrics.snapshot()[0].calls,1
@@ -160,7 +162,7 @@ assert.ok(runtime.includes(
 ));
 
 assert.ok(runtime.includes(
- '() => cachedNatalMinorLongitude(J,i2+11)'
+ 'withSpeed => cachedNatalMinorLongitude(J,i2+11,withSpeed)'
 ));
 
 console.log(

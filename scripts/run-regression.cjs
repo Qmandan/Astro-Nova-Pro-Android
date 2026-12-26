@@ -147,7 +147,8 @@ const tests=[
   "tests/adv-aspect-08h4a3c.mjs",
   "tests/adv-aspect-08i.mjs",
   "tests/adv-aspect-08j.mjs",
-  "tests/adv-aspect-08k.mjs"
+  "tests/adv-aspect-08k.mjs",
+  "tests/adv-aspect-08l.mjs"
 ];
 const passed=[],failed=[];
 for(const t of tests){

@@ -7507,7 +7507,7 @@ function appendLots(N,X,F,skipCustom=false){
     try{for(const v of evaluateList(custom,...formulaSources(N,X))){N.push(v.name);X.push(v.x)}}catch(e){if(page===7)throw e}
   }
 }
-function cachedNatalMinorLongitude(j,index){
+function cachedNatalMinorLongitude(j,index,withSpeed=false){
  const context=JSON.stringify([
   j,E2,p.engine,p.z,p.h,p.node,
   p.lat,p.lon,p.birthTimeStatus,
@@ -7516,13 +7516,15 @@ function cachedNatalMinorLongitude(j,index){
 
  natalMinorCache.setContext(context);
 
- return natalMinorCache.get(
+ const point=natalMinorCache.get(
   "minor:"+index,
   ()=>indicatorMetrics.measure(
    "natalMinorEphemeris",
-   ()=>skyPoint(j,index)?.[0]
-  )
+   ()=>skyPoint(j,index)
+  ),
+  value=>Number.isFinite(value?.[0])&&Number.isFinite(value?.[1])
  );
+ return withSpeed?point:point?.[0];
 }
 
 function layerCatalog() {
@@ -7536,9 +7538,10 @@ function layerCatalog() {
     });
     groups.push({ title, entries });
   }
-  const swiss = (id) => {
+  const swiss = (id,withSpeed) => {
     try {
-      return checkedEphemeris(J,id,E2,sid())[0];
+      const point=checkedEphemeris(J,id,E2,sid());
+      return withSpeed?[point[0],point[3]]:point[0];
     } catch {
       return null;
     }
@@ -7576,18 +7579,18 @@ function layerCatalog() {
       return x == null ? null : mod2(x + 180);
     }],
     ["east", "Doğu noktası · ekvatoral ASC", "EP", () => axis(4)],
-    ["mean", "Ortalama Ay düğümü", "☊m", () => swiss(10)],
-    ["true", "Gerçek Ay düğümü", "☊t", () => swiss(11)],
-    ["apogee", "Kara Ay Lilith · ortalama", "⚸m", () => swiss(12)],
-    ["osc", "Kara Ay Lilith · oskülatör", "⚸t", () => swiss(13)],
+    ["mean", "Ortalama Ay düğümü", "☊m", withSpeed => swiss(10,withSpeed)],
+    ["true", "Gerçek Ay düğümü", "☊t", withSpeed => swiss(11,withSpeed)],
+    ["apogee", "Kara Ay Lilith · ortalama", "⚸m", withSpeed => swiss(12,withSpeed)],
+    ["osc", "Kara Ay Lilith · oskülatör", "⚸t", withSpeed => swiss(13,withSpeed)],
     ["aries", "Koç noktası", "♈", () => 0],
     ...[29, 30].flatMap((i2, k) => [["ax" + i2, names[i2], names[i2], () => A2[i2]], ["opp" + i2, k ? "IC" : "DSC", k ? "IC" : "DC", () => A2[i2] == null ? null : mod2(A2[i2] + 180)]])
   ]);
   const lotLayer=i=>["lot:"+i+":"+lotNames[31+i],lotNames[31+i],["⊗","⊙","Er","","Ce","Za","Ne","Zo"][i]||"F"+(i-7),()=>X[31+i]];
   category("Arap noktaları · Paulus","#0c725d",lotDisplayIndices(lotNames.length-31).map(lotLayer));
   if(lotDisplayIndices(lotNames.length-31,"personal").length)category("Kişisel formüller","#0c725d",lotDisplayIndices(lotNames.length-31,"personal").map(lotLayer));
-  category("Asteroitler ve küçük cisimler", "#72419c", names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n)).map((n2, i2) => ["minor:" + n2, n2 + (i2 >= 6 && i2 < 88 ? " · " + minorIds[i2 - 6] : ""), uranianMinorStyle(minorInfo(i2)?.id).sym, () => cachedNatalMinorLongitude(J,i2+11)]));
-  category("Uranyen varsayımsal noktalar", "#6e3aa5", ["Cupido", "Hades", "Zeus", "Kronos", "Apollon", "Admetos", "Vulkanus", "Poseidon"].map((n2, i2) => ["hyp" + i2, n2, ["Cu", "Ha", "Ze", "Kr", "Ap", "Ad", "Vu", "Po"][i2], () => swiss(40 + i2)]));
+  category("Asteroitler ve küçük cisimler", "#72419c", names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n)).map((n2, i2) => ["minor:" + n2, n2 + (i2 >= 6 && i2 < 88 ? " · " + minorIds[i2 - 6] : ""), uranianMinorStyle(minorInfo(i2)?.id).sym, withSpeed => cachedNatalMinorLongitude(J,i2+11,withSpeed)]));
+  category("Uranyen varsayımsal noktalar", "#6e3aa5", ["Cupido", "Hades", "Zeus", "Kronos", "Apollon", "Admetos", "Vulkanus", "Poseidon"].map((n2, i2) => ["hyp" + i2, n2, ["Cu", "Ha", "Ze", "Kr", "Ap", "Ad", "Vu", "Po"][i2], withSpeed => swiss(40 + i2,withSpeed)]));
   category("Ev başlangıçları", "#435876", range(12).map((i2) => ["cusp" + i2, names[17 + i2], "E" + (i2 + 1), () => A2[17 + i2]]));
   for (const f2 of [0, 1]) category(f2 ? "Kontra antisya" : "Antisya", f2 ? "#a4425c" : "#3757a7", range(11).map((i2) => ["mirror" + f2 + "-" + i2, names[i2] + " · " + (f2 ? "Kontra antisya" : "Antisya"), (f2 ? "K" : "A") + glyph[i2], () => A2[i2] == null ? null : mod2((f2 ? 0 : 180) - A2[i2])]));
   const pairs = [];
@@ -7667,12 +7670,16 @@ function calculateNatalIndicatorPositions(keys) {
       continue;
     }
     if (!v.calc) continue;
-    let x = null;
+    let x=null,speed=null;
     try {
-      x = v.calc();
+      const value=v.calc(true);
+      if(Array.isArray(value)){
+       x=value[0];
+       if(Number.isFinite(value[1]))speed=value[1];
+      }else x=value;
     } catch {
     }
-    all.push({ ...v, name:key2==="preSyzygy"&&alias?v.name+" · "+defs.get(alias).name:v.name, x: Number.isFinite(x) ? mod2(x) : null });
+    all.push({ ...v, speed, name:key2==="preSyzygy"&&alias?v.name+" · "+defs.get(alias).name:v.name, x: Number.isFinite(x) ? mod2(x) : null });
   }
   return {all,unknown};
 }
@@ -9926,12 +9933,23 @@ if(charts&&!location.hash){
      if(mode!==0||!natalReady)return [];
      const a=active();
      const base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&a[i])
-      .map(i=>({key:'base:'+i,name:names[i],x:a[i][0]}));
+      .map(i=>({key:'base:'+i,name:names[i],x:a[i][0],speed:a[i][1]}));
      const extras=drawOptions.extras===false?[]:
-      collectNatalIndicators(new Set(layerKeys)).all.map(q=>({...q,extra:true}));
+      collectNatalIndicators(new Set(layerKeys)).all.map(q=>{
+       let speed=q.speed;
+       if(q.key==='south')speed=a[10]?.[1];
+       if(q.key==='aries')speed=0;
+       const mirror=/^mirror[01]-(\d+)$/.exec(q.key);
+       if(mirror&&Number.isFinite(a[+mirror[1]]?.[1]))speed=-a[+mirror[1]][1];
+       return {...q,speed,extra:true};
+      });
      const orb=drawOptions.orb;
      return selectedNatalAspects(base,extras,orb,[0,60,90,120,180],natalPolicy(activeAspectPolicy,layerKeys)).map(
-      q=>[q.a.name,q.b.name,formatNatalAngle(q.angle),Math.abs(q.error).toFixed(3)+'°']
+      q=>{
+       const motion=r29AspectState([q.a.x,q.a.speed],[q.b.x,q.b.speed],q.angle);
+       const phase=motion?.phase??(Math.abs(q.error)<=1e-6?'Kesin':'Hız yok');
+       return [q.a.name,q.b.name,formatNatalAngle(q.angle),Math.abs(q.error).toFixed(3)+'°',phase];
+      }
      );
     },
     // Read only the original natal chart and checked ephemeris service. No parallel ephemeris or fallback engine.

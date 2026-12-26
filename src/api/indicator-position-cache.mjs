@@ -24,7 +24,7 @@ export function createIndicatorPositionCache(
   return true;
  }
 
- function get(key,calculate){
+ function get(key,calculate,cacheable=Number.isFinite){
   if(context===null)
    throw new Error('Calculation context required');
 
@@ -49,7 +49,7 @@ export function createIndicatorPositionCache(
   const value=calculate();
 
   // Missing or failed positions must not be cached.
-  if(!Number.isFinite(value))
+  if(!cacheable(value))
    return value;
 
   values.set(key,value);
