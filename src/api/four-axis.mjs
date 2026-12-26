@@ -75,3 +75,55 @@ export function fourAxisContacts(
 
  return rows;
 }
+
+
+// Independent pointer-to-dial conversion.
+// Coordinates are relative to the dial center.
+
+export function fourAxisPointer(
+ dx,dy,dial,clockwise=false
+){
+ if(!FOUR_AXIS_DIALS.includes(dial))
+  throw new RangeError('Invalid dial');
+
+ if(!Number.isFinite(dx)||
+    !Number.isFinite(dy)||
+    Math.hypot(dx,dy)<1e-9)
+  return null;
+
+ const angle=Math.atan2(dx,-dy);
+ const direction=clockwise?1:-1;
+
+ return norm(
+  direction*angle*dial/(2*Math.PI),
+  dial
+ );
+}
+
+export function fourAxisDrag(
+ anchor,start,current,dial
+){
+ if(!FOUR_AXIS_DIALS.includes(dial)||
+    ![anchor,start,current].every(Number.isFinite))
+  throw new RangeError('Invalid drag');
+
+ return norm(
+  anchor+gap(current,start,dial),
+  dial
+ );
+}
+
+export function fourAxisAnchor(
+ focus,manual,dial
+){
+ if(!FOUR_AXIS_DIALS.includes(dial))
+  throw new RangeError('Invalid dial');
+
+ const value=Number.isFinite(manual)
+  ?manual:focus;
+
+ if(!Number.isFinite(value))
+  return null;
+
+ return norm(value,dial);
+}
