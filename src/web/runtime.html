@@ -5333,9 +5333,28 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
         hypothetical(T, i2)
       )
     );
+  const uLotKeys=[];
+  if(cfg.ul)
+   for(const idx of lotDisplayIndices(X.length-31))
+    uLotKeys.push("lot:"+idx+":"+N[idx+31]);
+
+  if(cfg.uCustomLots)
+   for(const idx of lotDisplayIndices(
+    X.length-31,"personal"
+   ).slice(0,8))
+    uLotKeys.push("lot:"+idx+":"+N[idx+31]);
+
+  const uTransitLots=new Map(
+   uLotKeys.length?
+   transitPatternIndicators({
+    v:B,epoch:T,engine:E2,
+    lat:+p.lat,lon:+p.lon,house:p.h
+   },uLotKeys).map(q=>[q.key,q.x]):[]
+  );
+
   if (cfg.ul)
-    for (const [n,idx] of lotDisplayIndices(X.length-31).entries()){const i=idx+31;add(N[i],X[i],"L"+(n+1),"#a85921");}
-  if(cfg.uCustomLots)for(const [n,idx] of lotDisplayIndices(X.length-31,"personal").slice(0,8).entries()){const i=31+idx;add(N[i],X[i],"F"+(n+1),"#0c725d");}
+    for (const [n,idx] of lotDisplayIndices(X.length-31).entries()){const i=idx+31;add(N[i],X[i],"L"+(n+1),"#a85921",uTransitLots.get("lot:"+idx+":"+N[i]));}
+  if(cfg.uCustomLots)for(const [n,idx] of lotDisplayIndices(X.length-31,"personal").slice(0,8).entries()){const i=31+idx;add(N[i],X[i],"F"+(n+1),"#0c725d",uTransitLots.get("lot:"+idx+":"+N[i]));}
   let ast = names.slice(11, 17).concat(minorNames), av = A2.slice(11, 17).concat(minorVals);
   for (let i2 of uranianAsteroidSelection(cfg,ast.length))
       add(ast[i2] + (i2 === 6 ? " (433)" : ""), av[i2], uranianMinorStyle(minorInfo(i2)?.id).sym, uranianMinorStyle(minorInfo(i2)?.id).col, skyPoint(T, i2 + 11)?.[0], i2);
@@ -6662,7 +6681,7 @@ function r29LillyScreen(T,engine,policy){
 import {resolveContextIndicator}
  from './api/indicator-context.mjs';
 
-function transitPatternIndicators(layer){
+function transitPatternIndicators(layer,keys=layerKeys){
  const {defs}=layerCatalog();
  const out=[];
  let frame;
@@ -6736,7 +6755,7 @@ function transitPatternIndicators(layer){
   }
   return frame?.ascmc?.[i];
  }
- for(const key of new Set(layerKeys)){
+ for(const key of new Set(keys)){
   const def=defs.get(key);
   if(!def||!def.calc)continue;
   if(key.startsWith('star:'))continue;

@@ -13,7 +13,7 @@ const source=fs.readFileSync(
 );
 
 const start=source.indexOf(
- 'function transitPatternIndicators(layer){'
+ 'function transitPatternIndicators(layer,'
 );
 const end=source.indexOf(
  'function compositePatternIndicators(',start
