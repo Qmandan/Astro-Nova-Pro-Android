@@ -6789,11 +6789,11 @@ function compositePatternIndicators(layer){
   const def=defs.get(key);
   if(!def||!def.calc)continue;
 
-  if(key.startsWith("star:")||
-     key.startsWith("lot:"))continue;
+  if(key.startsWith("star:"))continue;
 
   const paired=
    key.startsWith("minor:")||
+   key.startsWith("lot:")||
    /^hyp[0-7]$/.test(key)||
    ["mean","true","apogee","osc",
     "vertex","antiV","east"].includes(key);

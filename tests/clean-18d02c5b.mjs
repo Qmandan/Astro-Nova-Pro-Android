@@ -100,6 +100,14 @@ for(let d=0;d<360;d++){
   key:'lot:0:Sans',x:30
  });
 
+ a.rows.push({
+  key:'lot:8:Formula',x:norm(d-20)
+ });
+
+ b.rows.push({
+  key:'lot:8:Formula',x:norm(d+20)
+ });
+
  calls=[];
 
  const result=sandbox
@@ -117,6 +125,8 @@ for(let d=0;d<360;d++){
  }
 
  const expected={
+  'lot:0:Sans':20,
+  'lot:8:Formula':d,
   south:norm(d+220),
   aries:0,
   cusp0:norm(d+60),
@@ -133,8 +143,8 @@ for(let d=0;d<360;d++){
  }
 
  for(const key of [
-  'minor:Ceres','lot:0:Sans',
-  'lot:8:Formula','star:Test'
+  'minor:Ceres',
+  'star:Test'
  ]){
   assert.equal(map.has(key),false,key);
   checks++;
