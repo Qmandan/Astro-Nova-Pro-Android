@@ -5426,8 +5426,13 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
 
     s2+='<section data-four-axis-results="true">'+
       head("A = B = C = D")+
-      '<label>Kolu çevir <input type="range" id="uFourAxisSlider" min="0" max="'+(d-0.001)+'" step="0.001" value="'+(z%d)+'" style="width:100%"></label>'+
-      '<button type="button" id="uFourAxisAlign">Odağa hizala</button>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center"><strong>Kolu çevir</strong><span id="uFourAxisValue">'+deg(z%d)+'</span></div>'+
+      '<input aria-label="Kolu çevir" type="range" id="uFourAxisSlider" min="0" max="'+(d-0.000000001)+'" step="any" value="'+(z%d)+'" style="display:block;width:100%;height:48px;margin:0;touch-action:none">'+
+      '<div style="display:flex;gap:8px;margin-bottom:12px">'+
+      '<button type="button" id="uFourAxisMinus" style="flex:1;min-height:44px">− 1′</button>'+
+      '<button type="button" id="uFourAxisAlign" style="flex:2;min-height:44px">Odağa hizala</button>'+
+      '<button type="button" id="uFourAxisPlus" style="flex:1;min-height:44px">+ 1′</button>'+
+      '</div>'+
       '<div id="uFourAxisLive">'+
       para("Natal · ±"+axisOrb+"°")+
       table(
@@ -5444,6 +5449,21 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
         ])
       )+
       '</div></section>';
+
+    const axisStart=s2.lastIndexOf(
+     '<section data-four-axis-results="true">'
+    );
+
+    const treeMarker='<div id=utree>';
+    const treeStart=s2.lastIndexOf(treeMarker);
+
+    if(treeStart>=0&&axisStart>treeStart){
+     const insertAt=treeStart+treeMarker.length;
+     const axisSection=s2.slice(axisStart);
+
+     s2=s2.slice(0,insertAt)+axisSection+
+        s2.slice(insertAt,axisStart);
+    }
   }
   s2 += "</div></div>" + para(
     "0° kuzeyde sabit kalır. Simgeye dokununca yalnız odak ve gösterge doğrusu değişir. 360° kadranında doğrudan ve karşı orta nokta ayrı gösterilir; diğer kadranlarda ortak eksen tek gösterilir. Turuncu çizgiler orb içindeki orta noktaları gösterir. Cupido–Poseidon varsayımsal noktalardır. Transit taraması seçili an için gezegenleri, düğümü, ASC, MC ve seçili Uranyen noktalarla küçük cisimleri kapsar. Ek asteroitler Swiss dosyalarını kullanır."
@@ -5499,6 +5519,13 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
        function updateFourAxis(value){
         const anchor=((value%d)+d)%d;
         const arms=fourAxisGeometry(anchor,d);
+
+        const readout=align.parentElement
+         ?.parentElement
+         ?.querySelector('#uFourAxisValue');
+
+        if(readout)
+         readout.textContent=deg(anchor);
         const lines=group.querySelectorAll('[data-arm]');
         const circles=group.querySelectorAll('circle');
         const texts=group.querySelectorAll('text');
@@ -5656,6 +5683,42 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
         finishAxisDrag(e,true);
 
        handle.onclick=e=>e.stopPropagation();
+
+       const armHandles=group.querySelectorAll('circle');
+
+       armHandles.forEach(tip=>{
+        tip.setAttribute('r','20');
+        tip.style.pointerEvents='all';
+        tip.style.touchAction='none';
+        tip.style.cursor='grab';
+
+        tip.onpointerdown=handle.onpointerdown;
+        tip.onclick=e=>e.stopPropagation();
+       });
+
+       const minus=align.parentElement
+        ?.querySelector('#uFourAxisMinus');
+
+       const plus=align.parentElement
+        ?.querySelector('#uFourAxisPlus');
+
+       function fineAdjust(delta){
+        const next=(
+         (Number(slider.value)+delta)%d+d
+        )%d;
+
+        applyAnchor(next);
+       }
+
+       if(minus)minus.onclick=e=>{
+        e.stopPropagation();
+        fineAdjust(-1/60);
+       };
+
+       if(plus)plus.onclick=e=>{
+        e.stopPropagation();
+        fineAdjust(1/60);
+       };
 
        slider.oninput=e=>{
         e.stopPropagation();
