@@ -6785,7 +6785,7 @@ function r40Render(root){
  if(!st.open){r40Paint(svg,st,[],[]);return;}
  const basePts=r40Points(layers,st.scope,modern);
  const transitDynamic=cfg.patternFamily===2&&
- st.dedicated&&cfg.pattern===1&&layers.length===1&&
+ st.dedicated&&[1,2].includes(cfg.pattern)&&layers.length===1&&
  Number.isFinite(layers[0].epoch);
  const dynamic=transitDynamic||
  (cfg.patternFamily===2&&natalReady&&layers.length===1&&
@@ -6849,7 +6849,7 @@ function r29PatternScreen(J,T,A,B,engine,ret,progress){
  let views=[{name:"Natal",v:A}],epoch=J;
  if(k===1){views=[{name:"Transit",v:B,epoch:T,engine,lat:+p.lat,lon:+p.lon,house:p.h}];epoch=T;}
  if(k===3)s+=inp("srYear","Dönüş yılı",Number(cfg.srYear??p.transit.slice(-4)));
- if(k>=2&&k<=4){epoch=k===2?progress:ret(k-3);views=[{name:["Progres (İkincil ilerletim)","Güneş dönüşü","Ay dönüşü"][k-2],v:L(calc(epoch,engine))}];}
+ if(k>=2&&k<=4){epoch=k===2?progress:ret(k-3);views=[{name:["Progres (İkincil ilerletim)","Güneş dönüşü","Ay dönüşü"][k-2],v:L(calc(epoch,engine)),...(k===2?{epoch,engine,lat:+p.lat,lon:+p.lon,house:p.h}:{})}];}
  if(k>=5){
   s+=partnerFields();
   const la=+(cfg.bl??p.lat),lo=+(cfg.bo??p.lon);if(!(Math.abs(la)<90&&Math.abs(lo)<=180))throw Error("Koordinat geçersiz");
