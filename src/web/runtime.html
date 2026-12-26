@@ -1085,6 +1085,7 @@ catch(error){ console.error(error); alert('IndexedDB açılamadı. Kişi kayıtl
 const profileStorage=profileBridge.storage;
 import {extendedAspects,styleNatalLines,formatNatalAngle,natalPolicy as resolveNatalPolicy,setNatalGroup,natalMatrixPolicy} from './api/natal-aspects.mjs';
 import {selectedNatalAspects} from './api/ring-data.mjs';
+import {scanGroups,scanProfile,scannerName,scannerSets} from './api/aspect-scanner.mjs';
 import {declinationStudy} from './api/declination-study.mjs';
 import {resetOrbOverrides} from './api/aspect-policy.mjs';
 import {
@@ -4078,7 +4079,7 @@ function study() {
     };
     appendLots(N, X, F);
     let lotNames = N.slice(31), lots = X.slice(31);
-    const minorNames = [...builtNames, ...userBodies.map((v) => v.n)], minorVals = [17, 38, 40].includes(t2) ? minorNames.map((_2, i2) => skyPoint(J, i2 + 17)?.[0] ?? null) : [], skyNames = names.slice(0, 17).concat(minorNames), skyBody = (i2) => i2 < 17 ? body(i2) : esc(skyNames[i2]);
+    const minorNames = [...builtNames, ...userBodies.map((v) => v.n)], minorVals = ([17,40].includes(t2)||(t2===38&&cfg.scanSource!==1)) ? minorNames.map((_2, i2) => skyPoint(J, i2 + 17)?.[0] ?? null) : [], skyNames = names.slice(0, 17).concat(minorNames), skyBody = (i2) => i2 < 17 ? body(i2) : esc(skyNames[i2]);
     if ([1,2,41].includes(t2)) s2+=r33StarScreen(t2,J,T,A2,ten);
     if (t2 === 3)
       s2 += table(
@@ -4556,41 +4557,47 @@ function study() {
       );
     }
     if (t2 === 38) {
-      let cat = [
-        ten,
-        range(6, 11).concat(range(minorVals.length, N.length + 16)),
-        lotDisplayIndices(lots.length).map(i=>31+i),
-        range(16, N.length),
-        [10, 29, 30],
-        range(12, 17),lotDisplayIndices(lots.length,"personal").map(i=>31+i)
-      ], list = [...behen, "Fomalhaut"], values = X.concat(list.map(star), minorVals), labels = N.concat(
-        list,
-        minorNames.map((n2) => n2 + " (cisim)")
-      ), types = ["Gezegen", "Küçük cisim", "Hermetik nokta", "Yıldız", "Düğüm ve eksenler", "Ev başlangıçları","Kişisel formül"], allowed = [0, 60, 90, 120, 180, 30, 45, 72, 135, 144, 150], rows = [];
-      s2 += box(
-        choose("aspectBand", "Orb sınırı", ["Genel orb", "En fazla 0,5°", "En fazla 1°", "En fazla 2°"]) + choose("g1", "A", types) + choose("g2", "B", types, 3) + choose("asp", "Açı", ["Ana", ...allowed.map((a2) => a2 + "°"), "Ana ve minör"])
-      );
-      for (let i2 of cat[cfg.g1 || 0])
-        for (let j of cat[cfg.g2 ?? 3]) {
-          if (i2 === j || (cfg.g1 || 0) === (cfg.g2 ?? 3) && i2 > j) continue;
-          if (values[i2] == null || values[j] == null) continue;
-          const sep = Math.abs(diff(values[i2], values[j]));
-          const ceiling = Math.min(orb, [orb, 0.5, 1, 2][cfg.aspectBand || 0]);
-          const set = cfg.asp === 12 ? allowed : cfg.asp ? [allowed[cfg.asp - 1]] : allowed.slice(0, 5);
-          const hit = set.slice().sort((a3, b) => Math.abs(a3 - sep) - Math.abs(b - sep))[0];
-          const a2 = hit + "° ± " + deg(hit - sep);
-          if (Math.abs(hit - sep) <= ceiling)
-            rows.push([
-              esc(labels[i2]),
-              pos(values[i2]),
-              esc(labels[j]),
-              pos(values[j]),
-              a2
-            ]);
-        }
-      s2 += para(
-        rows.length + " eşleşme · yıldız grubu 15 Behennyan ve Fomalhaut. Eksik küçük cisim sayısı: " + minorVals.filter((x) => x == null).length + "."
-      ) + table(["A", "Konum", "B", "Konum", "Açı"], rows);
+      const profileScan=cfg.scanSource===1;
+      const cap=[Infinity,0.5,1,2][cfg.aspectBand]??Infinity;
+      const controls=choose("scanSource","Tarama kaynağı",["Gösterge grupları","Aktif profil"])+
+        choose("aspectBand","Orb sınırı",[profileScan?"Profil kuralları":"Genel orb","En fazla 0,5°","En fazla 1°","En fazla 2°"]);
+      const row=({a,b,angle,orb})=>[
+        esc(a.name),pos(a.x),esc(b.name),pos(b.x),
+        esc(scannerName(angle))+" · "+formatNatalAngle(angle),
+        orb.toLocaleString('tr-TR',{minimumFractionDigits:3,maximumFractionDigits:6})+"°"
+      ];
+      let rows;
+      if(profileScan){
+        const base=range(11).filter(i=>!layerKeys.includes('hide'+i)&&Number.isFinite(A2[i]))
+          .map(i=>({key:'base:'+i,name:names[i],x:A2[i]}));
+        const extras=drawOptions.extras===false?[]:collectNatalIndicators(new Set(layerKeys)).all;
+        const policy=natalPolicy(activeAspectPolicy,layerKeys);
+        rows=scanProfile(base,extras,drawOptions.orb,policy,cap).map(row);
+        s2+=box(controls)+para("Natal · "+esc(activeAspectProfile.name)+" · Seçili göstergeler ve profil orbları kullanılır. Genel analiz orbu uygulanmaz.");
+      }else{
+        let cat = [
+          ten,
+          range(6, 11).concat(range(minorVals.length, N.length + 16)),
+          lotDisplayIndices(lots.length).map(i=>31+i),
+          range(16, N.length),
+          [10, 29, 30],
+          range(12, 17),lotDisplayIndices(lots.length,"personal").map(i=>31+i)
+        ], list = [...behen, "Fomalhaut"], values = X.concat(list.map(star), minorVals), labels = N.concat(
+          list,
+          minorNames.map((n2) => n2 + " (cisim)")
+        ), types = ["Gezegen", "Küçük cisim", "Hermetik nokta", "Yıldız", "Düğüm ve eksenler", "Ev başlangıçları","Kişisel formül"];
+        const options=scannerSets.map((set,i)=>i===0?"Ana":i===12?"Ana ve minör (11)":
+          set.length===1?scannerName(set[0])+" · "+formatNatalAngle(set[0]):"Tüm boylam açıları (20)");
+        s2+=box(controls+choose("g1","A",types)+choose("g2","B",types,3)+choose("asp","Açı",options));
+        const g1=cfg.g1??0,g2=cfg.g2??3;
+        const point=i=>({name:labels[i],x:values[i]});
+        rows=scanGroups(cat[g1],cat[g2],values,cfg.asp,Math.min(orb,cap))
+          .map(hit=>row({...hit,a:point(hit.a),b:point(hit.b)}));
+        if(g1===3||g2===3)s2+=para("Yıldız grubu · 15 Behennyan ve Fomalhaut");
+        if(g1===1||g2===1)s2+=para("Eksik küçük cisim sayısı · "+cat[1].filter(i=>!Number.isFinite(values[i])).length);
+      }
+      s2+=para(rows.length?rows.length+" eşleşme · En küçük orb önce":"Seçili koşullarda eşleşme yok.");
+      if(rows.length)s2+=table(["A","Konum","B","Konum","Açı","Orb"],rows);
     }
     if (t2 === 40) {
       s2 += head("Küçük cisim kataloğu · " + (88 + userBodies.length) + " · 88 yerleşik") + para(
@@ -9681,7 +9688,7 @@ if(charts&&!location.hash){
   // Only reusable method/display options may be stored, never a person's data,
   // event history, chart dates, search text, relocation coordinates or playback position.
   const preferenceKey="anDesignModulePrefs";
-  const reuseKeys=new Set("afBonus afMode angleRule angleX approach ascS asp aspectBand astStation axisRule bonus bspTolerance comHouse contactCosmoOrb contactFamily contactGraphDays contactGraphMoving contactGraphPlanet contactGraphSecond contactGraphTargets contactSolarMethod davGeo dialFocus dirKey eSpan eVoc edays elA elB eleAsp extra fine firdarNodes graphBody harm harmOrigin horaryOrb horizon horizonDays houseE how interval matrix minorAsp natalMatrixFilter modulo moonS motion mover order pane parA parB parKind parRadius parScope pasp pattern patternAspectOrb patternFamily patternOrb period picFilter picTransit picType pkey plimit pm pointSet preDays primaryTarget psense questionHouse r30Days r31Beam r31Burnt r31DayLord r31ElOrb r31Home r31Hour r31HourDay r31HouseGate r31MoonMal r31Next r31Phase r31Speed r31Topic r31TopicGate r32Method r32Prom r32RectShow r33ParDistance r33StarContact r34Ayan r34D60 r34DashaMethod r35AVBody r35AVOccupancy r35AVView r35Drishti r36Body r36Mercury r36View r37Extended r38Gaja r38Karaka r38Kema r38YogaAll r40Orbs r42Draw r42Focus r42House radius rate rdays relExactDays relExtraExact relForecastMode relForecastOrb relMinorOrb relUDial relUMixed relUOrb retroE returnDir returnN riseRule rplanet sens sense set single span stepAnim stepE stepR stride sunE synth temper tr trCusps trSet track tripMode uAxisMode uCustomLots uFocus ua uh ul uxDays uxOffset uxProgress uxSolar varga vocBodies vocClock vocDays weekday widthR zrContext".split(" "));
+  const reuseKeys=new Set("afBonus afMode angleRule angleX approach ascS asp aspectBand scanSource astStation axisRule bonus bspTolerance comHouse contactCosmoOrb contactFamily contactGraphDays contactGraphMoving contactGraphPlanet contactGraphSecond contactGraphTargets contactSolarMethod davGeo dialFocus dirKey eSpan eVoc edays elA elB eleAsp extra fine firdarNodes graphBody harm harmOrigin horaryOrb horizon horizonDays houseE how interval matrix minorAsp natalMatrixFilter modulo moonS motion mover order pane parA parB parKind parRadius parScope pasp pattern patternAspectOrb patternFamily patternOrb period picFilter picTransit picType pkey plimit pm pointSet preDays primaryTarget psense questionHouse r30Days r31Beam r31Burnt r31DayLord r31ElOrb r31Home r31Hour r31HourDay r31HouseGate r31MoonMal r31Next r31Phase r31Speed r31Topic r31TopicGate r32Method r32Prom r32RectShow r33ParDistance r33StarContact r34Ayan r34D60 r34DashaMethod r35AVBody r35AVOccupancy r35AVView r35Drishti r36Body r36Mercury r36View r37Extended r38Gaja r38Karaka r38Kema r38YogaAll r40Orbs r42Draw r42Focus r42House radius rate rdays relExactDays relExtraExact relForecastMode relForecastOrb relMinorOrb relUDial relUMixed relUOrb retroE returnDir returnN riseRule rplanet sens sense set single span stepAnim stepE stepR stride sunE synth temper tr trCusps trSet track tripMode uAxisMode uCustomLots uFocus ua uh ul uxDays uxOffset uxProgress uxSolar varga vocBodies vocClock vocDays weekday widthR zrContext".split(" "));
   const reusable=k=>reuseKeys.has(k)||/^(?:ua|ast)\d{1,3}$/.test(k);
   const defaultsCalc=Object.fromEntries(calcKeys.map(k=>[k,[...fields[k].options].find(o=>o.defaultSelected)?.value??fields[k].options[0].value]));
   function validateModulePrefs(v){
