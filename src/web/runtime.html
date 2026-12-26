@@ -6680,6 +6680,7 @@ function transitPatternIndicators(layer){
 
    let sect=null;
    try{
+    if(layer.timeStatus!=="Bilinmiyor")
     sect=lotSect(
      layer.epoch,layer.engine,
      layer.lon,layer.lat
@@ -6719,6 +6720,7 @@ function transitPatternIndicators(layer){
  }
 
  function axis(i){
+  if(layer.timeStatus==="Bilinmiyor")return null;
   if(!frameRead){
    frameRead=true;
    const h="PKEWRC"[houses.indexOf(layer.house)];
@@ -6849,7 +6851,7 @@ function r29PatternScreen(J,T,A,B,engine,ret,progress){
  let views=[{name:"Natal",v:A}],epoch=J;
  if(k===1){views=[{name:"Transit",v:B,epoch:T,engine,lat:+p.lat,lon:+p.lon,house:p.h}];epoch=T;}
  if(k===3)s+=inp("srYear","Dönüş yılı",Number(cfg.srYear??p.transit.slice(-4)));
- if(k>=2&&k<=4){epoch=k===2?progress:ret(k-3);views=[{name:["Progres (İkincil ilerletim)","Güneş dönüşü","Ay dönüşü"][k-2],v:L(calc(epoch,engine)),...(k===2?{epoch,engine,lat:+p.lat,lon:+p.lon,house:p.h}:{})}];}
+ if(k>=2&&k<=4){epoch=k===2?progress:ret(k-3);views=[{name:["Progres (İkincil ilerletim)","Güneş dönüşü","Ay dönüşü"][k-2],v:L(k===2?chartDisplayTimeFilter(calc(epoch,engine),p.birthTimeStatus):calc(epoch,engine)),...(k===2?{epoch,engine,lat:+p.lat,lon:+p.lon,house:p.h,timeStatus:birthTimeStatus(p.birthTimeStatus)}:{})}];}
  if(k>=5){
   s+=partnerFields();
   const la=+(cfg.bl??p.lat),lo=+(cfg.bo??p.lon);if(!(Math.abs(la)<90&&Math.abs(lo)<=180))throw Error("Koordinat geçersiz");
