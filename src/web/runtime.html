@@ -10237,7 +10237,7 @@ if(charts&&!location.hash){
       requireReady();
       const a=chartDisplayTimeFilter(charts[0][E2],p.birthTimeStatus),J=dates[0],valid=Number.isFinite;
       const x=i=>a[i]?.[0],label=i=>(glyph[i]?glyph[i]+" ":"")+names[i];
-      const extras=mode===0&&natalReady&&drawOptions.extras!==false?collectNatalIndicators(new Set(layerKeys)).all:[];
+      const extras=natalReady?collectNatalIndicators(new Set(layerKeys)).all:[];
       const degrees=v=>valid(v)?v.toFixed(6)+"°":"Eksik",speed=v=>valid(v)?v.toFixed(8)+"°/gün":"Eksik";
       const result=(headers,rows,note="")=>({headers,rows,note:[chartTimeNotice(p.birthTimeStatus),note].filter(Boolean).join(" ").trim()});
       if(kind==="coordinates"){
