@@ -6665,6 +6665,25 @@ import {resolveContextIndicator}
 function transitPatternIndicators(layer){
  const {defs}=layerCatalog();
  const out=[];
+ let frame;
+ let frameRead=false;
+
+ function axis(i){
+  if(!frameRead){
+   frameRead=true;
+   const h="PKEWRC"[houses.indexOf(layer.house)];
+   if(h&&Number.isFinite(layer.lat)&&
+      Number.isFinite(layer.lon)){
+    try{
+     frame=sharedIndicatorHouseFrame(
+      layer.epoch,layer.lat,
+      layer.lon,layer.house
+     );
+    }catch{}
+   }
+  }
+  return frame?.ascmc?.[i];
+ }
  for(const key of new Set(layerKeys)){
   const def=defs.get(key);
   if(!def||!def.calc)continue;
@@ -6674,6 +6693,7 @@ function transitPatternIndicators(layer){
   try{
    x=resolveContextIndicator(key,{
     positions:layer.v,
+    axis,
     midpoint:shortArcMidpoint,
     ephemeris:id=>checkedEphemeris(
      layer.epoch,id,layer.engine,sid()
@@ -6776,7 +6796,7 @@ function r29PatternScreen(J,T,A,B,engine,ret,progress){
  const k=Math.max(0,Math.min(6,cfg.pattern??0)),modern=cfg.patternFamily!==1,ids=range(modern?10:7);
  let s=box(choose("pattern","Harita",["Natal","Transit","Progres (İkincil ilerletim)","Güneş dönüşü","Ay dönüşü","Sinastri","Kompozit"])+choose("patternFamily","Gezegen / açı ailesi",["Modern 10 · ana ve özel açılar","Klasik aile · 7 / ana açılar","Seçili göstergelerle genişletilmiş"])+choose("patternOrb","Kalıp orb ana profil",["1°","3°","6°","8°","10°"],2));
  let views=[{name:"Natal",v:A}],epoch=J;
- if(k===1){views=[{name:"Transit",v:B,epoch:T,engine}];epoch=T;}
+ if(k===1){views=[{name:"Transit",v:B,epoch:T,engine,lat:+p.lat,lon:+p.lon,house:p.h}];epoch=T;}
  if(k===3)s+=inp("srYear","Dönüş yılı",Number(cfg.srYear??p.transit.slice(-4)));
  if(k>=2&&k<=4){epoch=k===2?progress:ret(k-3);views=[{name:["Progres (İkincil ilerletim)","Güneş dönüşü","Ay dönüşü"][k-2],v:L(calc(epoch,engine))}];}
  if(k>=5){
@@ -7599,6 +7619,10 @@ function cachedNatalMinorLongitude(j,index,withSpeed=false){
  return withSpeed?point:point?.[0];
 }
 
+function sharedIndicatorHouseFrame(J,lat,lon,house){
+ return readHouseFrame(sw,J,sid(),lat,lon,"PKEWRC"[houses.indexOf(house)]);
+}
+
 function layerCatalog() {
   const A2 = L(chartDisplayTimeFilter(charts[0][E2],p.birthTimeStatus)), J = dates[0], lotNames = names.slice(), X = A2.slice();
   appendLots(lotNames,X,birthTimeStatus(p.birthTimeStatus)==="Bilinmiyor"?null:lotSect(J,E2,+p.lon,+p.lat));
@@ -7621,7 +7645,7 @@ function layerCatalog() {
   const axis = (i2) => {
     if(birthTimeStatus(p.birthTimeStatus)==="Bilinmiyor")return null;
     try {
-      return readHouseFrame(sw,J, sid(), +p.lat, +p.lon, "PKEWRC"[houses.indexOf(p.h)]).ascmc[i2];
+      return sharedIndicatorHouseFrame(J,+p.lat,+p.lon,p.h).ascmc[i2];
     } catch {
       return null;
     }

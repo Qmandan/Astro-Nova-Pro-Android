@@ -11,6 +11,12 @@ export function resolveContextIndicator(key,ctx){
 
  if(key==='aries')return 0;
 
+ if(['vertex','antiV','east'].includes(key)){
+  const x=ctx.axis?.(key==='east'?4:3);
+  if(!valid(x))return null;
+  return norm(x+(key==='antiV'?180:0));
+ }
+
  if(key==='south'){
   const x=read(10);
   return x===null?null:norm(x+180);

@@ -81,3 +81,18 @@ assert.equal(r('mean',{}),null);
 assert.equal(r('mid0-1',{positions}),null);
 
 console.log('CLEAN-18D-02C1C PASS: 11 checks');
+
+let axisChecks=0;
+for(let x=0;x<360;x++){
+ const c={axis:i=>i===3?x:(x+90)%360};
+ assert.equal(r('vertex',c),x);
+ assert.equal(r('antiV',c),(x+180)%360);
+ assert.equal(r('east',c),(x+90)%360);
+ axisChecks+=3;
+}
+for(const key of ['vertex','antiV','east']){
+ assert.equal(r(key,{}),null);
+ assert.equal(r(key,{axis:()=>NaN}),null);
+ axisChecks+=2;
+}
+console.log('CLEAN-18D-02C1D PASS:',axisChecks);
