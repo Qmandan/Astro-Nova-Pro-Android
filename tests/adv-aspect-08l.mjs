@@ -38,15 +38,48 @@ assert.equal(read([[0,0],[360/7+0.2,-1]],[],
  {enabledAspects:{septile:true}})[0][4],'Yaklaşan');
 assert.equal(read([[0,0]],[{key:'ax29',name:'ASC',x:61}])[0][4],'Hız yok');
 const design=readFileSync('src/web/design.js','utf8');
-const el=(tag,text)=>({tag,text,children:[],style:{},setAttribute(){},
- append(...items){this.children.push(...items)},replaceChildren(){this.children=[]}});
-const render=Function('el',design.slice(design.indexOf("let natalPhaseFilter="),design.indexOf('function renderAnalysis()'))+';return renderNatalAspectRows;')(el);
+
+const el=(tag,text)=>({
+ tag,text,children:[],style:{},attrs:{},
+ setAttribute(k,v){this.attrs[k]=v},
+ append(...items){this.children.push(...items)},
+ replaceChildren(){this.children=[]}
+});
+const button=(text,fn)=>{
+ const b=el('button',text);
+ b.onclick=fn;
+ return b;
+};
+const norm=s=>String(s).toLocaleLowerCase('tr')
+ .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ .replace(/ı/g,'i');
+const render=Function('el','button','norm',
+ design.slice(
+  design.indexOf("let natalPhaseFilter="),
+  design.indexOf('function renderAnalysis()')
+ )+';return renderNatalAspectRows;'
+)(el,button,norm);
 const dest=el('div');
 render(dest,rows);
-const [,select,table]=dest.children[0].children;
+const [,controls,count,table]=dest.children[0].children;
+const all=n=>[n,...n.children.flatMap(all)];
+const nodes=all(controls);
+const control=name=>nodes.find(n=>n.attrs['aria-label']===name);
+const phase=control('Evre');
 assert.equal(table.children.length,rows.length+1);
-select.value='Yaklaşan';select.onchange();
+phase.value='Yaklaşan';
+phase.onchange();
 assert.equal(table.children.length,4);
-select.value='';select.onchange();
+phase.value='';
+phase.onchange();
 assert.equal(table.children.length,rows.length+1);
-console.log('08L natal aspect phase and filter PASS');
+const angle=control('Açı');
+angle.value=rows[0][2];
+angle.onchange();
+assert.equal(table.children.length,
+ rows.filter(r=>r[2]===angle.value).length+1);
+const reset=nodes.find(n=>n.tag==='button'&&n.text==='Filtreleri sıfırla');
+reset.onclick();
+assert.equal(table.children.length,rows.length+1);
+assert.equal(count.textContent,rows.length+' / '+rows.length+' açı');
+console.log('08L/08M aspect phase and filters PASS');

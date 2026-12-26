@@ -1017,7 +1017,7 @@ function renderInlineAspectSettings(dest,state){
    else expandedAspectGroups.delete(category);
    sync();
   });
-  fold.style.cssText='width:100%;text-align:left;padding:10px;font-weight:600';
+  fold.style.cssText='width:100%;text-align:left;padding:6px;min-height:40px;font-size:13px;font-weight:600';
   body.id='aspectRows-'+category;
   fold.setAttribute('aria-controls',body.id);
   function sync(){
@@ -1039,7 +1039,7 @@ function renderInlineAspectSettings(dest,state){
    return update(category,'group',action);
   });
   control.setAttribute('aria-label',title+' · '+label);
-  control.style.cssText='font-size:12px;padding:7px 5px;min-width:0';
+  control.style.cssText='font-size:12px;padding:5px;min-width:0;min-height:36px';
   bar.append(control);
  }
  slot.append(bar);actions.append(slot);body.append(actions);
@@ -1054,7 +1054,7 @@ function renderInlineAspectSettings(dest,state){
    policy.aspectColors?.[id]??defaultColor;
 
   color.style.cssText=
-   'width:30px;height:30px;padding:2px';
+   'width:26px;height:26px;padding:1px;min-width:0;max-width:100%' ;
 
   color.setAttribute('aria-label',name+' rengi');
 
@@ -1090,7 +1090,7 @@ function renderInlineAspectSettings(dest,state){
   input.inputMode='decimal';
 
   input.style.cssText=
-   'width:46px;min-width:0;padding:4px;text-align:center';
+   'width:44px;max-width:100%;flex:1;min-width:0;height:36px;padding:2px;text-align:center;font-size:13px;box-sizing:border-box';
 
   input.value=String(
    Number((minutes/60).toFixed(4))
@@ -1125,7 +1125,7 @@ function renderInlineAspectSettings(dest,state){
 
   for(const b of [minus,plus]){
    b.style.cssText=
-    'padding:4px;min-width:23px';
+    'padding:0;min-width:0;width:30px;height:36px;flex:0 1 30px;font-size:15px';
   }
 
   group.append(minus,input,plus);
@@ -1144,7 +1144,7 @@ function renderInlineAspectSettings(dest,state){
    policy.enabledAspects?.[id]??(category==='major');
 
   toggle.style.cssText=
-   'width:23px;height:23px;accent-color:#299b58';
+   'width:20px;height:20px;accent-color:#299b58';
 
   toggle.onchange=()=>update(
    id,'enabledAspects',toggle.checked
@@ -1175,43 +1175,37 @@ function renderInlineAspectSettings(dest,state){
  dest.append(panel);
 }
 
-let natalPhaseFilter='';
+let natalPhaseFilter='',natalBodyFilter='',natalAngleFilter='',natalCategoryFilter='',natalSearch='',natalSort='orb';
+const natalEnglish={gunes:'Sun',ay:'Moon',merkur:'Mercury',venus:'Venus',mars:'Mars',jupiter:'Jupiter',saturn:'Saturn',uranus:'Uranus',neptun:'Neptune',pluton:'Pluto',pluto:'Pluto','kuzey ay dugumu':'North Node','guney ay dugumu':'South Node',yukselen:'Ascendant',kiron:'Chiron','sans noktasi':'Part of Fortune'};
+function natalRowNumber(value){const n=Number(String(value).replace('°','').replace(',','.').trim());return Number.isFinite(n)?n:Infinity;}
+function natalAngleCategory(value){const n=natalRowNumber(value);return [0,60,90,120,180].includes(n)?'major':[22.5,30,45,135,150].includes(n)?'minor':'harmonic';}
+function filterNatalRows(rows,opts){
+ const q=norm(opts.search||'');
+ const out=rows.filter(([a,b,angle,orb,phase])=>{
+  const words=[a,b,natalEnglish[norm(a)]||'',natalEnglish[norm(b)]||''].join(' ');
+  return (!opts.phase||phase===opts.phase)&&(!opts.body||a===opts.body||b===opts.body)&&(!opts.angle||angle===opts.angle)&&(!opts.category||natalAngleCategory(angle)===opts.category)&&(!q||norm(words).includes(q));
+ });
+ if(opts.sort==='orb'||opts.sort==='wide')out.sort((a,b)=>(opts.sort==='wide'?-1:1)*(natalRowNumber(a[3])-natalRowNumber(b[3])));
+ if(opts.sort==='body')out.sort((a,b)=>a[0].localeCompare(b[0],'tr')||a[1].localeCompare(b[1],'tr'));
+ if(opts.sort==='angle')out.sort((a,b)=>natalRowNumber(a[2])-natalRowNumber(b[2]));
+ return out;
+}
 function renderNatalAspectRows(dest,rows){
- const panel=el('section');
- panel.style.cssText='grid-column:1/-1;min-width:0;width:100%';
- const title=el('p','Seçili göstergelerin açıları');
- const filter=el('select');
- filter.setAttribute('aria-label','Açı evresi');
- filter.style.cssText='max-width:100%;min-height:36px';
- const phases=['','Yaklaşan','Uzaklaşan','Kesin','Bağıl durağan','Belirsiz','Hız yok'];
- for(const phase of phases){
-  const count=phase?rows.filter(row=>row[4]===phase).length:rows.length;
-  if(!count&&phase)continue;
-  const option=el('option',(phase||'Tüm evreler')+' · '+count);
-  option.value=phase;
-  filter.append(option);
- }
- if(!rows.some(row=>row[4]===natalPhaseFilter))natalPhaseFilter='';
- filter.value=natalPhaseFilter;
- const table=el('table');
- table.style.cssText='width:100%;table-layout:fixed;overflow-wrap:anywhere;font-size:13px';
- function refresh(){
-  table.replaceChildren();
-  const head=el('tr');
-  for(const name of ['A','B','Açı','Orb / Evre'])head.append(el('th',name));
-  table.append(head);
-  for(const [a,b,angle,orb,phase] of rows){
-   if(natalPhaseFilter&&phase!==natalPhaseFilter)continue;
-   const tr=el('tr'),cell=el('td');
-   cell.append(el('div',orb),el('small',phase));
-   tr.append(el('td',a),el('td',b),el('td',angle),cell);
-   table.append(tr);
-  }
- }
- filter.onchange=()=>{natalPhaseFilter=filter.value;refresh()};
- refresh();
- panel.append(title,filter,table,el('small','Evre, anlık bağıl hızdan hesaplanır. Yaklaşan bir açı kesinleşmeden yön değiştirebilir.'));
- dest.append(panel);
+ const panel=el('section');panel.style.cssText='grid-column:1/-1;min-width:0;width:100%';
+ const title=el('p','Seçili göstergelerin açıları'),controls=el('div');controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
+ function select(label,items,value,change){const wrap=el('label',label),c=el('select');wrap.style.cssText='min-width:0;font-size:12px';c.style.cssText='display:block;width:100%;min-width:0;min-height:40px;font-size:13px';c.setAttribute('aria-label',label);for(const [v,t] of items){const o=el('option',t);o.value=v;c.append(o)}c.value=value;if(c.value!==value){const o=el('option',value);o.value=value;c.append(o);c.value=value}c.onchange=()=>{change(c.value);refresh()};wrap.append(c);controls.append(wrap);return c;}
+ const search=el('input');search.type='search';search.placeholder='Gösterge ara (TR / EN)';search.setAttribute('aria-label','Gösterge ara');search.style.cssText='grid-column:1/-1;width:100%;min-width:0;min-height:40px';search.value=natalSearch;search.oninput=()=>{natalSearch=search.value;refresh()};controls.append(search);
+ const bodies=[...new Set(rows.flatMap(r=>r.slice(0,2)))].sort((a,b)=>a.localeCompare(b,'tr'));
+ const angles=[...new Set(rows.map(r=>r[2]))].sort((a,b)=>natalRowNumber(a)-natalRowNumber(b));
+ const body=select('Gösterge',[['','Tüm göstergeler'],...bodies.map(v=>[v,v])],natalBodyFilter,v=>natalBodyFilter=v);
+ const angle=select('Açı',[['','Tüm açılar'],...angles.map(v=>[v,v])],natalAngleFilter,v=>natalAngleFilter=v);
+ const category=select('Açı grubu',[['','Tüm gruplar'],['major','Majör'],['minor','Minör'],['harmonic','Harmonik']],natalCategoryFilter,v=>natalCategoryFilter=v);
+ const phase=select('Evre',[['','Tüm evreler'],...['Yaklaşan','Uzaklaşan','Kesin','Bağıl durağan','Belirsiz','Hız yok'].map(v=>[v,v])],natalPhaseFilter,v=>natalPhaseFilter=v);
+ const sort=select('Sıralama',[['orb','En kesin orb'],['wide','En geniş orb'],['body','Gösterge adı'],['angle','Açı derecesi'],['original','Orijinal sıra']],natalSort,v=>natalSort=v);
+ const reset=button('Filtreleri sıfırla',()=>{natalSearch=natalBodyFilter=natalAngleFilter=natalCategoryFilter=natalPhaseFilter='';natalSort='orb';search.value=body.value=angle.value=category.value=phase.value='';sort.value='orb';refresh()});reset.style.cssText='min-height:40px;font-size:12px;padding:5px;align-self:end';controls.append(reset);
+ const count=el('p'),table=el('table');table.style.cssText='width:100%;table-layout:fixed;overflow-wrap:anywhere;font-size:13px';
+ function refresh(){const filtered=filterNatalRows(rows,{search:natalSearch,body:natalBodyFilter,angle:natalAngleFilter,category:natalCategoryFilter,phase:natalPhaseFilter,sort:natalSort});count.textContent=filtered.length+' / '+rows.length+' açı';table.replaceChildren();const head=el('tr');for(const name of ['A','B','Açı','Orb / Evre'])head.append(el('th',name));table.append(head);for(const [a,b,angle,orb,phase] of filtered){const tr=el('tr'),cell=el('td');cell.append(el('div',orb),el('small',phase));tr.append(el('td',a),el('td',b),el('td',angle),cell);table.append(tr)}if(!filtered.length){const tr=el('tr'),td=el('td','Filtreye uygun açı yok.');td.colSpan=4;tr.append(td);table.append(tr)}}
+ refresh();panel.append(title,controls,count,table,el('small','Evre, anlık bağıl hızdan hesaplanır. Yaklaşan bir açı kesinleşmeden yön değiştirebilir.'));dest.append(panel);
 }
 
 function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('analysisTabs').children].forEach(x=>x.classList.toggle('active',x.textContent===analysis));
@@ -1235,7 +1229,7 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
 
  const settings=api().aspectSettingsState();
  const rows=api().selectedAspects();
- const signature=JSON.stringify([rows,settings]);if(d.dataset.aspectSignature===signature&&d.children.length)return;d.dataset.aspectSignature=signature;d.replaceChildren(button('Açı matrisi',()=>safe(()=>openNativePage(59,'Açı matrisi'))),button('Paralel ve kontraparalel',()=>safe(()=>openNativePage(10,'Paralel açılar'))),
+ const signature=JSON.stringify([rows,settings]);if(d.dataset.aspectSignature===signature&&d.children.length)return;d.dataset.aspectSignature=signature;const aspectActions=el('div');aspectActions.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%';aspectActions.append(button('Açı matrisi',()=>safe(()=>openNativePage(59,'Açı matrisi'))),button('Paralel ve kontraparalel',()=>safe(()=>openNativePage(10,'Paralel açılar'))),
  button('Açı ve orb ayarları',()=>safe(()=>{
   api().openAspectSettings();
   syncModal();
@@ -1245,9 +1239,10 @@ function renderAnalysis(){if(!apiReady)return;const d=$('analysisRows');[...$('a
   syncModal();
  })));
 
+ for(const b of aspectActions.children)b.style.cssText='width:100%;min-width:0;min-height:42px;padding:6px 4px;font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:anywhere';d.replaceChildren(aspectActions);
  renderInlineAspectSettings(d,settings);
 
- if(rows.length)renderNatalAspectRows(d,rows);else d.append(el('p','Seçili göstergeler arasında açı bulunamadı.'));}
+ renderNatalAspectRows(d,rows);}
 }
 function openNativePage(i,title){currentPage=i;currentModule=title;api().openPage(i);applySavedModule();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudio();showStudio()}
 // Person archive: native records plus stable IDs, groups and notes.
