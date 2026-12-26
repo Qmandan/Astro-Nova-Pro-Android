@@ -4966,6 +4966,12 @@ function study() {
         }
       }
       if (t2 === 59) {
+        let matrixCount=0;
+        const matrixCell=(target,sep,mode)=>{
+          matrixCount++;
+          const color=[90,180,45,135].includes(target)?"red":"green";
+          return '<span data-matrix-angle="'+target+'" data-matrix-sep="'+sep+'" data-matrix-mode="'+mode+'"><b class="'+color+'">'+formatNatalAngle(target)+'</b> '+deg(Math.abs(sep-target))+'</span>';
+        };
         s2 += box(
           choose("matrix", "Karşılaştırma", [
             "Natal × Natal",
@@ -4996,7 +5002,7 @@ function study() {
             if(j>=i)return "—";
             if(!Number.isFinite(q.x)||!Number.isFinite(r.x))return "Eksik";
             const h=selectedMatrixHit(q,r,drawOptions.orb,aspectAngles,natalRules);
-            return h?'<b class="'+([90,180,45,135].includes(h.angle)?"red":"green")+'">'+formatNatalAngle(h.angle)+'</b> '+deg(h.error):"";
+            return h?matrixCell(h.angle,h.angle+h.error,'profile'):"";
           })]));
         } else s2 += table(
           ["Satır / sütun", ...ls.map((i2) => cfg.pointSet === 3 ? esc(skyNames[i2]) : names[i2])],
@@ -5006,10 +5012,11 @@ function study() {
               if (v[i2] == null || w[j] == null) return "Eksik";
               if (v === w && j >= i2) return "—";
               let sep = distance(v[i2], w[j]), hit = (cfg.minorAsp === 2 ? range(9).map((k) => k * 22.5) : cfg.minorAsp ? angles : major).slice().sort((a2, b) => Math.abs(sep - a2) - Math.abs(sep - b))[0];
-              return Math.abs(hit - sep) <= orb ? '<b class="' + ([90, 180, 45, 135].includes(hit) ? "red" : "green") + '">' + hit + "°</b> " + deg(hit - sep) : "";
+              return Math.abs(hit-sep)<=orb?matrixCell(hit,sep,Number(cfg.matrix||0)):"";
             })
           ])
         );
+        if(!matrixCount)s2+=para("Seçili noktalar ve açı kurallarıyla eşleşme bulunamadı.");
       }
       if(t2===60){if(cfg.pattern===3){year=Number(cfg.srYear??year);if(!Number.isInteger(year)||year<1801||year>2398)throw Error("1801–2398 arası bir yıl girin");}s2+=r29PatternScreen(J,T,A2,B,E2,ret,progress);}
       if (t2 === 61) {

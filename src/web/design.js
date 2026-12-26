@@ -404,8 +404,66 @@ function watchProjection(dest,cache){
  cache.watch.observe(cache.root,{childList:true,subtree:true,attributes:true,characterData:true});
  mirrorCache.set(dest,cache);
 }
+function bindAspectMatrix(table,scroll){
+ const hits=table.querySelectorAll('[data-matrix-angle]');
+ if(!hits.length)return;
+ const mode=hits[0].dataset.matrixMode;
+ const profiled=mode==='profile';
+ const state=api().aspectSettingsState();
+ const labels=natalLabels(profiled?state:{extended:state.extended});
+ const scope=profiled?'Natal × Natal · Profil · '+state.profile.name:
+  ['Natal × Natal','Transit × Natal','Transit × Transit'][Number(mode)]+' · Tablo ayarları';
+ const panel=el('div');
+ panel.style.cssText='margin:6px 0;padding:8px;border:1px solid currentColor;border-radius:10px;overflow-wrap:anywhere;line-height:1.45';
+ panel.setAttribute('role','status');
+ const summary=el('small',scope);
+ summary.style.display='block';
+ const help=el('div',hits.length+' eşleşme · Ayrıntı için bir açıya dokunun.');
+ panel.append(summary,help);
+ scroll.before(panel);
+ let selected=null;
+ function clear(){
+  if(selected){
+   selected.setAttribute('aria-pressed','false');
+   selected.style.outline='';
+  }
+  selected=null;
+  panel.replaceChildren(summary,help);
+ }
+ const fmt=x=>x.toLocaleString('tr-TR',{minimumFractionDigits:3,maximumFractionDigits:6})+'°';
+ for(const source of hits){
+  const cell=source.closest('td');
+  const a=cell.parentElement.cells[0].textContent.trim();
+  const b=table.rows[0].cells[cell.cellIndex].textContent.trim();
+  const target=Number(source.dataset.matrixAngle),sep=Number(source.dataset.matrixSep);
+  const info=labels.get(Number(target.toFixed(3)));
+  const name=info?.name||'22,5° katı';
+  const title=(mode==='1'?'Transit ':'')+a+' · '+name+' · '+(mode==='1'?'Natal ':'')+b;
+  const delta=Math.abs(sep-target);
+  const angle=target.toLocaleString('tr-TR',{maximumFractionDigits:3})+'°';
+  const control=button('',()=>{
+   const repeat=selected===control;
+   clear();
+   if(repeat)return;
+   selected=control;
+   control.setAttribute('aria-pressed','true');
+   control.style.outline='2px solid currentColor';
+   panel.replaceChildren(summary,el('strong',title),
+    el('div','Hedef '+angle+' · Uzaklık '+fmt(sep)+' · Orb '+fmt(delta)));
+  });
+  control.setAttribute('aria-pressed','false');
+  control.setAttribute('aria-label',title+' · '+angle+' · Orb '+fmt(delta));
+  control.style.cssText='min-height:44px;min-width:54px;padding:4px 6px;white-space:nowrap;color:inherit;font-size:13px;line-height:1.4;outline-offset:-2px';
+  const mark=el('b',info?.mark||'');
+  if(profiled&&info)mark.style.color=info.color;
+  else mark.className=[90,180,45,135].includes(target)?'red':'green';
+  const orb=el('small',fmt(delta));orb.style.display='block';
+  control.append(mark,el('span',' '+angle),orb);
+  source.replaceWith(control);
+ }
+}
 function wrapProjectionTables(copy){
- for(const t of copy.querySelectorAll('table')){const sc=el('div',null,'native-table-scroll');sc.style.overflowX='auto';if(currentPage===59){sc.classList.add('aspectMatrixScroll');sc.tabIndex=0;sc.setAttribute('aria-label','Açı matrisi — yatay ve dikey kaydırılabilir');}t.before(sc);sc.append(t);}
+ for(const t of copy.querySelectorAll('table')){const sc=el('div',null,'native-table-scroll');sc.style.overflowX='auto';if(currentPage===59){sc.classList.add('aspectMatrixScroll');sc.tabIndex=0;sc.setAttribute('aria-label','Açı matrisi — yatay ve dikey kaydırılabilir');}t.before(sc);sc.append(t);if(currentPage===59)bindAspectMatrix(t,sc);}
 }
 // Native animation changes only the result area, play label and scrub value.
 // Preserve the controls and their event mappings; fall back to the full projection for any other change.
