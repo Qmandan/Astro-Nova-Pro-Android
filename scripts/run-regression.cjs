@@ -1,6 +1,7 @@
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const tests=[
+  "tests/clean-18d04d6f.mjs",
   "tests/clean-18d04d6e.mjs",
   "tests/clean-18d04d6d.mjs",
   "tests/clean-18d04d6c.mjs",
