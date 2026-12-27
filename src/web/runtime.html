@@ -1009,6 +1009,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </script><script type=module>
 import {createAsteroidCatalogLoader} from './api/asteroid-catalog-loader.mjs';
 import {createAsteroidLibrary} from './api/asteroid-library.mjs';
+import {createAsteroidEphemerisStorage} from './api/asteroid-ephemeris-storage.mjs';
+import {validateAsteroidFile} from './api/asteroid-ephemeris.mjs';
 import {chartEngine as anpSharedEngine} from './api/chart-engine.mjs';
 import {renderAssignedNatal as anpRenderNatal, renderCurrentUiRings as anpRenderRings, renderCurrentMainRing as anpRenderMainRing, renderCurrentMainFrame as anpRenderMainFrame, renderCurrentMainRim as anpRenderMainRim, renderCurrentMainAspects as anpRenderMainAspects, renderPreparedProfection as anpRenderProfection, renderAssignedPoints as anpRenderPoints} from './api/render-engine.mjs';
 import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, selectedIndicatorAspects, selectedMatrixHit, positionalPairs, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
@@ -2779,6 +2781,8 @@ var kernelLabel = "";
 var userBodies = [];
 const asteroidCatalogLoader=createAsteroidCatalogLoader();
 const personalAsteroidLibrary=createAsteroidLibrary();
+const asteroidEphemerisStorage=createAsteroidEphemerisStorage();
+let asteroidUploadBusy=false;
 var $ = (id) => document.getElementById(id);
 var html = (id, t2) => $(id).innerHTML = t2;
 var icons = {
@@ -8180,7 +8184,13 @@ function bindMaster() {
   }
   if ($("bodyFiles"))
     $("bodyFiles").onchange = async (e3) => {
+      if(asteroidUploadBusy)return;
+      asteroidUploadBusy=true;
+      e3.target.disabled=true;
       let out = [], sum = 0;
+      let savedCount=0;
+      let storageWarnings=[];
+      try{
       for (let f2 of e3.target.files) {
         let m = /^(?:se(\d{5})|s(\d{6}))s?\.se1$/i.exec(f2.name), id = m && Number(m[1] || m[2]);
         if (!id || id < 5 || userBodies.length >= 66 || minorIds.includes(id) || userBodies.some((v) => v.id === id) || [
@@ -8207,13 +8217,21 @@ function bindMaster() {
         let name = f2.name.toLowerCase(), path = "/ephe/" + name;
         try {
           let bytes2 = new Uint8Array(await f2.arrayBuffer());
-          if (!new TextDecoder().decode(bytes2.slice(0, 200)).toLowerCase().includes(name))
-            throw Error();
+          const metadata=validateAsteroidFile(name,bytes2);
+          if(!metadata.ok||metadata.id!==id)
+            throw Error("Geçersiz efemeris dosyası");
           installMinorFile(sw,name,bytes2);
           let val = readMinorVector(sw,dates[0],id);
-          if (!Number.isFinite(val[0])) throw Error();
+          if (!Number.isFinite(val?.[0])||val[0]<0||val[0]>=360) throw Error();
           let n2 = readMinorName(sw,id).replace(/[^A-Za-z0-9 .()-]/g, "").slice(0, 40);
           userBodies.push({ id, n: id + " " + n2 });
+          try{
+            await asteroidEphemerisStorage.save(name,bytes2);
+            savedCount++;
+          }catch(error){
+            storageWarnings.push(f2.name);
+            console.warn("Efemeris kalıcı kaydı başarısız:",error);
+          }
         } catch {
           try {
             removeMinorFile(sw,path);
@@ -8223,10 +8241,18 @@ function bindMaster() {
         }
       }
       study();
-      if (out.length)
-        msg(
-          "Yüklenemeyen veya yinelenen dosyalar · " + out.slice(0, 4).join(", ")
-        );
+      const notices=[];
+      if(savedCount)
+        notices.push(savedCount+" efemeris dosyası kalıcı kaydedildi.");
+      if(storageWarnings.length)
+        notices.push("Yalnızca bu oturumda kullanılabilir: "+storageWarnings.join(", "));
+      if(out.length)
+        notices.push("Yüklenemeyen veya yinelenen dosyalar: "+out.slice(0,4).join(", "));
+      if(notices.length)msg(notices.join(" · "));
+      }finally{
+        asteroidUploadBusy=false;
+        e3.target.disabled=false;
+      }
     };
   if ($("csvReport"))
     $("csvReport").onclick = () => {
