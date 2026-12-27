@@ -25,10 +25,29 @@ const records=[
  pictureId:uranianPictureId(3,'planet:'+focus,pair),
  focusId:'planet:'+focus,pair,tr,en,source
 }));
-const index=new Map(records.map(r=>[r.pictureId,r]));
-export function listPublishedAxisSources(){
- return records.map(r=>({...r,pair:[...r.pair],source:{...r.source}}));
+// B8 keeps the B7 snapshot available to existing callers and tests.
+const extendedRecords=[
+ ['saturn','planet:saturn','İlişkilerde mesafe ve iş sorumluluğu.','Relationship distance and work obligations.',55],
+ ['uranus','planet:uranus','Özerklik ve ilişkilerde beklenmedik gerilim.','Autonomy and unexpected interpersonal tension.',55],
+ ['neptune','planet:neptune','Yaratıcılık ile gerçekçilik arasındaki denge.','Balancing imagination with realism.',55],
+ ['pluto','planet:pluto','İçsel çatışmalar ve değişim isteği.','Inner conflict and drive for change.',56],
+ ['north-node','planet:north-node','Rehberlerin kişisel gelişime etkisi.','Growth through the influence of mentors.',56],
+ ['asc','planet:asc','Başkalarına açık bir kişisel yaklaşım.','An open approach to other people.',56],
+ ['mc','planet:mc','İlişkilerin yaşam hedefleriyle bağlantısı.','Partnerships as a theme in life goals.',56],
+ ['chiron','asteroid:2060','Kusurları kabul etme ve deneyimden öğrenme.','Accepting imperfections and learning through experience.',56]
+].map(([slug,focusId,tr,en,page])=>Object.freeze({
+ id:'venables-2017-sun-moon-'+slug,pictureId:uranianPictureId(3,focusId,pair),
+ focusId,pair,tr,en,source:Object.freeze({...source,
+  reference:(slug==='pluto'?'pp. 55–56':'p. '+page)+' · Building a planetary picture',
+  url:source.url.replace('#page=2','#page='+(slug==='pluto'?2:page-53))
+ })
+}));
+const allRecords=[...records,...extendedRecords];
+const index=new Map(allRecords.map(r=>[r.pictureId,r]));
+export function listPublishedAxisSources({includeExtended=false}={}){
+ return (includeExtended?allRecords:records).map(r=>({...r,pair:[...r.pair],source:{...r.source}}));
 }
+export function listAllPublishedAxisSources(){return listPublishedAxisSources({includeExtended:true});}
 
 // Conditions are assessed using existing calculated observation longitudes.
 // An exact folded 22.5° hit is not automatically an eighth-harmonic hit.

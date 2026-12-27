@@ -1083,6 +1083,7 @@ import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
 import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from './api/uranian-symbolism-identity.mjs';
 import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
 import {publishedPictureInterpretations} from './api/axis-source-catalog.mjs';
+import {personalPictureInterpretations} from './api/personal-picture-symbolism.mjs';
 import {decodeFormulaRecords,encodeFormulaRecords,formulaInputs,replaceFormula,normalizeFormulaRecords} from './api/formula-identity.mjs';
 import {fourAxisContacts,fourAxisGeometry,fourAxisPointer,fourAxisDrag} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
@@ -5822,7 +5823,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     );
   const missingTransit = pts.filter((o2) => Number.isInteger(o2.minor) && o2.y == null);
   if (missingTransit.length) s2 += note("Transit verisi eksik · " + missingTransit.map((o2) => esc(o2.n)).join(", "));
-  s2 += planetPictures(list, q, trans, d, dist);
+  s2 += planetPictures(list, q, trans, d, dist, cfg.uAxisSymbols===true?readPersonalPictureEntries():undefined);
   s2 += table(
     ["Odak seç", "Natal", "Kadran", "Odak farkı", "Transit kadran"],
     list.map((o2, i2) => [
@@ -6553,8 +6554,8 @@ function bindBackup() {
     }
   };
 }
-function planetPictures(list,q,trans,d,dist){
-  const kind=Number(cfg.picType||0),filter=Number(cfg.picFilter||0),target=cfg.picTransit?trans.find(v=>v.n===q.n):q,x=cfg.picTransit?target?.y:q.x;
+function planetPictures(list,q,trans,d,dist,personalEntries){
+  const kind=Number(cfg.picType||0),filter=Number(cfg.picFilter||0),target=cfg.picTransit?trans.find(v=>q.symbolismId?v.symbolismId===q.symbolismId:v.n===q.n):q,x=cfg.picTransit?target?.y:q.x;
   const h='<section id=pictures>'+head('Gezegen resimleri · '+esc(q.n))+box(choose('picType','Denklem',[
     'A + B − C = odak','2A − B = odak','A/B = odak/C','A/B = odak','A + B = 2 × odak (orta nokta ailesi)','A + B = 2 × odak (toplam kadranı, D/2)'
   ])+choose('picTransit','Odak',['Natal','Transit'])+choose('picFilter','Sonuç',['Orb içindekiler','En yakın 50','Transit tetiklenenler']));
@@ -6562,12 +6563,14 @@ function planetPictures(list,q,trans,d,dist){
   const {rows,count}=uranianPictureRows(list,q,trans,d,orb,kind,filter,x,{identify:uranianPictureId});
   const matched=cfg.uAxisSymbols===true?publishedPictureInterpretations(rows,{kind,focusLongitude:x,orbLimit:orb,scope:cfg.picTransit?'transit':'natal'}):[];
   const sourcePanel=matched.length?'<details><summary>Kaynaklı gezegen resmi yorumları ('+matched.length+')</summary>'+note('Yalnızca gösterilen, natal, kaynak kapsamındaki denklemler. Sembolik özet; bilimsel öngörü değildir.')+table(['Gezegen resmi','Orb','Kaynaklı sembolik özet','Kaynak'],matched.flatMap(r=>r.sources.map(v=>[esc(r.name),deg(r.orb),esc(v.text),esc(v.author+' · '+v.publication+' · '+v.reference)+' · '+esc(v.url)])))+'</details>':'';
+  const personal=cfg.uAxisSymbols===true&&personalEntries!==undefined?personalPictureInterpretations(rows,{kind,focusId:q.symbolismId,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
+  const personalPanel=personal.length?'<details><summary>Kişisel gezegen resmi anahtar kelimeleri ('+personal.length+')</summary>'+note('Kullanıcının kendi kayıtlarıdır; birleşik kaynak yorumu değildir. '+(cfg.picTransit?'Transit odak / natal bileşenler.':'Natal odak ve bileşenler.'))+table(['Gezegen resmi','Orb','Gösterge','Rol','Kişisel anahtar kelimeler'],personal.flatMap(r=>r.entries.map(v=>[esc(r.name),deg(r.orb),esc(v.name)+' · '+esc(v.pointId),v.role==='focus'?'Odak':'Bileşen',v.keywords.map(esc).join('<br>')])))+'</details>':'';
   const signed=v=>(v<0?'−':'+')+deg(Math.abs(v));
   // Sum values are not midpoint longitudes. Display their actual modulus.
   const sum=kind===4||kind===5,period=kind===4?Math.min(360,2*d):d;
   const shown=rows.map(r=>['<span data-symbolism-id="'+esc(r.symbolismId??'')+'">'+esc(r.n)+(kind===2||sum?'':' = '+esc(q.n))+'</span>',pos(r.a),pos(r.b),deg(uNorm(r.a,sum?period:d)),signed(r.delta)+(Math.abs(r.delta)>orb+1e-10?' · dışarıda':''),r.hits.map(o=>esc(o.n)).join(', ')||'—',r.substitutions.map(o=>esc(o.n)).join(', ')||'—',signed(r.residual),r.axis||'—']);
   const rule=kind===4?'Toplam periyodu '+period+'°; orb farkı toplam kalıntısının yarısıdır. Orta nokta eksenleriyle aynı aile.':kind===5?'Alternatif toplam kadranı: '+d+'° toplam periyodu, '+d/2+'° odak aralığı. Orta nokta ailesiyle aynı değildir.':kind===2||kind===3?'Orta noktalar önce 360° boylamda hesaplanır; karşı eksen ve eşit eksenler korunur. Dörtlü resimde 180° ötelenen eşdeğer denklem ikinci kez sayılmaz.':'Toplam ve fark önce 360° boylamda, sonra kadran periyodunda hesaplanır.';
-  return h+para('Odak '+pos(x)+' · '+scaleName(d)+' · '+shown.length+' / '+count+' sonuç. '+rule+' Eksen transitleri sol tarafı; odak yerine transit sütunu dörtlü resimde sağ orta noktayı sınar. Transit: '+p.transit+' '+p.tt+'.')+(count?table(['Gezegen resmi','Sol','Sağ',sum?'Sol toplam mod '+period+'°':'Sol kadran','Orb farkı','Eksen transiti','Odak yerine transit','Denklem kalıntısı','Eksen'],shown):note('Bu ayarlarla eşleşme yok. En yakın 50 seçeneğini deneyin.'))+sourcePanel+'</section>';
+  return h+para('Odak '+pos(x)+' · '+scaleName(d)+' · '+shown.length+' / '+count+' sonuç. '+rule+' Eksen transitleri sol tarafı; odak yerine transit sütunu dörtlü resimde sağ orta noktayı sınar. Transit: '+p.transit+' '+p.tt+'.')+(count?table(['Gezegen resmi','Sol','Sağ',sum?'Sol toplam mod '+period+'°':'Sol kadran','Orb farkı','Eksen transiti','Odak yerine transit','Denklem kalıntısı','Eksen'],shown):note('Bu ayarlarla eşleşme yok. En yakın 50 seçeneğini deneyin.'))+sourcePanel+personalPanel+'</section>';
 }
 let calculatedZone = "";
 function rectKey() {
@@ -9220,6 +9223,9 @@ $("sfOpen").onclick=()=>{
  }
  $("sfFiles").onchange=$("sfLang").onchange=read
  $("sfQuery").oninput=()=>{pageSF=0;display()};display()
+}
+function readPersonalPictureEntries(){
+ try{const data=JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?data:{}}catch{return {}}
 }
 function minorPersonal(id){
  try{const data=JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}');return typeof data[id]==='string'?data[id]:null}catch{return null}
