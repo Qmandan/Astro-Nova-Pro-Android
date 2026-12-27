@@ -1011,6 +1011,7 @@ import {createAsteroidCatalogLoader} from './api/asteroid-catalog-loader.mjs';
 import {createAsteroidLibrary} from './api/asteroid-library.mjs';
 import {createAsteroidEphemerisStorage} from './api/asteroid-ephemeris-storage.mjs';
 import {validateAsteroidFile} from './api/asteroid-ephemeris.mjs';
+import {isAsteroidSelected,setAsteroidSelection} from './api/asteroid-selection.mjs';
 import {restoreAsteroidEphemeris} from './api/asteroid-ephemeris-restore.mjs';
 import {probeAsteroidPosition} from './api/asteroid-ephemeris-probe.mjs';
 import {chartEngine as anpSharedEngine} from './api/chart-engine.mjs';
@@ -4685,7 +4686,7 @@ function study() {
       s2 += head("Küçük cisim kataloğu · " + (88 + userBodies.length) + " · 88 yerleşik") + para(
         "Ek Swiss .se1 asteroit dosyaları yalnızca bu oturumda kullanılır. En fazla 66 farklı ek cisim. Çemberde her sayfada en fazla 22 seçim görünür. Yalnızca güvenilir efemeris dosyalarını kullanın."
       ) + '<input id=bodyFiles type=file accept=".se1" multiple>';
-      let values = A2.slice(11, 17).concat(minorVals), labels = names.slice(11, 17).concat(minorNames), list = range(labels.length).filter((i2) => cfg["ast" + i2] ?? i2 < 8);
+      let values = A2.slice(11, 17).concat(minorVals), labels = names.slice(11, 17).concat(minorNames), list = range(labels.length).filter(stableAsteroidSelected);
       const pages = Math.ceil(list.length / 22);
       cfg.astPage = Math.min(cfg.astPage || 0, Math.max(0, pages - 1));
       const offset = 22 * cfg.astPage;
@@ -5287,7 +5288,7 @@ function study() {
     else if (d.text) cfg[d.text] = el.value;
     else if (d.weight != null)
       weights[d.weight] = Math.max(0, Math.min(99, +el.value || 0));
-    else if (d.ast) cfg["ast" + d.ast] = el.checked;
+    else if (d.ast!=null) stableAsteroidSet(Number(d.ast),el.checked);
     else if (el.id === "sz") sz = el.checked;
     else return;
     study();
@@ -5319,7 +5320,7 @@ window.addEventListener("hashchange", directDial);
 function uMidpointRowsShared(list,trans,z,d,orb){return prepareMidpointRows(list,trans,z,d,orb).map(r=>{const describe=o=>esc(o.name)+' · '+o.kind+' · '+(o.gap>=0?'+':'')+o.gap.toFixed(6)+'°';return {focusKind:r.focusKind,components:r.components,n:esc(r.components.join(' / ')+' · '+r.label),mid:r.mid,base:r.base,branch:r.branch,equal:r.equal,gap:r.gap,natal:r.natal.map(o=>esc(o.name)).join(', ')||'—',status:r.status,touch:r.transit.map(o=>esc(o.name)).join(', ')||'—',natalDetail:r.natal.map(describe).join('<br>')||'—',transitDetail:r.transit.map(describe).join('<br>')||'—'};});}
 function uranianMidpointRows(list,trans,z,d,orb){return uMidpointRowsShared(list,trans,z,d,orb);}
 function uranianExactContacts(rows,movers,d,from,to,step=1/8){return resolveUranianExactContacts(rows,movers,d,from,to,step,crossings);}
-function uranianSelectedScanBodies(c){return uranianScanBodies(c.ids,cfg,names.slice(0,17).concat(builtNames,userBodies.map(v=>v.n)),[1,2,3,4,2060,5145,...minorIds],userBodies);}
+function uranianSelectedScanBodies(c){return uranianScanBodies(c.ids,stableAsteroidScanSettings(),names.slice(0,17).concat(builtNames,userBodies.map(v=>v.n)),[1,2,3,4,2060,5145,...minorIds],userBodies);}
 function uranianProvider(){return createUranianProvider(sw,{sid,precisionSkyPoint,precisionPoint,skyPoint});}
 function uranianScanRead(j,b,engine){
   return uranianProvider().scan(j,b,engine);
@@ -8062,7 +8063,9 @@ function bindMaster() {
     };
   }
   for (const [id, count] of [["astAll", 154], ["astDefault", 8], ["astNone", 0]]) if ($(id)) $(id).onclick = () => {
-    for (let i2 = 0; i2 < 88 + userBodies.length; i2++) cfg["ast" + i2] = i2 < count;
+    stableAsteroidIds().forEach(
+     (id,index)=>stableAsteroidSet(index,index<count)
+    );
     cfg.astPage = 0;
     study();
   };
@@ -9226,6 +9229,54 @@ function openDictionary(){
 function editDictionaryEntry(v){
  const dlg=$('minorCard');html('minorCard','<header><div><small>SÖZLÜK</small><h2 id="minorName">'+esc(v.name)+'</h2></div><button id="exitMinor" type="button">×</button></header><div class="minorContent"><button id="dictBack" type="button">← Sözlüğe dön</button><h3>'+ (dictionarySource(v).uranian?'Martha Lang-Wescott · sembolik özet':dictionarySource(v).page?'Uranyen Kitapçık · sembolik özet':'Uygulama sözlüğü · doğrulama bekliyor') +'</h3><p>'+esc(v.words.join(', ')||'Kayıtlı tema yok')+'</p><small>Kaynak doğrulaması: '+(String(v.id).startsWith('uranian:')?'Martha Lang-Wescott':({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id]?'Uranyen Kitapçık, s. '+({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id]:'Mevcut uygulama sözlüğü; doğrulama bekliyor')+'</small></div>');attachMinorEditor(v,dlg);$('dictBack').onclick=openDictionary;$('exitMinor').onclick=()=>dlg.close();dlg.scrollTop=0;
 }
+function stableAsteroidIds(){
+  return [
+   1,2,3,4,2060,5145,
+   ...minorIds,
+   ...userBodies.map(v=>v.id)
+  ];
+}
+
+function stableAsteroidSelected(index){
+ const ids=stableAsteroidIds();
+ const id=ids[index];
+
+ if(!Number.isSafeInteger(id))return false;
+
+ // Legacy positions are safe only for built-in bodies.
+ const builtIn=index<6+minorIds.length;
+
+ return isAsteroidSelected(
+  builtIn?cfg:{
+   ['astId_'+id]:cfg['astId_'+id]
+  },
+  id,index
+ );
+}
+
+function stableAsteroidSet(index,selected){
+ const id=stableAsteroidIds()[index];
+
+ if(!Number.isSafeInteger(id))return;
+
+ setAsteroidSelection(cfg,id,Boolean(selected));
+
+ // Preserve compatibility for built-in bodies.
+ if(index<6+minorIds.length)
+  cfg['ast'+index]=Boolean(selected);
+}
+
+function stableAsteroidScanSettings(){
+ const settings={...cfg};
+
+ stableAsteroidIds().forEach((id,index)=>{
+  settings['ast'+index]=
+   stableAsteroidSelected(index);
+ });
+
+ return settings;
+}
+
 function minorInfo(i2) {
   const id = [1, 2, 3, 4, 2060, 5145][i2] ?? minorIds[i2 - 6] ?? userBodies[i2 - 6 - minorIds.length]?.id;
   const raw = names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n))[i2];
