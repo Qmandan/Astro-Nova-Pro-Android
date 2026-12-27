@@ -5368,6 +5368,17 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
    ['opp30','IC','IC']
   ];
 
+  const uMirrorDefs=Array.from(
+   {length:11},(_,i)=>i
+  ).flatMap(i=>[
+   ['mirror0-'+i,
+    names[i]+' · Antiscia',
+    'An'+i],
+   ['mirror1-'+i,
+    names[i]+' · Contra-antiscia',
+    'Ca'+i]
+  ]);
+
   const uTimeKnown=
    !birthTimeUncertain(p.birthTimeStatus);
 
@@ -5417,6 +5428,27 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
    }
   }
 
+  for(const [key,name,tag] of uMirrorDefs){
+   if(cfg['uSensitive_'+key]!==true)
+    continue;
+
+   const natal=resolveContextIndicator(
+    key,{positions:A2}
+   );
+
+   const transit=resolveContextIndicator(
+    key,{positions:B}
+   );
+
+   if(!Number.isFinite(natal))
+    continue;
+
+   add(
+    name,natal,tag,
+    '#168b94',transit
+   );
+  }
+
   let list = pts.filter(o=>Number.isFinite(o.x)&&o.x>=0&&o.x<360),
     q = list.find(o=>o.n===cfg.uFocus)||list[0];
   if(!q) return note("Geçerli natal konum yok.");
@@ -5448,6 +5480,24 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     note('Doğum saati belirsiz: zamana bağlı hassas noktalar hesaplamaya dahil edilmedi.')
     :'')+
    '</details>';
+
+  for(const [prefix,title] of [
+   ['mirror0-','Antiscia'],
+   ['mirror1-','Contra-antiscia']
+  ]){
+   s2+='<details><summary>'+title+
+    '</summary>'+
+    box(uMirrorDefs
+     .filter(([key])=>key.startsWith(prefix))
+     .map(([key,name])=>
+      check(
+       'uSensitive_'+key,
+       name,
+       cfg['uSensitive_'+key]===true
+      )
+     ).join(''))+
+    '</details>';
+  }
 
   const focusMode=Number(cfg.uAxisMode??0), focusRows=uranianFocusFilter(rows,focusMode,orb);
   s2 += '<details id="uFocusTree" '+(cfg.openFocusTree===true?'open':'')+'><summary>Odak eksen ağacı · '+esc(q.n)+' ('+focusRows.length+')</summary><label>Temas türü <select id="uAxisMode">'+['Tümü','Doğrudan','Karşı eksen','Dolaylı'].map((n,i)=>'<option value="'+i+'" '+(i===focusMode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Ortak orb: '+orb+'° · en yakın temas önce. Eşit eksenler Tümü altında gösterilir. Filtre yalnız bu tabloyu etkiler.</small>'+table(['Orta nokta çifti','Odak teması','Boylam','İşaretli fark','Natal','Transit'],focusRows.map(r=>[r.n,r.focusKind,pos(r.mid),(-r.gap).toFixed(6)+'°',r.natalDetail,r.transitDetail]))+'</details>';
