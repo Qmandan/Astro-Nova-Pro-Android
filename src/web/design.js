@@ -808,13 +808,57 @@ function showTimeBasisNotice(){
  const text='Saat standardı: UTC / UT = UTC+00:00 (sivil saat gösterimi). UTC olarak belirtilen sonuçları yerel saate çevirmek için olayın tarih ve konumundaki UTC farkını uygulayın. Saat dilimi belirtilmeyen sonuçları yerel saat olarak varsaymayın. Doğum UTC farkı: '+p.zone+' · Hedef UTC farkı: '+p.tz+'. Bu farklar farklı tarihlerde değişebilir.';
  setTextIfChanged(note,text);
 }
+function asteroidCatalogNavigation(){
+ const body=$('studioYBody');
+
+ if(currentModule!=='Asteroitler'||
+    ![17,40].includes(currentPage))return;
+
+ if(body.querySelector('#asteroidCatalogNavigation'))
+  return;
+
+ const nav=el('div');
+ nav.id='asteroidCatalogNavigation';
+ nav.style.display='flex';
+ nav.style.flexWrap='wrap';
+ nav.style.gap='8px';
+ nav.style.marginBottom='12px';
+
+ function switchPage(page){
+  safe(()=>{
+   currentPage=page;
+   firstStudioFocus=page===17?'uAstPick':'';
+   api().openPage(page);
+   renderStudyToolbar(true);
+   renderStudio();
+  });
+ }
+
+ const selection=button(
+  'Uranyen seçimleri',
+  ()=>switchPage(17)
+ );
+
+ const catalog=button(
+  'Asteroid kataloğu',
+  ()=>switchPage(40)
+ );
+
+ selection.disabled=currentPage===17;
+ catalog.disabled=currentPage===40;
+
+ nav.append(selection,catalog);
+ body.prepend(nav);
+}
+
 function renderStudio(){
  if(currentPage===-2){renderStudyArchive();return}
  if(pairActive&&relationshipPending){$('studioYBody').replaceChildren(el('p','İlişki haritası için A ve B kişilerini seçip hesaplayın.','muted'));return}
  const state=api().screen();if(currentPage>0&&state.studio&&state.page!==currentPage){
    currentPage=state.page;
    if(currentPage===12){currentModule='Mizaç Hesaplama';$('studioYTitle').textContent=currentModule;medicalPanelIndex=2;}
-   if(!(routes[currentModule]||[]).includes(currentPage)){currentModule=stagePageTitles[currentPage]||api().titles()[currentPage-1];$('studioYTitle').textContent=currentModule;pairActive=false;relationshipPending=false;medicalPanelIndex=medicalPanels[currentModule]??null;}
+   if(!(routes[currentModule]||[]).includes(currentPage)&&
+      !(currentModule==='Asteroitler'&&currentPage===40)){currentModule=stagePageTitles[currentPage]||api().titles()[currentPage-1];$('studioYTitle').textContent=currentModule;pairActive=false;relationshipPending=false;medicalPanelIndex=medicalPanels[currentModule]??null;}
    renderStudyToolbar(true);
  }
  if(currentPage===75){medProjection();return}
@@ -825,6 +869,7 @@ function renderStudio(){
  if(currentPage===11&&$('moduleStudio').open&&$('elementWeights'))elementWeightsOpen=$('elementWeights').open;
  const replaced=mirror(out,$('studioYBody'),currentModule+'|'+currentPage);
  showTimeBasisNotice();
+ asteroidCatalogNavigation();
  if(replaced){
   const projection=$('studioYBody').querySelector('#native-ui-out');if(projection)removeModuleStatus(projection);
   if(currentPage===17){prioritizeDial($('studioYBody'));if(currentModule!=='Katmanlar')$('studioYBody').querySelector('#native-ui-dialView')?.remove();}
