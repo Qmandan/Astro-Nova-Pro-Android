@@ -7,6 +7,9 @@ import {
 } from './asteroid-symbolism.mjs';
 import {priorityAsteroidThemes,additionalAsteroidSymbolism} from './priority-asteroid-themes.mjs';
 
+import {asteroidReferenceExpansion} from './asteroid-reference-expansion.mjs';
+const referenceIndex=new Map(asteroidReferenceExpansion.map(r=>[r.mpc,r]));
+
 const legacyIndex=new Map(priorityAsteroidThemes.map(r=>[r.mpc,r]));
 const additionalIndex=new Map(additionalAsteroidSymbolism.map(r=>[r.mpc,r]));
 
@@ -28,7 +31,7 @@ export function getIndicatorSymbolism(
   if(!Number.isSafeInteger(Number(number)))
    return [];
 
-  return [...asteroidSymbolism.get(number),additionalIndex.get(Number(number)),legacyIndex.get(Number(number))].filter(Boolean)
+  return [...asteroidSymbolism.get(number),additionalIndex.get(Number(number)),referenceIndex.get(Number(number)),legacyIndex.get(Number(number))].filter(Boolean)
    .map(row=>({
     ...row,
     pointId:id,

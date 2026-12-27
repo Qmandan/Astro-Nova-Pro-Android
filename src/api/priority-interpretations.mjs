@@ -4,6 +4,7 @@ import {priorityAsteroidThemes} from './priority-asteroid-themes.mjs';
 import {planetSymbolism} from './planet-symbolism.mjs';
 import {getIndicatorSymbolism} from './indicator-symbolism.mjs';
 import {listPublishedAxisCatalog} from './axis-source-catalog.mjs';
+import {describePlanetMinorDetail} from './priority-interpretation-detail.mjs';
 import {uranianPictureId} from './uranian-symbolism-identity.mjs';
 
 const planets=['sun','moon','mercury','venus','mars','jupiter','saturn','uranus','neptune','pluto'];
@@ -79,8 +80,11 @@ export function describePriorityCombination(focusId,components,locale='tr'){
  const pair=components.length===2?pairs.get(pairKey(...components)):null;
  const focusPhrase=tr?'Odak olarak ':'As the focus, ';
  const themeText=others.map(v=>v.name+' ('+v.themes+')').join(' + ');
- const text=curated?curated[locale]:focusPhrase+focus.name+' ('+focus.themes+')'+(tr?' şu temalarla birlikte değerlendirilir: ': ' is considered alongside: ')+themeText+'.'+(pair?' '+pair[locale]:'');
- return {type:curated?'original-editorial-pair':'automated-symbolic-combination',focusId,components:[...components],text,locale,
+ const detail=components.length===1?describePlanetMinorDetail(focusId,components[0],locale):null;
+ const details=components.length>1?components.map(id=>describePlanetMinorDetail(focusId,id,locale)).filter(Boolean):[];
+ const baseText=detail?detail.text:curated?curated[locale]:focusPhrase+focus.name+' ('+focus.themes+')'+(tr?' şu temalarla birlikte değerlendirilir: ': ' is considered alongside: ')+themeText+'.'+(pair?' '+pair[locale]:'');
+ const text=baseText+(details.length?(tr?' Bileşen düzeyinde (ayrı temas iddiası değildir): ':' Component-level reading (not a separate contact): ')+details.map(d=>lookup(d.planetId).name+' / '+lookup(d.minorId).name+': '+d.text).join(' · '):'');
+ return {type:curated?'original-editorial-pair':'automated-symbolic-combination',focusId,components:[...components],text,locale,...(detail?{detail}:{}),...(details.length?{details}:{}),
    notice:tr?'Uygulama editoryal yorumu; kaynaklı birleşik yorum veya gerçekleşmiş harita teması değildir.':'Application editorial symbolism; not a published combined meaning or verified chart contact.'};
 }
 export function priorityCatalogStats(){return {planets:10,minorBodies:88,indicatorCount:ids.length,originalPlanetPairs:pairs.size,planetMinorPairs:880,allPairs:ids.length*(ids.length-1)/2,focusMidpoints:ids.length*(ids.length-1)*(ids.length-2)/2};}

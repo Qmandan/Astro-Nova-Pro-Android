@@ -5414,12 +5414,12 @@ function priorityLibraryPanel(focusId){
 }
 function priorityLibraryResult(items,focus,components){
  const selected=items.filter(v=>[focus,...components].includes(v.id)),words=readPersonalPictureEntries();
- const meaningRows=selected.flatMap(v=>v.meanings.map(m=>[esc(v.name),esc(m.text),m.type==='sourced'?esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='legacy-editorial'?'Mevcut sözlük · kaynak doğrulaması bekliyor':'Genel sembolizm']));
+ const meaningRows=selected.flatMap(v=>v.meanings.map(m=>[esc(v.name),esc(m.text),m.type==='sourced'?esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='mythological'?'Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='legacy-editorial'?'Mevcut sözlük · kaynak doğrulaması bekliyor':'Genel sembolizm']));
  const notes=selected.filter(v=>v.category==='minor-body'&&Object.hasOwn(words,v.id.slice(9))&&typeof words[v.id.slice(9)]==='string'&&words[v.id.slice(9)].trim()).map(v=>[esc(v.name),esc(words[v.id.slice(9)])]);
  const combination=describePriorityCombination(focus,components);
  const references=priorityReferenceSources(focus,components);
  return head('Gösterge anlamları')+table(['Gösterge','Tema','Kaynak / durum'],meaningRows)+
- (combination?head(combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):note('Farklı göstergeler seçin.'))+
+ (combination?head(combination.detail?'Gezegen–asteroit · ayrıntılı editoryal sentez':combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):note('Farklı göstergeler seçin.'))+
  (references.length?head('Kaynaklı birleşik referans')+note('Bu bir katalog kaydıdır, seçili haritada temas tespit edildiği anlamına gelmez.')+table(['Tema','Kaynak','Kapsam'],references.map(v=>[esc(v.text),esc(v.source.author+' · '+v.source.reference)+' · '+esc(v.source.url),esc(360/v.source.harmonic+'° katları · ±'+v.source.maxOrb+'° · natal')])):'')+
  (notes.length?head('Kişisel anahtar kelimeler')+table(['Gösterge','Kişisel kayıt'],notes):'');
 }
@@ -5444,7 +5444,7 @@ function uranianAxisSymbolismPanel(list,q,d,orb){
     const rows=result.rows.slice(0,30).map(row=>[
       esc(row.names.map(v=>v.name).join(' · ')),
       row.mathematical.bestOrb.toFixed(6)+'°',
-      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):m.type==='legacy-editorial'?' · Mevcut sözlük (doğrulama bekliyor)':' · Genel sembolizm'))).join('<br>')||'—',
+      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):m.type==='mythological'?' · Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' / '+m.reference):m.type==='legacy-editorial'?' · Mevcut sözlük (doğrulama bekliyor)':' · Genel sembolizm'))).join('<br>')||'—',
       row.personal.flatMap(v=>v.keywords.map(k=>line(v.pointId,k))).join('<br>')||'—',
       row.sourced.map(v=>esc(v.text)+' · '+esc(v.author+' / '+v.reference)+(v.url?' · '+esc(v.url):'')).join('<br>')||'—',
       row.componentSymbolism.missing.map(id=>esc(label.get(id)??id)).join(', ')||'—',

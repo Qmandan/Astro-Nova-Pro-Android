@@ -16,7 +16,7 @@ export function synthesizeRelation({relationId,focusId,pointIds,labels=[],source
  });
  const known=members.filter(v=>v.meanings.length),missing=members.filter(v=>!v.meanings.length).map(v=>v.pointId);
  const exact=sourced.map(v=>({...v}));
- const describe=v=>v.name+': '+v.meanings.map(m=>m.text).join(' / ');
+ const describe=v=>v.name+': '+v.meanings.map(m=>m.type==='mythological'?(tr?'[Mitolojik ad bağlamı] ':'[Mythological name context] ')+m.text:m.text).join(' / ');
  const focus=known.find(v=>v.role==='focus'),others=known.filter(v=>v.role==='component');
  const parts=[];
  if(focus)parts.push((tr?'Odak teması: ':'Focus theme: ')+describe(focus));
