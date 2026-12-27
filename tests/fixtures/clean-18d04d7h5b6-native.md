@@ -1,0 +1,10 @@
+# CLEAN-18D-04D7H5B6 — native asteroid and live indicator reference
+
+Base: 0b671efa729a20fe61b8cb3ac7ad159b4bb321e7 (B5). No astronomical engine or application source changed.
+Independent native implementation: PySwissEph 2.10.3.2 / Swiss Ephemeris 2.10.03, compiled from source. The native process uses the same packaged Swiss ephemeris data files as WASM (not an independent astronomical dataset). The 82 individual files and six main-body Swiss IDs cover all 88 built-in asteroid indicators, including centaurs and dwarf planets as classified in the app.
+
+Reference scenarios: four civil dates already frozen in B5, tropical and Lahiri, using Swiss ephemeris + speed flags (258 or 65794), TT for positions, UT1 for houses. The reference values are generated natively; derived indicator expectations are independently evaluated from those native longitudes and house axes using circular arithmetic. The B5 time-scale metadata is reused, not independently verified IERS data.
+
+The regression exercises 88 asteroid longitude/speed vectors per scenario (8 scenarios, source and built APIs: 1408 vectors), verifies backend flags, and evaluates actual runtime point-building/selection functions using real ephemeris results for the two Greenwich dates. For each zodiac and both source and built runtime, 88 asteroid and 122 sensitive/derived indicator identities are compared for natal and transit (1680 longitudes). It also checks missing-file behavior, stable reordering, and unknown birth-time exclusions. The runtime functions execute in a Node VM with browser boundaries supplied; this is not a full physical browser test.
+
+Tolerances: 0.00001 degree longitude (0.036 arcsec), 0.00001 degree/day speed. These are cross-implementation consistency thresholds, not absolute astronomical accuracy claims. No additional asteroid files are bundled. The test does not cover all historical epochs, arbitrary user downloads, actual Android/iOS rendering, or Solar Fire/JPL external reference comparison. No internet or Python is needed to run the Node regression.
