@@ -1,0 +1,80 @@
+import {
+ planetSymbolism
+} from './planet-symbolism.mjs';
+
+import {
+ asteroidSymbolism
+} from './asteroid-symbolism.mjs';
+
+export function getIndicatorSymbolism(
+ id,locale='tr'
+){
+ if(!['tr','en'].includes(locale))
+  throw Error('Invalid locale');
+
+ if(typeof id!=='string')
+  return [];
+
+ if(id.startsWith('asteroid:')){
+  const number=id.slice(9);
+
+  if(!/^[1-9]\d*$/.test(number))
+   return [];
+
+  if(!Number.isSafeInteger(Number(number)))
+   return [];
+
+  return asteroidSymbolism.get(number)
+   .map(row=>({
+    ...row,
+    pointId:id,
+    text:row[locale],
+    scope:'individual-indicator'
+   }));
+ }
+
+ if(id.startsWith('planet:')){
+  const key=id.slice(7);
+  const row=planetSymbolism.get(key);
+
+  return row?[{
+   ...row,
+   pointId:id,
+   text:row[locale],
+   scope:'individual-indicator'
+  }]:[];
+ }
+
+ return [];
+}
+
+export function describeRelationIndicators(
+ relation,locale='tr'
+){
+ const ids=relation?.mathematical?.pointIds;
+
+ if(!Array.isArray(ids))
+  throw Error('Invalid relation');
+
+ const indicators=[...new Set(ids)]
+  .map(pointId=>({
+   pointId,
+   meanings:getIndicatorSymbolism(
+    pointId,locale
+   )
+  }));
+
+ return {
+  relationId:relation.relationId,
+  locale,
+  indicators,
+  missing:indicators
+   .filter(row=>!row.meanings.length)
+   .map(row=>row.pointId),
+  type:'component-symbolism',
+  combinedInterpretation:null,
+  notice:locale==='tr'
+   ?'Tekil sembolik anlamlar birleşik kaynak yorumu değildir.'
+   :'Individual meanings are not a sourced combined interpretation.'
+ };
+}
