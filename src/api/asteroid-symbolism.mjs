@@ -94,6 +94,115 @@ export function createSymbolismCatalog(
 
 export const asteroidSymbolism=
  createSymbolismCatalog([
+{
+  "id": "mlw-ceres-001",
+  "mpc": 1,
+  "name": "Ceres",
+  "type": "sourced",
+  "tr": "Bakım ve besleme.",
+  "en": "Care and nourishment.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "CERES",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-pallas-001",
+  "mpc": 2,
+  "name": "Pallas",
+  "type": "sourced",
+  "tr": "Algı ve ilişki stratejileri.",
+  "en": "Perception and interpersonal strategies.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "PALLAS ATHENA",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-vesta-001",
+  "mpc": 4,
+  "name": "Vesta",
+  "type": "sourced",
+  "tr": "Mesleki adanmışlık.",
+  "en": "Vocational dedication.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "VESTA",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-astraea-001",
+  "mpc": 5,
+  "name": "Astraea",
+  "type": "sourced",
+  "tr": "Geçmişi geride bırakmakta zorlanma.",
+  "en": "Difficulty moving on.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "ASTRAEA",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-hygiea-001",
+  "mpc": 10,
+  "name": "Hygiea",
+  "type": "sourced",
+  "tr": "Temizlik ve sağlığı koruma.",
+  "en": "Cleanliness and health maintenance.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "HYGIEA",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-psyche-001",
+  "mpc": 16,
+  "name": "Psyche",
+  "type": "sourced",
+  "tr": "Psikolojik hassasiyet.",
+  "en": "Psychological sensitivity.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "PSYCHE",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-eros-001",
+  "mpc": 433,
+  "name": "Eros",
+  "type": "sourced",
+  "tr": "Yaşama tutkusu.",
+  "en": "Passion for living.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "EROS",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-lilith-001",
+  "mpc": 1181,
+  "name": "Lilith",
+  "type": "sourced",
+  "tr": "Rekabet ve bölünmüş bağlılık.",
+  "en": "Rivalry and divided allegiance.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "LILITH",
+  "retrievedAt": "2026-12-27"
+},
+{
+  "id": "mlw-chiron-001",
+  "mpc": 2060,
+  "name": "Chiron",
+  "type": "sourced",
+  "tr": "Bireysellik ve kalıpların dışına çıkma.",
+  "en": "Individuality and nonconformity.",
+  "author": "Martha Lang-Wescott",
+  "source": "https://marthalangwescott.com/basic-resources/",
+  "reference": "CHIRON",
+  "retrievedAt": "2026-12-27"
+},
+
  {
   id:'mlw-juno-001',
   mpc:3,

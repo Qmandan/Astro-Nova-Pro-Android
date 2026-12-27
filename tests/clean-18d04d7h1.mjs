@@ -5,7 +5,7 @@ import {
  asteroidSymbolism
 } from '../src/api/asteroid-symbolism.mjs';
 
-assert.equal(asteroidSymbolism.size,1);
+assert.ok(asteroidSymbolism.size>=1);
 
 const juno=asteroidSymbolism.get(3)[0];
 
