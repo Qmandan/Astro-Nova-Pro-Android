@@ -5368,6 +5368,13 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
    ['opp30','IC','IC']
   ];
 
+  const uLunarDefs=[
+   ['mean','Ortalama Ay düğümü','☊m'],
+   ['true','Gerçek Ay düğümü','☊t'],
+   ['apogee','Kara Ay Lilith · ortalama','⚸m'],
+   ['osc','Kara Ay Lilith · oskülatör','⚸t']
+  ];
+
   const uMirrorDefs=Array.from(
    {length:11},(_,i)=>i
   ).flatMap(i=>[
@@ -5383,9 +5390,13 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
    !birthTimeUncertain(p.birthTimeStatus);
 
   const uSensitiveKeys=uSensitiveDefs
+   .concat(uLunarDefs)
    .filter(([key])=>
     cfg['uSensitive_'+key]===true&&
-    (key==='south'||uTimeKnown)
+    (
+     key==='south'||uTimeKnown||
+     uLunarDefs.some(v=>v[0]===key)
+    )
    )
    .map(([key])=>key);
 
@@ -5415,7 +5426,8 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     },uSensitiveKeys).map(q=>[q.key,q.x])
    );
 
-   for(const [key,name,tag] of uSensitiveDefs){
+   for(const [key,name,tag] of
+    uSensitiveDefs.concat(uLunarDefs)){
     if(!natal.has(key))continue;
 
     add(
@@ -5481,6 +5493,16 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     :'')+
    '</details>';
 
+  s2+='<details><summary>Ay düğümleri ve Lilith</summary>'+
+   box(uLunarDefs.map(([key,name])=>
+    check(
+     'uSensitive_'+key,
+     name,
+     cfg['uSensitive_'+key]===true
+    )
+   ).join(''))+
+   '</details>';
+
   for(const [prefix,title] of [
    ['mirror0-','Antiscia'],
    ['mirror1-','Contra-antiscia']
@@ -5506,8 +5528,13 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   const unsafeNames=new Set(precisionNodeBlocked(10)?[names[10]]:[]);
   if(birthTimeUncertain(p.birthTimeStatus)){unsafeNames.add(names[29]);unsafeNames.add(names[30]);}
   if(unsafeNames.size)for(const o of pts)if(String(o.sym).match(/^L\d+$|^F\d+$/))unsafeNames.add(o.n);
+  // Derived indicators require separate exact-time validation.
+  for(const [,name] of
+   uSensitiveDefs.concat(uMirrorDefs,uLunarDefs))
+   unsafeNames.add(name);
+
   const exactHits=unsafeNames.has(q.n)?[]:hits.filter(r=>!r.components?.some(n=>unsafeNames.has(n)));
-  if(unsafeNames.has(q.n)||exactHits.length!==hits.length)s2+=note("Yaklaşık düğüm, belirsiz eksen veya bağımlılığı doğrulanmamış formül noktası içeren odak/hedefler hassas Uranyen taramasından dışlandı.");
+  if(unsafeNames.has(q.n)||exactHits.length!==hits.length)s2+=note("Yaklaşık düğüm, belirsiz eksen, bağımlılığı doğrulanmamış formül veya kesin zaman desteği henüz doğrulanmamış ek gösterge içeren odak/hedefler hassas Uranyen taramasından dışlandı.");
   s2 += uranianPhaseTable(exactHits,d,orb,T,J,A2,E2);
   const combinedExact=[];
   s2 += uranianExactTable(exactHits,d,T,E2,combinedExact);
