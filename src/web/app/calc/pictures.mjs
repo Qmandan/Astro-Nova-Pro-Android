@@ -16,12 +16,18 @@ function uranianPictureRows(list,q,trans,d,orb,kind,filter,x=q.x,options={}){
     if(heap.length<limit){let i=heap.push(r)-1;while(i>0){const p=(i-1)>>1;if(!worse(heap[i],heap[p]))break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p;}return;}
     if(!worse(heap[0],r))return;heap[0]=r;let i=0;while(true){let j=i*2+1;if(j>=heap.length)return;if(j+1<heap.length&&worse(heap[j+1],heap[j]))j++;if(!worse(heap[j],heap[i]))return;[heap[i],heap[j]]=[heap[j],heap[i]];i=j;}
   }
-  function add(n,a,b,partner,partnerName,axis){
+  function add(n,a,b,partner,partnerName,axis,components){
     const residual=uGap(a,b,sum?period:d),delta=sum?residual/2:residual;
     if(filter!==1&&Math.abs(delta)>orb+1e-10)return;
     let r={n,a,b,delta,residual,partner,partnerName,axis,seq:seq++};
+    if(typeof options.identify==="function")r.identityComponents=components;
     if(filter===2){r=enrich(r);if(!r.hits.length&&!r.substitutions.length)return;}
-    count++;if(typeof options.onMatch==="function")options.onMatch(r);else keep(r);
+    count++;if(typeof options.onMatch==="function")options.onMatch(identified(r));else keep(r);
+  }
+  function identified(r){
+    if(!r.identityComponents)return r;
+    const {identityComponents,...row}=r;
+    return {...row,symbolismId:options.identify(kind,q.symbolismId,identityComponents.map(o=>o.symbolismId))};
   }
   const geometryCache=new Map();
   for(const c of pool)geometryCache.set(c,uMidpointGeometry(x,c.x,d));
@@ -30,25 +36,25 @@ function uranianPictureRows(list,q,trans,d,orb,kind,filter,x=q.x,options={}){
     for(let j=kind===1?0:i+1;j<pool.length;j++){
       if(i===j)continue;
       const b=pool[j],n=a.n+' / '+b.n;
-      if(kind===1){add('2 × '+a.n+' − '+b.n,uNorm(2*a.x-b.x),x);continue;}
+      if(kind===1){add('2 × '+a.n+' − '+b.n,uNorm(2*a.x-b.x),x,undefined,undefined,undefined,[a,b]);continue;}
       const g=uMidpointGeometry(a.x,b.x,d);
       if(kind===3){
-        for(const [branch,m] of g.axes.entries())add(n,m,x,undefined,undefined,uAxisKind(x,g,d)+(d===360?' · '+(branch?'Eksen 2':'Eksen 1'):''));
+        for(const [branch,m] of g.axes.entries())add(n,m,x,undefined,undefined,uAxisKind(x,g,d)+(d===360?' · '+(branch?'Eksen 2':'Eksen 1'):''),[a,b]);
         continue;
       }
-      if(sum){add(a.n+' + '+b.n+' = 2 × '+q.n,uNorm(a.x+b.x),uNorm(2*x));continue;}
+      if(sum){add(a.n+' + '+b.n+' = 2 × '+q.n,uNorm(a.x+b.x),uNorm(2*x),undefined,undefined,undefined,[a,b]);continue;}
       for(const c of pool){
         if(c===a||c===b)continue;
-        if(kind===0){add(a.n+' + '+b.n+' − '+c.n,uNorm(a.x+b.x-c.x),x);continue;}
+        if(kind===0){add(a.n+' + '+b.n+' − '+c.n,uNorm(a.x+b.x-c.x),x,undefined,undefined,undefined,[a,b,c]);continue;}
         // A/B = X/C is one equation modulo 180: translating both axes
         // by 180 creates the same four-component equation, not a second hit.
         const right=geometryCache.get(c),u=g.base;
         const w=right.axes.reduce((best,m)=>Math.abs(uGap(u,m,d))<Math.abs(uGap(u,best,d))?m:best);
-        add(n+' = '+q.n+' / '+c.n,u,w,c.x,c.n,uAxisKind(u,right,d));
+        add(n+' = '+q.n+' / '+c.n,u,w,c.x,c.n,uAxisKind(u,right,d),[a,b,c]);
       }
     }
   }
-  return {count,rows:heap.sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta)||a.seq-b.seq).map(r=>filter===2?r:enrich(r))};
+  return {count,rows:heap.sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta)||a.seq-b.seq).map(r=>identified(filter===2?r:enrich(r)))};
 }
 
 export {uranianPictureRows};

@@ -1,3 +1,4 @@
+import {uranianMidpointId} from './uranian-symbolism-identity.mjs';
 import {
  analyzeAxis,
  prepareAxisPoints
@@ -46,6 +47,7 @@ export function analyzeAxisMidpoints(options){
 
     midpoints.push({
      type:'midpoint-contact',
+     symbolismId:uranianMidpointId(a.id,b.id),
      focusId:focus?.id??null,
      components,
      midpoint:mid,

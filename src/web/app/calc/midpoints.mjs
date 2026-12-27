@@ -44,7 +44,7 @@ function uranianPersonalPoints(natal, transit, ariesNatal=0, ariesTransit=0) {
 export {solarArcSigned, uNorm, uValid, uDial, uGap, uMidpointGeometry, uAxisKind, uAxisTargets, uranianFocusFilter, uranianTimedLayers, uranianPersonalPoints};
 
 // Raw midpoint data; HTML escaping and formatting belong to the interface.
-export function prepareMidpointRows(list,trans,z,d,orb){
+export function prepareMidpointRows(list,trans,z,d,orb,identify){
  if(!uDial(d)||!uValid(z)||!Number.isFinite(orb)||orb<0)return [];
  const rows=[],validNatal=list.filter(o=>uValid(o.x)),validTransit=trans.filter(o=>uValid(o.y));
  for(let i=0;i<validNatal.length;i++)for(let j=i+1;j<validNatal.length;j++){
@@ -54,7 +54,7 @@ export function prepareMidpointRows(list,trans,z,d,orb){
    const natal=validNatal.filter(o=>o!==a&&o!==b&&Math.abs(uGap(o.x,m,d))<=orb+1e-10);
    const active=validTransit.filter(o=>Math.abs(uGap(o.y,m,d))<=orb+1e-10);
    const describe=(o,x)=>({name:o.n,kind:uAxisKind(x,g,d),gap:uGap(x,m,d)});
-   rows.push({focusKind:uAxisKind(z,g,d),components:[a.n,b.n],label,mid:m,base:g.base,branch,equal:g.equal,gap:uGap(m,z,d),natal:natal.map(o=>describe(o,o.x)),transit:active.map(o=>describe(o,o.y)),status:natal.length?'Natal temas':active.length?'Örtük · transit teması':'Örtük'});
+   rows.push({...(typeof identify==="function"?{symbolismId:identify(a.symbolismId,b.symbolismId)}:{}),focusKind:uAxisKind(z,g,d),components:[a.n,b.n],label,mid:m,base:g.base,branch,equal:g.equal,gap:uGap(m,z,d),natal:natal.map(o=>describe(o,o.x)),transit:active.map(o=>describe(o,o.y)),status:natal.length?'Natal temas':active.length?'Örtük · transit teması':'Örtük'});
   }
  }
  return rows.sort((a,b)=>Math.abs(a.gap)-Math.abs(b.gap));

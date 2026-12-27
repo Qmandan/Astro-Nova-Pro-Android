@@ -1080,7 +1080,8 @@ import {swisseph_exports} from './app/calc/wasm-swisseph.mjs';
 import {r40Paint} from './app/chart/pattern-overlay.mjs';
 import {r42Wheel} from './app/chart/study-helpers.mjs';
 import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
-import {uranianSymbolismId} from './api/uranian-symbolism-identity.mjs';
+import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from './api/uranian-symbolism-identity.mjs';
+import {decodeFormulaRecords,encodeFormulaRecords,formulaInputs,replaceFormula,normalizeFormulaRecords} from './api/formula-identity.mjs';
 import {fourAxisContacts,fourAxisGeometry,fourAxisPointer,fourAxisDrag} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
 import {minor_default} from './app/data/minor.mjs';
@@ -3588,12 +3589,16 @@ var reportTitle = "Astro Nova Pro";
 var page = 1;
 var orb = 1;
 var custom = [];
+var customRecords = [];
 var cfg = {};
 var anSessionMedGeometry = {aspect:1.5,midpoint:1.5};
 var weights = [5, 4, 3, 2, 1];
 var sz = true;
 try {
-  custom = JSON.parse(profileStorage.anFormula || "[]");
+  const stored=JSON.parse(profileStorage.anFormula || "[]");
+  customRecords=decodeFormulaRecords(stored);
+  custom=formulaInputs(customRecords);
+  if(Array.isArray(stored)&&stored.length)profileStorage.anFormula=JSON.stringify(encodeFormulaRecords(customRecords));
 } catch {
 }
 var choose = (k, l2, arr, i2 = 0) => "<label>" + l2 + ' <select data-key="' + k + '">' + arr.map(
@@ -5318,7 +5323,7 @@ function directDial() {
     showDial(Math.max(0, scales.indexOf(Number(location.hash.split("-")[1]))));
 }
 window.addEventListener("hashchange", directDial);
-function uMidpointRowsShared(list,trans,z,d,orb){return prepareMidpointRows(list,trans,z,d,orb).map(r=>{const describe=o=>esc(o.name)+' · '+o.kind+' · '+(o.gap>=0?'+':'')+o.gap.toFixed(6)+'°';return {focusKind:r.focusKind,components:r.components,n:esc(r.components.join(' / ')+' · '+r.label),mid:r.mid,base:r.base,branch:r.branch,equal:r.equal,gap:r.gap,natal:r.natal.map(o=>esc(o.name)).join(', ')||'—',status:r.status,touch:r.transit.map(o=>esc(o.name)).join(', ')||'—',natalDetail:r.natal.map(describe).join('<br>')||'—',transitDetail:r.transit.map(describe).join('<br>')||'—'};});}
+function uMidpointRowsShared(list,trans,z,d,orb){return prepareMidpointRows(list,trans,z,d,orb,uranianMidpointId).map(r=>{const describe=o=>esc(o.name)+' · '+o.kind+' · '+(o.gap>=0?'+':'')+o.gap.toFixed(6)+'°';return {symbolismId:r.symbolismId,focusKind:r.focusKind,components:r.components,n:esc(r.components.join(' / ')+' · '+r.label),mid:r.mid,base:r.base,branch:r.branch,equal:r.equal,gap:r.gap,natal:r.natal.map(o=>esc(o.name)).join(', ')||'—',status:r.status,touch:r.transit.map(o=>esc(o.name)).join(', ')||'—',natalDetail:r.natal.map(describe).join('<br>')||'—',transitDetail:r.transit.map(describe).join('<br>')||'—'};});}
 function uranianMidpointRows(list,trans,z,d,orb){return uMidpointRowsShared(list,trans,z,d,orb);}
 function uranianExactContacts(rows,movers,d,from,to,step=1/8){return resolveUranianExactContacts(rows,movers,d,from,to,step,crossings);}
 function uranianSelectedScanBodies(c){return uranianScanBodies(c.ids,stableAsteroidScanSettings(),names.slice(0,17).concat(builtNames,userBodies.map(v=>v.n)),[1,2,3,4,2060,5145,...minorIds],userBodies);}
@@ -5437,8 +5442,8 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   );
 
   if (cfg.ul)
-    for (const [n,idx] of lotDisplayIndices(X.length-31).entries()){const i=idx+31;add(N[i],X[i],"L"+(n+1),"#a85921",uTransitLots.get("lot:"+idx+":"+N[i]));}
-  if(cfg.uCustomLots)for(const [n,idx] of lotDisplayIndices(X.length-31,"personal").slice(0,8).entries()){const i=31+idx;add(N[i],X[i],"F"+(n+1),"#0c725d",uTransitLots.get("lot:"+idx+":"+N[i]));}
+    for (const [n,idx] of lotDisplayIndices(X.length-31).entries()){const i=idx+31;add(N[i],X[i],"L"+(n+1),"#a85921",uTransitLots.get("lot:"+idx+":"+N[i]),undefined,uranianLotId(idx));}
+  if(cfg.uCustomLots)for(const [n,idx] of lotDisplayIndices(X.length-31,"personal").slice(0,8).entries()){const i=31+idx;add(N[i],X[i],"F"+(n+1),"#0c725d",uTransitLots.get("lot:"+idx+":"+N[i]),undefined,uranianLotId(idx,customRecords[idx-8]?.id));}
   let ast = names.slice(11, 17).concat(minorNames), av = A2.slice(11, 17).concat(minorVals);
   for (let i2 of stableUranianSelection(ast.length))
       add(ast[i2] + (i2 === 6 ? " (433)" : ""), av[i2], uranianMinorStyle(minorInfo(i2)?.id).sym, uranianMinorStyle(minorInfo(i2)?.id).col, skyPoint(T, i2 + 11)?.[0], i2, uranianSymbolismId("asteroid", minorInfo(i2)?.id));
@@ -5570,7 +5575,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
 
    add(
     name,natal,tag,
-    '#168b94',transit
+    '#168b94',transit,undefined,uranianSymbolismId('derived',key)
    );
   }
 
@@ -5603,7 +5608,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
 
    add(
     name,natal,tag,
-    '#435876',transit
+    '#435876',transit,undefined,uranianSymbolismId('derived',key)
    );
   }
 
@@ -6528,11 +6533,11 @@ function planetPictures(list,q,trans,d,dist){
     'A + B − C = odak','2A − B = odak','A/B = odak/C','A/B = odak','A + B = 2 × odak (orta nokta ailesi)','A + B = 2 × odak (toplam kadranı, D/2)'
   ])+choose('picTransit','Odak',['Natal','Transit'])+choose('picFilter','Sonuç',['Orb içindekiler','En yakın 50','Transit tetiklenenler']));
   if(!uValid(x))return h+note('Bu odağın konumu yok. Natal odağı veya başka bir göstergeyi seçin.')+'</section>';
-  const {rows,count}=uranianPictureRows(list,q,trans,d,orb,kind,filter,x);
+  const {rows,count}=uranianPictureRows(list,q,trans,d,orb,kind,filter,x,{identify:uranianPictureId});
   const signed=v=>(v<0?'−':'+')+deg(Math.abs(v));
   // Sum values are not midpoint longitudes. Display their actual modulus.
   const sum=kind===4||kind===5,period=kind===4?Math.min(360,2*d):d;
-  const shown=rows.map(r=>[esc(r.n)+(kind===2||sum?'':' = '+esc(q.n)),pos(r.a),pos(r.b),deg(uNorm(r.a,sum?period:d)),signed(r.delta)+(Math.abs(r.delta)>orb+1e-10?' · dışarıda':''),r.hits.map(o=>esc(o.n)).join(', ')||'—',r.substitutions.map(o=>esc(o.n)).join(', ')||'—',signed(r.residual),r.axis||'—']);
+  const shown=rows.map(r=>['<span data-symbolism-id="'+esc(r.symbolismId??'')+'">'+esc(r.n)+(kind===2||sum?'':' = '+esc(q.n))+'</span>',pos(r.a),pos(r.b),deg(uNorm(r.a,sum?period:d)),signed(r.delta)+(Math.abs(r.delta)>orb+1e-10?' · dışarıda':''),r.hits.map(o=>esc(o.n)).join(', ')||'—',r.substitutions.map(o=>esc(o.n)).join(', ')||'—',signed(r.residual),r.axis||'—']);
   const rule=kind===4?'Toplam periyodu '+period+'°; orb farkı toplam kalıntısının yarısıdır. Orta nokta eksenleriyle aynı aile.':kind===5?'Alternatif toplam kadranı: '+d+'° toplam periyodu, '+d/2+'° odak aralığı. Orta nokta ailesiyle aynı değildir.':kind===2||kind===3?'Orta noktalar önce 360° boylamda hesaplanır; karşı eksen ve eşit eksenler korunur. Dörtlü resimde 180° ötelenen eşdeğer denklem ikinci kez sayılmaz.':'Toplam ve fark önce 360° boylamda, sonra kadran periyodunda hesaplanır.';
   return h+para('Odak '+pos(x)+' · '+scaleName(d)+' · '+shown.length+' / '+count+' sonuç. '+rule+' Eksen transitleri sol tarafı; odak yerine transit sütunu dörtlü resimde sağ orta noktayı sınar. Transit: '+p.transit+' '+p.tt+'.')+(count?table(['Gezegen resmi','Sol','Sağ',sum?'Sol toplam mod '+period+'°':'Sol kadran','Orb farkı','Eksen transiti','Odak yerine transit','Denklem kalıntısı','Eksen'],shown):note('Bu ayarlarla eşleşme yok. En yakın 50 seçeneğini deneyin.'))+'</section>';
 }
@@ -9431,16 +9436,18 @@ function bindFormulas() {
     input.focus();
     update();
   }
-  function store(arr) {
-    const valid = read(arr);
+  function store(records) {
+    const valid = read(formulaInputs(records));
+    const normalized=normalizeFormulaRecords(records,valid);
     const keys = new Set(layerKeys);
     for (const [i2, v] of rows.entries()) if (keys.delete("lot:" + (8 + i2) + ":" + v.name)) {
       let j = valid.findIndex((r2) => r2.name === v.name);
       if (j < 0 && i2 === editing && valid.length === rows.length) j = i2;
       if (j >= 0) keys.add("lot:" + (8 + j) + ":" + valid[j].name);
     }
-    profileStorage.anFormula = JSON.stringify(valid.map((v) => [v.name, v.expr]));
-    custom = valid.map((v) => [v.name, v.expr]);
+    profileStorage.anFormula = JSON.stringify(encodeFormulaRecords(normalized));
+    customRecords=normalized;
+    custom=formulaInputs(normalized);
     layerKeys = [...keys];
     profileStorage.anLayers = JSON.stringify(layerKeys);
     study();
@@ -9467,10 +9474,8 @@ function bindFormulas() {
     update();
   };
   $("addF").onclick = () => {
-    const arr = rows.map((v) => [v.name, v.expr]);
-    arr[editing < 0 ? arr.length : editing] = [name.value.trim(), input.value.trim()];
     try {
-      store(arr);
+      store(replaceFormula(normalizeFormulaRecords(customRecords,rows),editing < 0 ? customRecords.length : editing,[name.value.trim(), input.value.trim()]));
       msg("Formül kaydedildi.");
     } catch (e3) {
       report(e3);
@@ -9489,7 +9494,7 @@ function bindFormulas() {
     }
     if (d.remove != null && confirm("Seçili formül silinsin mi?")) {
       try {
-        store(rows.filter((_2, i2) => i2 !== +d.remove).map((v) => [v.name, v.expr]));
+        store(normalizeFormulaRecords(customRecords,rows).filter((_2,i2)=>i2!==+d.remove));
       } catch {
         report(Error("Önce bu noktayı kullanan formülleri düzenleyin."));
       }
@@ -9505,15 +9510,15 @@ function bindFormulas() {
       $("chart").scrollIntoView({ block: "start" });
     }
   };
-  $("expF").onclick = () => download("AstroNova-formuller.json", JSON.stringify(rows.map((v) => [v.name, v.expr])));
+  $("expF").onclick = () => download("AstroNova-formuller.json", JSON.stringify(encodeFormulaRecords(normalizeFormulaRecords(customRecords,rows))));
   $("fnImport").onclick = () => $("impF").click();
   $("impF").onchange = async (e3) => {
     try {
       const f2 = e3.target.files[0];
       if (!f2) return;
       if (f2.size > 2e5) throw Error("Dosya çok büyük.");
-      const arr = JSON.parse(await f2.text());
-      read(arr);
+      const arr=decodeFormulaRecords(JSON.parse(await f2.text()));
+      read(formulaInputs(arr));
       if (!custom.length || confirm("Kayıtlı formüller dosyadakilerle değiştirilsin mi?")) store(arr);
     } catch (e4) {
       report(e4);
@@ -10960,7 +10965,7 @@ if(charts&&!location.hash){
     const extras={};for(const k of extraKeys){const v=raw.extras?.[k];if(v==null){extras[k]=null;continue;}
       if(k==="anElementF"){if(!Array.isArray(v)||v.length!==elementWeightsF.length||v.some(x=>!Number.isInteger(x)||x<0||x>1000))throw Error("Element puanları geçersiz.");extras[k]=v;}
       else if(k==="anMedVisible"){if(!Array.isArray(v)||v.length!==4||v.some(x=>typeof x!=="boolean"))throw Error("Medikal seçimler geçersiz.");extras[k]=v;}
-      else if(k==="anFormula"){const N=names.slice(),X=L(chartDisplayTimeFilter(charts[0][E2],p.birthTimeStatus)).slice();appendLots(N,X,birthTimeStatus(p.birthTimeStatus)==="Bilinmiyor"?null:lotSect(dates[0],E2,+p.lon,+p.lat),true);const src=formulaSources(N,X);evaluateList(v,...src);extras[k]=v;}
+      else if(k==="anFormula"){const N=names.slice(),X=L(chartDisplayTimeFilter(charts[0][E2],p.birthTimeStatus)).slice();appendLots(N,X,birthTimeStatus(p.birthTimeStatus)==="Bilinmiyor"?null:lotSect(dates[0],E2,+p.lon,+p.lat),true);const src=formulaSources(N,X);const records=decodeFormulaRecords(v);const valid=evaluateList(formulaInputs(records),...src);extras[k]=encodeFormulaRecords(normalizeFormulaRecords(records,valid));}
       else if(k==="anDesignModulePrefs"){extras[k]=validateModulePrefs(v);}
       else if(k==="anMinorPersonalV1"){extras[k]=minorBackupParse(JSON.stringify({format:"AstroNovaMinorPersonal",version:1,entries:v}));}
       else extras[k]=dataTree(v);
@@ -10986,7 +10991,7 @@ if(charts&&!location.hash){
     const extra=s?{anDesignCalc:JSON.stringify(s.calc),anDesignOrbs:JSON.stringify(s.orbs),anChartView:JSON.stringify(s.view),anLayers:JSON.stringify(s.layers),anVisibilityR18:"1",...(plan.theme?{anDesignTheme:plan.theme}:{}),...Object.fromEntries(Object.entries(s.extras).map(([k,v])=>[k,v===null?null:JSON.stringify(v)]))}:{};
     try{transaction([...plan.people,...plan.analyses,...cases],plan.groups,extra);}
     catch(e){if(s){restore(old,true);activePersonId=oldId;}throw e}
-    if(s){drawOptions=s.view;layerKeys=s.layers;custom=clone(s.extras.anFormula||[]);elementSessionH=null;applyOrbPrefs(s.orbs.chart,s.orbs.study,false);render();}
+    if(s){drawOptions=s.view;layerKeys=s.layers;customRecords=decodeFormulaRecords(s.extras.anFormula||[]);custom=formulaInputs(customRecords);elementSessionH=null;applyOrbPrefs(s.orbs.chart,s.orbs.study,false);render();}
     return {people:plan.people.length,analyses:plan.analyses.length,skipped:plan.skipped,groupsAdded:plan.groupsAdded};
   }
 
@@ -11047,7 +11052,7 @@ if(charts&&!location.hash){
     const prefs=savedPrefs(),entry=prefs[n];delete prefs[n];profileStorage.setItem(preferenceKey,JSON.stringify(prefs));
     for(const k of [...moduleKeys(n),...Object.keys(entry?.cfg||{}).filter(reusable)])delete cfg[k];
     for(const k of extrasForPage(n))profileStorage.removeItem(k);
-    if(n===7){const pins=new Set(custom.map(([name],i)=>"lot:"+(8+i)+":"+name));layerKeys=layerKeys.filter(k=>!pins.has(k));profileStorage.setItem("anLayers",JSON.stringify(layerKeys));custom=[];}if(n===11)elementSessionH=null;
+    if(n===7){const pins=new Set(custom.map(([name],i)=>"lot:"+(8+i)+":"+name));layerKeys=layerKeys.filter(k=>!pins.has(k));profileStorage.setItem("anLayers",JSON.stringify(layerKeys));custom=[];customRecords=[];}if(n===11)elementSessionH=null;
     if(n===13||n===14){delete cfg.afCells;delete cfg.afKey;weights=[5,4,3,2,1];sz=true;}
     if(n===17){delete drawOptions.dial;profileStorage.setItem("anChartView",JSON.stringify(drawOptions));}
     if(n===75)anSessionMedGeometry={aspect:1.5,midpoint:1.5};
@@ -11060,7 +11065,7 @@ if(charts&&!location.hash){
     const changes={anDesignCalc:JSON.stringify(defaultsCalc),anDesignOrbs:JSON.stringify({chart:6,study:1}),anChartView:JSON.stringify({cusps:true,aspect:true,labels:true,orb:6}),anLayers:"[]",anVisibilityR18:"1",anDesignTheme:"dark",anPersonalChartView:null,[preferenceKey]:null,anDesignScanPrefs:null,anElementF:null,anMedMethodsS:null,anMedVisible:null,anFormula:null};
     try{transaction(cases,groupsList(),changes)}catch(e){restore(old,true);activePersonId=id;throw e}
     for(const k of Object.keys(cfg))if(reusable(k))delete cfg[k];
-    custom=[];delete cfg.afCells;delete cfg.afKey;weights=[5,4,3,2,1];sz=true;elementSessionH=null;anSessionMedGeometry={aspect:1.5,midpoint:1.5};
+    custom=[];customRecords=[];delete cfg.afCells;delete cfg.afKey;weights=[5,4,3,2,1];sz=true;elementSessionH=null;anSessionMedGeometry={aspect:1.5,midpoint:1.5};
     drawOptions={cusps:true,aspect:true,labels:true,orb:6};layerKeys=[];orb=1;applyView();render();return true;
   }
   function moduleDevelopment(){

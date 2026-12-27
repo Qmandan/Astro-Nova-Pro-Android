@@ -1,3 +1,4 @@
+import {uranianPictureId} from './uranian-symbolism-identity.mjs';
 import {
  analyzeAxisMidpoints
 } from './axis-midpoints.mjs';
@@ -52,6 +53,7 @@ export function analyzeAxisPictures(
 
      pictures.push({
       type:'planetary-picture',
+      symbolismId:uranianPictureId(kind,focus?.id,kind===2||kind===4||kind===5?ids.filter(id=>id!==focus?.id):ids),
       kind,
       focusId:focus?.id??null,
       components:ids.map(id=>byId.get(id)),
