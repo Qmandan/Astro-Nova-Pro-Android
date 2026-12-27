@@ -3,6 +3,7 @@
 import {analyzeAxisMidpoints} from './axis-midpoints.mjs';
 import {prepareAxisInterpretation} from './axis-interpretation.mjs';
 import {describeRelationIndicators} from './indicator-symbolism.mjs';
+import {synthesizeAxisRow} from './axis-symbolic-synthesis.mjs';
 import {attachPublishedAxisSources} from './axis-source-catalog.mjs';
 
 const legacyUranian=Object.freeze(['aries','cupido','hades','zeus','kronos','apollon','admetos','vulkanus','poseidon']);
@@ -55,7 +56,7 @@ export function liveAxisSymbolism({points,focusId,dial,orb,personalEntries={},lo
   ...row,
   componentSymbolism:describeRelationIndicators(row,locale),
   names:row.mathematical.pointIds.map(id=>({id,name:names.get(id)??id}))
- }));
+ })).map(row=>({...row,symbolicSynthesis:synthesizeAxisRow(row,locale)}));
  return {...interpreted,rows,focus:analysis.focus,dial,orb,excluded,
   scope:'natal-four-axis-and-midpoint',combinedInterpretation:null};
 }
