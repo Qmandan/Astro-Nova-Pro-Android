@@ -10,6 +10,12 @@ const rank={data:0,calc:1,chart:2};
    const to=path.relative(app,path.resolve(path.dirname(file),m[1])).split(path.sep)[0];
    assert.ok(to==='..'||rank[to]<=level,`${layer}/${f} must not import ${m[1]}`);
   }
+  if(f.endsWith('.json')){
+   assert.strictEqual(layer,'data');
+   JSON.parse(text);
+   n++;
+   continue;
+  }
   await import(pathToFileURL(file));n++;
  }
  console.log('R198: layer rules hold,',n,'modules loaded without DOM');
