@@ -1,3 +1,4 @@
+import { uranianSymbolismId } from '../src/api/uranian-symbolism-identity.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -67,6 +68,7 @@ for(let angle=0;angle<360;angle+=5){
    }
 
    const sandbox={
+    uranianSymbolismId,
     A2,B,J:2451545,T:2460000,E2:0,
     p:{
      lat:38.42,

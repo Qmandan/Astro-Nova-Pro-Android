@@ -1080,6 +1080,7 @@ import {swisseph_exports} from './app/calc/wasm-swisseph.mjs';
 import {r40Paint} from './app/chart/pattern-overlay.mjs';
 import {r42Wheel} from './app/chart/study-helpers.mjs';
 import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
+import {uranianSymbolismId} from './api/uranian-symbolism-identity.mjs';
 import {fourAxisContacts,fourAxisGeometry,fourAxisPointer,fourAxisDrag} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
 import {minor_default} from './app/data/minor.mjs';
@@ -5392,7 +5393,7 @@ function uranianPersonalTable(natal, transit, ariesNatal, ariesTransit) {
 function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   let d = scales[cfg.dial] || 90;
   setViewHash("#uranyen-" + d);
-  let pts = [], add = (n2, x, sym, col, y, minor) => pts.push({ n: n2, x, sym, col, y, minor }), hyp = [
+  let pts = [], add = (n2, x, sym, col, y, minor, symbolismId = null) => pts.push({ n: n2, x, sym, col, y, minor, symbolismId }), hyp = [
     "Cupido",
     "Hades",
     "Zeus",
@@ -5403,8 +5404,8 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     "Poseidon"
   ], dist = (a2, b) => mod2(a2 - b + d / 2, d) - d / 2;
   for (let i2 of [...range(11), 29, 30])
-    add(names[i2], A2[i2], glyph[i2] || names[i2], colors[i2] || "#213d69", B[i2]);
-  add("Koç noktası", uranianAries(J,E2), "♈", "#b54839", uranianAries(T,E2));
+    add(names[i2], A2[i2], glyph[i2] || names[i2], colors[i2] || "#213d69", B[i2], undefined, uranianSymbolismId("base", i2));
+  add("Koç noktası", uranianAries(J,E2), "♈", "#b54839", uranianAries(T,E2), undefined, uranianSymbolismId("aries"));
   function hypothetical(j, i2) {return readHypotheticalLongitude(sw,j,i2,E2,sid); }
   if (cfg.uh !== false)
     hyp.forEach(
@@ -5413,7 +5414,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
         hypothetical(J, i2),
         ["Cu", "Ha", "Ze", "Kr", "Ap", "Ad", "Vu", "Po"][i2],
         "#76469e",
-        hypothetical(T, i2)
+        hypothetical(T, i2), undefined, uranianSymbolismId("hypothetical", i2)
       )
     );
   const uLotKeys=[];
@@ -5440,7 +5441,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   if(cfg.uCustomLots)for(const [n,idx] of lotDisplayIndices(X.length-31,"personal").slice(0,8).entries()){const i=31+idx;add(N[i],X[i],"F"+(n+1),"#0c725d",uTransitLots.get("lot:"+idx+":"+N[i]));}
   let ast = names.slice(11, 17).concat(minorNames), av = A2.slice(11, 17).concat(minorVals);
   for (let i2 of stableUranianSelection(ast.length))
-      add(ast[i2] + (i2 === 6 ? " (433)" : ""), av[i2], uranianMinorStyle(minorInfo(i2)?.id).sym, uranianMinorStyle(minorInfo(i2)?.id).col, skyPoint(T, i2 + 11)?.[0], i2);
+      add(ast[i2] + (i2 === 6 ? " (433)" : ""), av[i2], uranianMinorStyle(minorInfo(i2)?.id).sym, uranianMinorStyle(minorInfo(i2)?.id).col, skyPoint(T, i2 + 11)?.[0], i2, uranianSymbolismId("asteroid", minorInfo(i2)?.id));
   const uSensitiveDefs=[
    ['vertex','Vertex','Vx'],
    ['antiV','Anti-Vertex','AV'],
@@ -5547,7 +5548,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
      natal.get(key),
      tag,
      '#155a73',
-     transit.get(key)
+     transit.get(key), undefined, uranianSymbolismId("sensitive", key)
     );
    }
   }
