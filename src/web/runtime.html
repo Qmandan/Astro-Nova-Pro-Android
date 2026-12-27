@@ -5369,7 +5369,7 @@ function uranianTimedTable(rows,layers,d,orb) {
 }
 function uranianExtraPoints(j,engine) {
   const labels=names.slice(11,17).concat(builtNames,userBodies.map(v=>v.n));
-  return uranianProvider().extras(j,engine,labels,uranianAsteroidSelection(cfg,labels.length),minorIds,userBodies,cfg.uh!==false);
+  return uranianProvider().extras(j,engine,labels,stableUranianSelection(labels.length),minorIds,userBodies,cfg.uh!==false);
 }
 function uranianCrossTable(A,B,labels,d,orb,options={}) {
   const r=uranianCrossPictures(A,B,labels,d,orb,{...options,limit:250});
@@ -5439,7 +5439,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     for (const [n,idx] of lotDisplayIndices(X.length-31).entries()){const i=idx+31;add(N[i],X[i],"L"+(n+1),"#a85921",uTransitLots.get("lot:"+idx+":"+N[i]));}
   if(cfg.uCustomLots)for(const [n,idx] of lotDisplayIndices(X.length-31,"personal").slice(0,8).entries()){const i=31+idx;add(N[i],X[i],"F"+(n+1),"#0c725d",uTransitLots.get("lot:"+idx+":"+N[i]));}
   let ast = names.slice(11, 17).concat(minorNames), av = A2.slice(11, 17).concat(minorVals);
-  for (let i2 of uranianAsteroidSelection(cfg,ast.length))
+  for (let i2 of stableUranianSelection(ast.length))
       add(ast[i2] + (i2 === 6 ? " (433)" : ""), av[i2], uranianMinorStyle(minorInfo(i2)?.id).sym, uranianMinorStyle(minorInfo(i2)?.id).col, skyPoint(T, i2 + 11)?.[0], i2);
   const uSensitiveDefs=[
    ['vertex','Vertex','Vx'],
@@ -5715,10 +5715,10 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   const visible = (k) => uv[k] ?? !["degree", "minute"].includes(k);
   s2 += '<details id="dialView" ' + (cfg.openDialView ? "open" : "") + '><summary>Kadran görünümü</summary><label>Derecelendirme yönü <select id="uDialDirection"><option value="ccw" ' + (!clockwise?"selected":"") + '>Saat yönünün tersine</option><option value="cw" ' + (clockwise?"selected":"") + '>Saat yönünde</option></select></label><div class="vpGrid">' + Object.entries(fields2).map(([k, n2]) => '<label><input type="checkbox" data-dv="' + k + '" ' + (visible(k) ? "checked" : "") + ">" + n2 + "</label>").join("") + "</div><small>Cisim değerleri seçili kadrana göre gösterilir. Kuzey 0° sabittir.</small></details>";
   s2 += box(button("gotoPics", "Gezegen resimlerine git"));
-  s2 +=  '<details id="uAstPick" '+(cfg.openUA?'open':'')+'><summary>Asteroid seçimi · '+uranianAsteroidSelection(cfg,ast.length).length+' / '+ast.length+' seçili</summary>' +
+  s2 +=  '<details id="uAstPick" '+(cfg.openUA?'open':'')+'><summary>Asteroid seçimi · '+stableUranianSelection(ast.length).length+' / '+ast.length+' seçili</summary>' +
     '<div><button type="button" data-ua-mode="default">Varsayılan 8</button> <button type="button" data-ua-mode="all">Tümünü seç</button> <button type="button" data-ua-mode="none">Temizle</button></div>' +
     box(
-    ast.map((n2, i2) => '<span class="minorPick"><input type=checkbox aria-label="' + esc(n2) + ' seç" data-u="ua' + i2 + '" ' + (cfg["ua" + i2] ?? (cfg.ua && i2 < 8) ? "checked" : "") + ">" + infoButton(i2, n2) + "</span>").join("")
+    ast.map((n2, i2) => '<span class="minorPick"><input type=checkbox aria-label="' + esc(n2) + ' seç" data-u="ua' + i2 + '" ' + (stableUranianSelected(i2) ? "checked" : "") + ">" + infoButton(i2, n2) + "</span>").join("")
   ) + "</details>";
   const {svg,layout}=renderUranianDial({list,q,d,clockwise,z,hits,visible,minorInfo,fourAxis:cfg.uFourAxis===true});
   s2 += "<div class=northInfo>↑ Kuzey sabit · 0°</div><div class=twocol><div class=wheel>" + svg + "</div><div id=utree>" + head("Orta nokta ağacı · " + esc(q.n)) + para(pos(z) + " · " + hits.length + " eşleşme · ±" + orb + "°") + para("Transit · " + p.transit + " " + p.tt + " UTC" + p.tz);
@@ -6201,15 +6201,21 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
       }
     );
     $("out").querySelectorAll('[data-ua-mode]').forEach(b=>b.onclick=()=>{
-      uranianAsteroidSelection(cfg,ast.length,b.dataset.uaMode);cfg.openUA=true;study();
+      stableUranianSelection(ast.length,b.dataset.uaMode);cfg.openUA=true;study();
     });
     $("out").querySelectorAll("[data-u]").forEach(
       (b) => b.onchange = (e3) => {
         e3.stopPropagation();
         let k = b.dataset.u;
-        cfg[k] = b.checked;
-        if (k === "ua")
-          range(ast.length).forEach((i2) => delete cfg["ua" + i2]);
+        if(/^ua\d+$/.test(k)){
+          stableUranianSet(Number(k.slice(2)),b.checked);
+        }else if(k==="ua"){
+          stableUranianSelection(
+           ast.length,b.checked?"default":"none"
+          );
+        }else{
+          cfg[k]=b.checked;
+        }
         cfg.openUA = !!$("uAstPick")?.open;
         study();
       }
@@ -9266,13 +9272,64 @@ function stableAsteroidSet(index,selected){
   cfg['ast'+index]=Boolean(selected);
 }
 
+function stableUranianSelected(index){
+ const id=stableAsteroidIds()[index];
+
+ if(!Number.isSafeInteger(id))return false;
+
+ const key='uaId_'+id;
+
+ if(typeof cfg[key]==='boolean')
+  return cfg[key];
+
+ if(index>=6+minorIds.length)return false;
+
+ return Boolean(
+  cfg['ua'+index]??(cfg.ua&&index<8)
+ );
+}
+
+function stableUranianSet(index,selected){
+ const id=stableAsteroidIds()[index];
+
+ if(!Number.isSafeInteger(id))return;
+
+ cfg['uaId_'+id]=Boolean(selected);
+
+ if(index<6+minorIds.length)
+  cfg['ua'+index]=Boolean(selected);
+}
+
+function stableUranianSelection(count,mode){
+ if(['default','all','none'].includes(mode)){
+  cfg.ua=mode==='default';
+
+  if(mode!=='all'){
+   Object.keys(cfg)
+    .filter(k=>/^uaId_\d+$/.test(k))
+    .forEach(k=>cfg[k]=false);
+  }
+
+  stableAsteroidIds().forEach((id,index)=>{
+   stableUranianSet(
+    index,
+    mode==='all'||(mode==='default'&&index<8)
+   );
+  });
+ }
+
+ return Array.from(
+  {length:count},(_,i)=>i
+ ).filter(stableUranianSelected);
+}
+
 function stableAsteroidScanSettings(){
  const settings={...cfg};
 
  stableAsteroidIds().forEach((id,index)=>{
   const selected=stableAsteroidSelected(index);
   settings['ast'+index]=selected;
-  settings['ua'+index]=selected;
+  settings['ua'+index]=stableUranianSelected(index);
  });
 
  return settings;

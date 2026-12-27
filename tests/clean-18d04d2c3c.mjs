@@ -54,6 +54,10 @@ for(let mask=0;mask<128;mask++){
    index,
    index<8||Boolean(mask&(1<<(index-8)))
   );
+  context.stableUranianSet(
+   index,
+   index<8||Boolean(mask&(1<<(index-8)))
+  );
  });
 
  const expected=ids.filter(
