@@ -5386,6 +5386,36 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     'Ca'+i]
   ]);
 
+  const uCuspDefs=Array.from(
+   {length:12},(_,i)=>[
+    'cusp'+i,
+    (i+1)+'. Ev başlangıcı',
+    'E'+(i+1)
+   ]
+  );
+
+  const uMidDefs=[];
+  const uMidIndices=[
+   ...Array.from({length:11},(_,i)=>i),
+   29,30
+  ];
+
+  for(let a=0;a<uMidIndices.length;a++){
+   for(let b=a+1;b<uMidIndices.length;b++){
+    const i=uMidIndices[a];
+    const j=uMidIndices[b];
+
+    uMidDefs.push([
+     i===29&&j===30?
+      'midACMC':'mid'+i+'-'+j,
+     names[i]+' / '+names[j],
+     (glyph[i]||names[i])+
+      '/'+(glyph[j]||names[j]),
+     i>=29||j>=29
+    ]);
+   }
+  }
+
   const uTimeKnown=
    !birthTimeUncertain(p.birthTimeStatus);
 
@@ -5461,6 +5491,39 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
    );
   }
 
+  for(const [key,name,tag,timeDependent]
+   of uCuspDefs.concat(uMidDefs)){
+
+   if(cfg['uSensitive_'+key]!==true)
+    continue;
+
+   if(!uTimeKnown&&
+      (key.startsWith('cusp')||timeDependent))
+    continue;
+
+   const natal=resolveContextIndicator(
+    key,{
+     positions:A2,
+     midpoint:shortArcMidpoint
+    }
+   );
+
+   const transit=resolveContextIndicator(
+    key,{
+     positions:B,
+     midpoint:shortArcMidpoint
+    }
+   );
+
+   if(!Number.isFinite(natal))
+    continue;
+
+   add(
+    name,natal,tag,
+    '#435876',transit
+   );
+  }
+
   let list = pts.filter(o=>Number.isFinite(o.x)&&o.x>=0&&o.x<360),
     q = list.find(o=>o.n===cfg.uFocus)||list[0];
   if(!q) return note("Geçerli natal konum yok.");
@@ -5521,6 +5584,26 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
     '</details>';
   }
 
+  s2+='<details><summary>Ev başlangıçları</summary>'+
+   box(uCuspDefs.map(([key,name])=>
+    check(
+     'uSensitive_'+key,
+     name,
+     cfg['uSensitive_'+key]===true
+    )
+   ).join(''))+
+   '</details>';
+
+  s2+='<details><summary>Seçilebilir orta noktalar</summary>'+
+   box(uMidDefs.map(([key,name])=>
+    check(
+     'uSensitive_'+key,
+     name,
+     cfg['uSensitive_'+key]===true
+    )
+   ).join(''))+
+   '</details>';
+
   const focusMode=Number(cfg.uAxisMode??0), focusRows=uranianFocusFilter(rows,focusMode,orb);
   s2 += '<details id="uFocusTree" '+(cfg.openFocusTree===true?'open':'')+'><summary>Odak eksen ağacı · '+esc(q.n)+' ('+focusRows.length+')</summary><label>Temas türü <select id="uAxisMode">'+['Tümü','Doğrudan','Karşı eksen','Dolaylı'].map((n,i)=>'<option value="'+i+'" '+(i===focusMode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Ortak orb: '+orb+'° · en yakın temas önce. Eşit eksenler Tümü altında gösterilir. Filtre yalnız bu tabloyu etkiler.</small>'+table(['Orta nokta çifti','Odak teması','Boylam','İşaretli fark','Natal','Transit'],focusRows.map(r=>[r.n,r.focusKind,pos(r.mid),(-r.gap).toFixed(6)+'°',r.natalDetail,r.transitDetail]))+'</details>';
   s2 += uranianPersonalTable(A2,B,uranianAries(J,E2),uranianAries(T,E2));
@@ -5530,7 +5613,10 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   if(unsafeNames.size)for(const o of pts)if(String(o.sym).match(/^L\d+$|^F\d+$/))unsafeNames.add(o.n);
   // Derived indicators require separate exact-time validation.
   for(const [,name] of
-   uSensitiveDefs.concat(uMirrorDefs,uLunarDefs))
+   uSensitiveDefs.concat(
+    uMirrorDefs,uLunarDefs,
+    uCuspDefs,uMidDefs
+   ))
    unsafeNames.add(name);
 
   const exactHits=unsafeNames.has(q.n)?[]:hits.filter(r=>!r.components?.some(n=>unsafeNames.has(n)));
