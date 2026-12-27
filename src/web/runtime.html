@@ -1081,6 +1081,7 @@ import {r40Paint} from './app/chart/pattern-overlay.mjs';
 import {r42Wheel} from './app/chart/study-helpers.mjs';
 import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
 import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from './api/uranian-symbolism-identity.mjs';
+import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
 import {decodeFormulaRecords,encodeFormulaRecords,formulaInputs,replaceFormula,normalizeFormulaRecords} from './api/formula-identity.mjs';
 import {fourAxisContacts,fourAxisGeometry,fourAxisPointer,fourAxisDrag} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
@@ -5395,6 +5396,26 @@ function uranianPersonalTable(natal, transit, ariesNatal, ariesTransit) {
   const fmt=x=>x===null?"—":pos(x);
   return '<details><summary>Altı kişisel nokta</summary><table><thead><tr><th>Gösterge</th><th>Natal</th><th>Transit</th></tr></thead><tbody>'+uranianPersonalPoints(natal,transit,ariesNatal,ariesTransit).map(r=>'<tr><td>'+r.name+'</td><td>'+fmt(r.natal)+'</td><td>'+fmt(r.transit)+'</td></tr>').join('')+'</tbody></table><small>Koç noktası tropikal 0° referansının seçili zodyaktaki karşılığıdır. —: veri yok veya uygulanamaz. Seçili zodyak ve Ay düğümü ayarı kullanılır.</small></details>';
 }
+function uranianAxisSymbolismPanel(list,q,d,orb){
+  try {
+    const personalEntries=JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}');
+    const limit=Math.min(orb,d/8);
+    const result=liveAxisSymbolism({points:list,focusId:q.symbolismId,dial:d,orb:limit,personalEntries});
+    const label=new Map(list.map(p=>[p.symbolismId,p.n]));
+    const line=(id,text)=>esc(label.get(id)??id)+' · '+esc(text);
+    const rows=result.rows.slice(0,30).map(row=>[
+      esc(row.names.map(v=>v.name).join(' · ')),
+      row.mathematical.bestOrb.toFixed(6)+'°',
+      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):' · Genel sembolizm'))).join('<br>')||'—',
+      row.personal.flatMap(v=>v.keywords.map(k=>line(v.pointId,k))).join('<br>')||'—',
+      row.componentSymbolism.missing.map(id=>esc(label.get(id)??id)).join(', ')||'—'
+    ]);
+    return '<details open id="uAxisSymbolsPanel"><summary>Odak · sembolik bileşenler ('+result.total+')</summary>'+
+      note('Natal dört kollu eksen ve orta noktalar · ±'+limit+'°. Tekil sembolik anlamlar birleşik kaynak yorumu veya bilimsel öngörü değildir. Gezegen resimleri bu tabloda taranmaz.')+
+      (result.total?table(['Bileşenler','Orb','Sözlük teması','Kişisel anahtar kelimeler','Sözlük kaydı yok'],rows):note('Bu orb içinde temas bulunamadı.'))+
+      (result.total>30?note('İlk 30 temas gösteriliyor; toplam '+result.total+'.'):'')+'</details>';
+  }catch(e){return note('Sembolik bileşenler görüntülenemedi: '+esc(e.message));}
+}
 function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   let d = scales[cfg.dial] || 90;
   setViewHash("#uranyen-" + d);
@@ -5613,7 +5634,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   }
 
   let list = pts.filter(o=>Number.isFinite(o.x)&&o.x>=0&&o.x<360),
-    q = list.find(o=>o.n===cfg.uFocus)||list[0];
+    q = selectLiveAxisFocus(list,cfg.uFocusId,cfg.uFocus);
   if(!q) return note("Geçerli natal konum yok.");
   let z=q.x, trans=pts.filter(o=>Number.isFinite(o.y)&&o.y>=0&&o.y<360&&o.n!=="Koç noktası"),
     rows=uranianMidpointRows(list,trans,z,d,orb);
@@ -5694,6 +5715,8 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
 
   const focusMode=Number(cfg.uAxisMode??0), focusRows=uranianFocusFilter(rows,focusMode,orb);
   s2 += '<details id="uFocusTree" '+(cfg.openFocusTree===true?'open':'')+'><summary>Odak eksen ağacı · '+esc(q.n)+' ('+focusRows.length+')</summary><label>Temas türü <select id="uAxisMode">'+['Tümü','Doğrudan','Karşı eksen','Dolaylı'].map((n,i)=>'<option value="'+i+'" '+(i===focusMode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Ortak orb: '+orb+'° · en yakın temas önce. Eşit eksenler Tümü altında gösterilir. Filtre yalnız bu tabloyu etkiler.</small>'+table(['Orta nokta çifti','Odak teması','Boylam','İşaretli fark','Natal','Transit'],focusRows.map(r=>[r.n,r.focusKind,pos(r.mid),(-r.gap).toFixed(6)+'°',r.natalDetail,r.transitDetail]))+'</details>';
+  s2+=box(check("uAxisSymbols","Odak sembolik bileşenlerini göster",cfg.uAxisSymbols===true));
+  if(cfg.uAxisSymbols===true)s2+=uranianAxisSymbolismPanel(list,q,d,orb);
   s2 += uranianPersonalTable(A2,B,uranianAries(J,E2),uranianAries(T,E2));
   s2 += uranianTimedTable(hits,uranianTimedLayers(A2,calc(secondaryProgressJD(J,T),E2).map(v=>v?.[0]),names,uranianExtraPoints(J,E2),uranianExtraPoints(secondaryProgressJD(J,T),E2)),d,orb);
   const unsafeNames=new Set(precisionNodeBlocked(10)?[names[10]]:[]);
@@ -6188,6 +6211,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
 
     function pick(i2) {
       cfg.uFocus = list[i2].n;
+      cfg.uFocusId = list[i2].symbolismId;
       study();
     }
     $("uAxisMode").onchange=e=>{e.stopPropagation();cfg.uAxisMode=+e.target.value;study();};
@@ -10999,7 +11023,7 @@ if(charts&&!location.hash){
   // Only reusable method/display options may be stored, never a person's data,
   // event history, chart dates, search text, relocation coordinates or playback position.
   const preferenceKey="anDesignModulePrefs";
-  const reuseKeys=new Set("afBonus afMode angleRule angleX approach ascS asp aspectBand scanSource astStation axisRule bonus bspTolerance comHouse contactCosmoOrb contactFamily contactGraphDays contactGraphMoving contactGraphPlanet contactGraphSecond contactGraphTargets contactSolarMethod davGeo dialFocus dirKey eSpan eVoc edays elA elB eleAsp extra fine firdarNodes graphBody harm harmOrigin horaryOrb horizon horizonDays houseE how interval matrix minorAsp natalMatrixFilter modulo moonS motion mover order pane parA parB parKind parRadius parScope pasp pattern patternAspectOrb patternFamily patternOrb period picFilter picTransit picType pkey plimit pm pointSet preDays primaryTarget psense questionHouse r30Days r31Beam r31Burnt r31DayLord r31ElOrb r31Home r31Hour r31HourDay r31HouseGate r31MoonMal r31Next r31Phase r31Speed r31Topic r31TopicGate r32Method r32Prom r32RectShow r33ParDistance r33StarContact r34Ayan r34D60 r34DashaMethod r35AVBody r35AVOccupancy r35AVView r35Drishti r36Body r36Mercury r36View r37Extended r38Gaja r38Karaka r38Kema r38YogaAll r40Orbs r42Draw r42Focus r42House radius rate rdays relExactDays relExtraExact relForecastMode relForecastOrb relMinorOrb relUDial relUMixed relUOrb retroE returnDir returnN riseRule rplanet sens sense set single span stepAnim stepE stepR stride sunE synth temper tr trCusps trSet track tripMode uAxisMode uCustomLots uFocus ua uh ul uxDays uxOffset uxProgress uxSolar varga vocBodies vocClock vocDays weekday widthR zrContext".split(" "));
+  const reuseKeys=new Set("afBonus afMode angleRule angleX approach ascS asp aspectBand scanSource astStation axisRule bonus bspTolerance comHouse contactCosmoOrb contactFamily contactGraphDays contactGraphMoving contactGraphPlanet contactGraphSecond contactGraphTargets contactSolarMethod davGeo dialFocus dirKey eSpan eVoc edays elA elB eleAsp extra fine firdarNodes graphBody harm harmOrigin horaryOrb horizon horizonDays houseE how interval matrix minorAsp natalMatrixFilter modulo moonS motion mover order pane parA parB parKind parRadius parScope pasp pattern patternAspectOrb patternFamily patternOrb period picFilter picTransit picType pkey plimit pm pointSet preDays primaryTarget psense questionHouse r30Days r31Beam r31Burnt r31DayLord r31ElOrb r31Home r31Hour r31HourDay r31HouseGate r31MoonMal r31Next r31Phase r31Speed r31Topic r31TopicGate r32Method r32Prom r32RectShow r33ParDistance r33StarContact r34Ayan r34D60 r34DashaMethod r35AVBody r35AVOccupancy r35AVView r35Drishti r36Body r36Mercury r36View r37Extended r38Gaja r38Karaka r38Kema r38YogaAll r40Orbs r42Draw r42Focus r42House radius rate rdays relExactDays relExtraExact relForecastMode relForecastOrb relMinorOrb relUDial relUMixed relUOrb retroE returnDir returnN riseRule rplanet sens sense set single span stepAnim stepE stepR stride sunE synth temper tr trCusps trSet track tripMode uAxisMode uAxisSymbols uCustomLots uFocus uFocusId ua uh ul uxDays uxOffset uxProgress uxSolar varga vocBodies vocClock vocDays weekday widthR zrContext".split(" "));
   const reusable=k=>reuseKeys.has(k)||/^(?:ua|ast)\d{1,3}$/.test(k);
   const defaultsCalc=Object.fromEntries(calcKeys.map(k=>[k,[...fields[k].options].find(o=>o.defaultSelected)?.value??fields[k].options[0].value]));
   function validateModulePrefs(v){
@@ -11018,7 +11042,7 @@ if(charts&&!location.hash){
     if(n===page&&!$("studio").hidden)for(const e of $("out")?.querySelectorAll("[data-key],[data-text],[data-u],[data-ast]")||[]){
       const k=e.dataset.key??e.dataset.text??e.dataset.u??("ast"+e.dataset.ast);if(reusable(k))keys.add(k);
     }
-    if(n===17)for(const k of Object.keys(cfg))if(/^(?:ua\d*|uh|ul|uFocus|uAxisMode|uCustomLots|uxDays|uxOffset|uxProgress|uxSolar|dialFocus|picFilter|picTransit|picType)$/.test(k))keys.add(k);
+    if(n===17)for(const k of Object.keys(cfg))if(/^(?:ua\d*|uh|ul|uFocus|uFocusId|uAxisMode|uAxisSymbols|uCustomLots|uxDays|uxOffset|uxProgress|uxSolar|dialFocus|picFilter|picTransit|picType)$/.test(k))keys.add(k);
     if(n===13||n===14)for(const k of ["afBonus","afMode"])keys.add(k);
     if(n===60||$("out")?.querySelector("[data-r40]"))keys.add("r40Orbs");
     return keys;
