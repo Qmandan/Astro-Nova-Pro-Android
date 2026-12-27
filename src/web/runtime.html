@@ -9270,8 +9270,9 @@ function stableAsteroidScanSettings(){
  const settings={...cfg};
 
  stableAsteroidIds().forEach((id,index)=>{
-  settings['ast'+index]=
-   stableAsteroidSelected(index);
+  const selected=stableAsteroidSelected(index);
+  settings['ast'+index]=selected;
+  settings['ua'+index]=selected;
  });
 
  return settings;
