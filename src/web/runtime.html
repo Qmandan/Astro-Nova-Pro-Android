@@ -1084,6 +1084,7 @@ import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from
 import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
 import {publishedPictureInterpretations} from './api/axis-source-catalog.mjs';
 import {listPriorityIndicators,searchPriorityIndicators,describePriorityCombination,priorityCatalogStats,priorityReferenceSources,prioritySourceCoverage} from './api/priority-interpretations.mjs';
+import {listCurrentPriorityIndicators,searchCurrentPriorityIndicators,currentPrioritySourceCoverage} from './api/priority-source-audit.mjs';
 import {synthesizePictureRows} from './api/picture-symbolic-synthesis.mjs';
 import {createPersonalCommentLibrary,PERSONAL_COMMENT_KEY,parsePersonalCommentBackup,mergePersonalCommentBackups,personalPairId} from './api/personal-comment-library.mjs';
 import {personalCommentButton,mountPersonalCommentViews} from './api/personal-comment-ui.mjs';
@@ -5416,23 +5417,25 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-personal-comment-manager'))views.manager();else views.editor(b.dataset.personalCommentId,b.dataset.personalCommentLabel);
 },true);
 function priorityLibraryPanel(focusId){
- const items=listPriorityIndicators(),stats=priorityCatalogStats();
- const coverage=typeof prioritySourceCoverage==='function'?prioritySourceCoverage():null;
+ const items=typeof listCurrentPriorityIndicators==='function'?listCurrentPriorityIndicators():listPriorityIndicators(),stats=priorityCatalogStats();
+ const coverage=typeof currentPrioritySourceCoverage==='function'?currentPrioritySourceCoverage():typeof prioritySourceCoverage==='function'?prioritySourceCoverage():null;
  const start=items.some(v=>v.id===focusId)?focusId:'planet:sun';
  const other=start==='planet:moon'?'planet:sun':'planet:moon';
  const options=(items,selected)=>items.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===selected?'selected':'')+'>'+esc(v.name)+(v.category==='minor-body'?' · '+esc(v.id.slice(9)):'')+'</option>').join('');
  return '<details id="uInterpretationLibrary"><summary>Yorum kütüphanesi · '+stats.indicatorCount+' gösterge</summary>'+
  '<button type="button" data-personal-comment-manager>Kişisel yorumlarım</button>'+
  (coverage?'<p>Kaynaktan özetlenen: '+coverage.sourcedPlanets+'/'+coverage.planets+' gezegen · '+coverage.sourcedMinorBodies+'/'+coverage.minorBodies+' küçük gök cismi · '+coverage.exactPublishedPictures+' gezegen resmi. Kalan '+coverage.pendingMinorBodies+' küçük gök cisminde bağımsız astrolojik kaynak doğrulaması bekliyor.</p>':'')+
+ (coverage?.communityRecords?'<p>Topluluk derlemesi: '+coverage.communityMinorBodies+' gösterge (kaynaklı kapsama dahil değil).</p>':'')+
+ (coverage?.pendingNames?'<label>Kaynak durumu <select id="uLibrarySourceFilter"><option value="all">Tümü</option><option value="sourced">Kaynaklı</option><option value="pending">Kaynak araştırması bekliyor</option><option value="community">Topluluk derlemesi</option></select></label>':'')+
  '<label>Gösterge ara <input id="uLibraryQuery" type="search" placeholder="İsim, MPC numarası, tema, yazar"></label>'+
  '<label>Odak <select id="uLibraryFocus">'+options(items,start)+'</select></label>'+
- '<label>İlişkili gösterge <select id="uLibraryOther">'+options(items,other)+'</select></label>'+
+ '<label>İlişkili gösterge <select id="uLibraryOther"><option value="">Yok · tekil yorum</option>'+options(items,other)+'</select></label>'+
  '<label>İkinci bileşen (orta nokta)<select id="uLibraryThird"><option value="">Yok · ikili yorum</option>'+options(items,'')+'</select></label>'+
  '<div id="uLibraryResult" aria-live="polite">'+priorityLibraryResult(items,start,[other])+'</div></details>';
 }
 function priorityLibraryResult(items,focus,components){
  const selected=items.filter(v=>[focus,...components].includes(v.id)),words=readPersonalPictureEntries();
- const meaningRows=selected.flatMap(v=>v.meanings.map(m=>[esc(v.name),esc(m.text),m.type==='sourced'?esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='mythological'?'Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='legacy-editorial'?'Mevcut sözlük · kaynak doğrulaması bekliyor':'Genel sembolizm']));
+ const meaningRows=selected.flatMap(v=>v.meanings.map(m=>[esc(v.name),esc(m.text),m.type==='sourced'?esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='community-reference'?'Topluluk derlemesi (bağımsız doğrulama bekliyor) · '+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='mythological'?'Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='legacy-editorial'?'Mevcut sözlük · kaynak doğrulaması bekliyor':'Genel sembolizm']));
  const notes=selected.filter(v=>v.category==='minor-body'&&Object.hasOwn(words,v.id.slice(9))&&typeof words[v.id.slice(9)]==='string'&&words[v.id.slice(9)].trim()).map(v=>[esc(v.name),esc(words[v.id.slice(9)])]);
  const combination=describePriorityCombination(focus,components);
  const references=priorityReferenceSources(focus,components);
@@ -5448,20 +5451,23 @@ function priorityLibraryResult(items,focus,components){
   }
  }
  return head('Gösterge anlamları')+table(['Gösterge','Tema','Kaynak / durum'],meaningRows)+
- (combination?head(combination.detail?'Gezegen–asteroit · ayrıntılı editoryal sentez':combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):note('Farklı göstergeler seçin.'))+
+ (combination?head(combination.detail?'Gezegen–asteroit · ayrıntılı editoryal sentez':combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):components.length?note('Farklı göstergeler seçin.'):'' )+
  (references.length?head('Kaynaklı birleşik referans')+note('Bu bir katalog kaydıdır, seçili haritada temas tespit edildiği anlamına gelmez.')+table(['Tema','Kaynak','Kapsam'],references.map(v=>[esc(v.text),esc(v.source.author+' · '+v.source.reference)+' · '+esc(v.source.url),esc(360/v.source.harmonic+'° katları · ±'+v.source.maxOrb+'° · natal')])):'')+
  (notes.length?head('Kişisel anahtar kelimeler')+table(['Gösterge','Kişisel kayıt'],notes):'')+personalControls;
 }
 function bindPriorityLibrary(){
  const root=$('uInterpretationLibrary');if(!root)return;
- const items=listPriorityIndicators(),focus=$('uLibraryFocus'),other=$('uLibraryOther'),third=$('uLibraryThird'),query=$('uLibraryQuery'),out=$('uLibraryResult');
- const render=()=>{out.innerHTML=priorityLibraryResult(items,focus.value,[other.value,...(third.value?[third.value]:[])]);};
- query.oninput=e=>{e.stopPropagation();const keep=focus.value,found=searchPriorityIndicators(query.value);
+ const items=typeof listCurrentPriorityIndicators==='function'?listCurrentPriorityIndicators():listPriorityIndicators(),focus=$('uLibraryFocus'),other=$('uLibraryOther'),third=$('uLibraryThird'),query=$('uLibraryQuery'),out=$('uLibraryResult');
+ const filter=$('uLibrarySourceFilter');
+ const render=()=>{third.disabled=!other.value;if(!other.value)third.value='';out.innerHTML=priorityLibraryResult(items,focus.value,other.value?[other.value,...(third.value?[third.value]:[])]:[]);};
+ const filterItems=()=>{const keep=focus.value,found=typeof searchCurrentPriorityIndicators==='function'?searchCurrentPriorityIndicators(query.value,'tr',filter?.value??'all'):searchPriorityIndicators(query.value);
   focus.replaceChildren();for(const v of found){const option=document.createElement('option');option.value=v.id;option.textContent=v.name+(v.category==='minor-body'?' · '+v.id.slice(9):'');focus.append(option);}
   if(found.some(v=>v.id===keep))focus.value=keep;
   if(!found.length)out.textContent='Gösterge bulunamadı.';else render();
  };
- root.addEventListener('change',e=>{e.stopPropagation();if(focus.value)render();});
+ query.oninput=e=>{e.stopPropagation();filterItems();};
+ if(filter)filter.onchange=e=>{e.stopPropagation();filterItems();};
+ root.addEventListener('change',e=>{e.stopPropagation();if(e.target!==filter&&focus.value)render();});
 }
 function uranianAxisSymbolismPanel(list,q,d,orb){
   try {
@@ -5473,7 +5479,7 @@ function uranianAxisSymbolismPanel(list,q,d,orb){
     const rows=result.rows.slice(0,30).map(row=>[
       esc(row.names.map(v=>v.name).join(' · '))+(typeof personalCommentButton==='function'?personalCommentButton(row.mathematical.pointIds.length===2?personalPairId(...row.mathematical.pointIds):row.mathematical.pointIds.length===3?uranianPictureId(3,q.symbolismId,row.mathematical.pointIds.filter(id=>id!==q.symbolismId)):null,row.names.map(v=>v.name).join(' · ')):'') ,
       row.mathematical.bestOrb.toFixed(6)+'°',
-      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):m.type==='mythological'?' · Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' / '+m.reference):m.type==='legacy-editorial'?' · Mevcut sözlük (doğrulama bekliyor)':' · Genel sembolizm'))).join('<br>')||'—',
+      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):m.type==='community-reference'?' · Topluluk derlemesi (doğrulama bekliyor) · '+esc(m.author+' / '+m.reference):m.type==='mythological'?' · Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' / '+m.reference):m.type==='legacy-editorial'?' · Mevcut sözlük (doğrulama bekliyor)':' · Genel sembolizm'))).join('<br>')||'—',
       row.personal.flatMap(v=>v.keywords.map(k=>line(v.pointId,k))).join('<br>')||'—',
       row.sourced.map(v=>esc(v.text)+' · '+esc(v.author+' / '+v.reference)+(v.url?' · '+esc(v.url):'')).join('<br>')||'—',
       row.componentSymbolism.missing.map(id=>esc(label.get(id)??id)).join(', ')||'—',
