@@ -3,6 +3,8 @@
 import {uranianPictureId} from './uranian-symbolism-identity.mjs';
 import {additionalPublishedAxisRecords} from './axis-additional-sources.mjs';
 
+import {b14PublishedAxisRecords} from './axis-b14-sources.mjs';
+
 const source=Object.freeze({
  author:'Julian Venables',
  title:'Happiness and the ‘inner marriage’ of the Sun/Moon midpoint',
@@ -47,7 +49,8 @@ const allRecords=[...records,...extendedRecords];
 const currentRecords=[...allRecords,...additionalPublishedAxisRecords];
 const index=new Map();
 const ids=new Set();
-for(const r of currentRecords){
+const expandedRecords=[...currentRecords,...b14PublishedAxisRecords];
+for(const r of expandedRecords){
  if(!r.pictureId||ids.has(r.id)||![4,8].includes(r.source.harmonic)||!Number.isFinite(r.source.maxOrb)||r.source.maxOrb<0)
   throw Error('Invalid published axis catalog record: '+r.id);
  ids.add(r.id);
@@ -61,6 +64,10 @@ export function listPublishedAxisSources({includeExtended=false}={}){
 export function listAllPublishedAxisSources(){return listPublishedAxisSources({includeExtended:true});}
 export function listPublishedAxisCatalog(){
  return currentRecords.map(r=>({...r,pair:[...r.pair],source:{...r.source}}));
+}
+
+export function listExpandedPublishedAxisCatalog(){
+ return expandedRecords.map(r=>({...r,pair:[...r.pair],source:{...r.source}}));
 }
 
 // Conditions are assessed using existing calculated observation longitudes.

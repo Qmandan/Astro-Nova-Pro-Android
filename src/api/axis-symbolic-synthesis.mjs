@@ -1,6 +1,6 @@
 // Pure symbolic presentation: consumes existing identities and observations.
 // Never generates positions, predictions, or new published interpretations.
-import {getIndicatorSymbolism} from './indicator-symbolism.mjs';
+import {getExpandedIndicatorSymbolism} from './indicator-symbolism.mjs';
 import {describePriorityCombination} from './priority-interpretations.mjs';
 
 export function synthesizeRelation({relationId,focusId,pointIds,labels=[],sourced=[],personal=[],locale='tr',scope='natal'}){
@@ -10,7 +10,7 @@ export function synthesizeRelation({relationId,focusId,pointIds,labels=[],source
  const tr=locale==='tr',names=new Map(labels.map(v=>[v.id,v.name]));
  const ids=[focusId,...new Set(pointIds.filter(id=>id!==focusId))];
  const members=ids.map(id=>{
-  const meanings=getIndicatorSymbolism(id,locale);
+  const meanings=getExpandedIndicatorSymbolism(id,locale);
   const keywords=[...new Set(personal.filter(v=>v.pointId===id).flatMap(v=>v.keywords).filter(v=>typeof v==='string'&&v.trim()).map(v=>v.trim()))];
   return {pointId:id,name:String(names.get(id)??id),role:id===focusId?'focus':'component',meanings,keywords};
  });

@@ -1083,7 +1083,7 @@ import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
 import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from './api/uranian-symbolism-identity.mjs';
 import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
 import {publishedPictureInterpretations} from './api/axis-source-catalog.mjs';
-import {listPriorityIndicators,searchPriorityIndicators,describePriorityCombination,priorityCatalogStats,priorityReferenceSources} from './api/priority-interpretations.mjs';
+import {listPriorityIndicators,searchPriorityIndicators,describePriorityCombination,priorityCatalogStats,priorityReferenceSources,prioritySourceCoverage} from './api/priority-interpretations.mjs';
 import {synthesizePictureRows} from './api/picture-symbolic-synthesis.mjs';
 import {createPersonalCommentLibrary,PERSONAL_COMMENT_KEY,parsePersonalCommentBackup,mergePersonalCommentBackups,personalPairId} from './api/personal-comment-library.mjs';
 import {personalCommentButton,mountPersonalCommentViews} from './api/personal-comment-ui.mjs';
@@ -5417,12 +5417,14 @@ document.addEventListener('click',e=>{
 },true);
 function priorityLibraryPanel(focusId){
  const items=listPriorityIndicators(),stats=priorityCatalogStats();
+ const coverage=typeof prioritySourceCoverage==='function'?prioritySourceCoverage():null;
  const start=items.some(v=>v.id===focusId)?focusId:'planet:sun';
  const other=start==='planet:moon'?'planet:sun':'planet:moon';
  const options=(items,selected)=>items.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===selected?'selected':'')+'>'+esc(v.name)+(v.category==='minor-body'?' · '+esc(v.id.slice(9)):'')+'</option>').join('');
  return '<details id="uInterpretationLibrary"><summary>Yorum kütüphanesi · '+stats.indicatorCount+' gösterge</summary>'+
  '<button type="button" data-personal-comment-manager>Kişisel yorumlarım</button>'+
- '<label>Gösterge ara <input id="uLibraryQuery" type="search" placeholder="İsim, MPC numarası, tema"></label>'+
+ (coverage?'<p>Kaynaktan özetlenen: '+coverage.sourcedPlanets+'/'+coverage.planets+' gezegen · '+coverage.sourcedMinorBodies+'/'+coverage.minorBodies+' küçük gök cismi · '+coverage.exactPublishedPictures+' gezegen resmi. Kalan '+coverage.pendingMinorBodies+' küçük gök cisminde bağımsız astrolojik kaynak doğrulaması bekliyor.</p>':'')+
+ '<label>Gösterge ara <input id="uLibraryQuery" type="search" placeholder="İsim, MPC numarası, tema, yazar"></label>'+
  '<label>Odak <select id="uLibraryFocus">'+options(items,start)+'</select></label>'+
  '<label>İlişkili gösterge <select id="uLibraryOther">'+options(items,other)+'</select></label>'+
  '<label>İkinci bileşen (orta nokta)<select id="uLibraryThird"><option value="">Yok · ikili yorum</option>'+options(items,'')+'</select></label>'+

@@ -2,8 +2,8 @@
 // Pair and midpoint templates do not calculate aspects or imply a chart hit.
 import {priorityAsteroidThemes} from './priority-asteroid-themes.mjs';
 import {planetSymbolism} from './planet-symbolism.mjs';
-import {getIndicatorSymbolism} from './indicator-symbolism.mjs';
-import {listPublishedAxisCatalog} from './axis-source-catalog.mjs';
+import {getExpandedIndicatorSymbolism} from './indicator-symbolism.mjs';
+import {listExpandedPublishedAxisCatalog} from './axis-source-catalog.mjs';
 import {describePlanetMinorDetail} from './priority-interpretation-detail.mjs';
 import {uranianPictureId} from './uranian-symbolism-identity.mjs';
 
@@ -65,7 +65,7 @@ export function listPriorityIndicators(locale='tr'){
  if(!['tr','en'].includes(locale))throw RangeError('Invalid locale');
  return ids.map(id=>{
   const p=planetSymbolism.get(id.slice(7)),a=ast.get(id);
-  return {id,name:a?.name??(locale==='tr'?p.nameTr:p.nameEn),category:a?'minor-body':'planet',meanings:getIndicatorSymbolism(id,locale)};
+  return {id,name:a?.name??(locale==='tr'?p.nameTr:p.nameEn),category:a?'minor-body':'planet',meanings:getExpandedIndicatorSymbolism(id,locale)};
  });
 }
 export function describePriorityCombination(focusId,components,locale='tr'){
@@ -91,12 +91,24 @@ export function priorityCatalogStats(){return {planets:10,minorBodies:88,indicat
 export function searchPriorityIndicators(query='',locale='tr'){
  const fold=s=>String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
  const tokens=fold(query).trim().split(/\s+/).filter(Boolean);
- return listPriorityIndicators(locale).filter(r=>tokens.every(t=>fold([r.id,r.name,...r.meanings.flatMap(v=>[v.tr,v.en,v.text])].join(' ')).includes(t)));
+ return listPriorityIndicators(locale).filter(r=>tokens.every(t=>fold([r.id,r.name,...r.meanings.flatMap(v=>[v.tr,v.en,v.text,v.author,v.reference])].join(' ')).includes(t)));
 }
 export function priorityReferenceSources(focusId,components,locale='tr'){
  if(!['tr','en'].includes(locale))throw RangeError('Invalid locale');
  if(!Array.isArray(components)||components.length!==2)return [];
  const pictureId=uranianPictureId(3,focusId,components);
  // Catalog reference, not an assertion of a calculated contact.
- return listPublishedAxisCatalog().filter(r=>r.pictureId===pictureId).map(r=>({...r,text:r[locale],type:'published-reference',matchedChart:false}));
+ return listExpandedPublishedAxisCatalog().filter(r=>r.pictureId===pictureId).map(r=>({...r,text:r[locale],type:'published-reference',matchedChart:false}));
+}
+
+// Coverage counts indicators, not overlapping texts or possible combinations.
+export function prioritySourceCoverage(locale='tr'){
+ const items=listPriorityIndicators(locale),sourced=v=>v.meanings.some(m=>m.type==='sourced');
+ const planets=items.filter(v=>v.category==='planet'),minor=items.filter(v=>v.category==='minor-body');
+ return {sourcedPlanets:planets.filter(sourced).length,planets:planets.length,
+  sourcedMinorBodies:minor.filter(sourced).length,minorBodies:minor.length,
+  pendingMinorBodies:minor.filter(v=>!sourced(v)).length,
+  sourcedIndividualRecords:items.flatMap(v=>v.meanings).filter(m=>m.type==='sourced').length,
+  mythologicalRecords:items.flatMap(v=>v.meanings).filter(m=>m.type==='mythological').length,
+  exactPublishedPictures:listExpandedPublishedAxisCatalog().length};
 }
