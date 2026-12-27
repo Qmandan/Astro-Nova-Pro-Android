@@ -1011,6 +1011,8 @@ import {createAsteroidCatalogLoader} from './api/asteroid-catalog-loader.mjs';
 import {createAsteroidLibrary} from './api/asteroid-library.mjs';
 import {createAsteroidEphemerisStorage} from './api/asteroid-ephemeris-storage.mjs';
 import {validateAsteroidFile} from './api/asteroid-ephemeris.mjs';
+import {restoreAsteroidEphemeris} from './api/asteroid-ephemeris-restore.mjs';
+import {probeAsteroidPosition} from './api/asteroid-ephemeris-probe.mjs';
 import {chartEngine as anpSharedEngine} from './api/chart-engine.mjs';
 import {renderAssignedNatal as anpRenderNatal, renderCurrentUiRings as anpRenderRings, renderCurrentMainRing as anpRenderMainRing, renderCurrentMainFrame as anpRenderMainFrame, renderCurrentMainRim as anpRenderMainRim, renderCurrentMainAspects as anpRenderMainAspects, renderPreparedProfection as anpRenderProfection, renderAssignedPoints as anpRenderPoints} from './api/render-engine.mjs';
 import {prepareOverlayHouses as anpPrepareOverlayHouses, prepareRingData as anpPrepareRings, prepareMainAspects as anpPrepareMainAspects, selectedIndicatorAspects, selectedMatrixHit, positionalPairs, prepareMainIndicators as anpPrepareMainIndicators, preparePointHouses as anpPreparePointHouses} from './api/ring-data.mjs';
@@ -2783,6 +2785,7 @@ const asteroidCatalogLoader=createAsteroidCatalogLoader();
 const personalAsteroidLibrary=createAsteroidLibrary();
 const asteroidEphemerisStorage=createAsteroidEphemerisStorage();
 let asteroidUploadBusy=false;
+let asteroidRestoreReport=null;
 var $ = (id) => document.getElementById(id);
 var html = (id, t2) => $(id).innerHTML = t2;
 var icons = {
@@ -3506,6 +3509,76 @@ try {
   sw = null;
   $("sub").textContent = "Motor başlatılamadı · " + e3.message.slice(0, 180);
   console.error(e3);
+}
+
+if(sw){
+ try{
+  const asteroidEngine=sw;
+
+  asteroidRestoreReport=await restoreAsteroidEphemeris({
+   storage:asteroidEphemerisStorage,
+   maxFiles:Math.max(0,66-userBodies.length),
+   excludedIds:[
+    1,2,3,4,2060,5145,
+    ...minorIds,
+    ...userBodies.map(v=>v.id)
+   ],
+
+   install(meta,bytes){
+    installMinorFile(
+     asteroidEngine,meta.name,bytes
+    );
+   },
+
+   async verify(meta){
+    const result=await probeAsteroidPosition({
+     id:meta.id,
+     calculate:(jd,id)=>
+      readMinorVector(asteroidEngine,jd,id)
+    });
+
+    if(!result.available)return null;
+
+    const name=String(
+     readMinorName(asteroidEngine,meta.id)||meta.id
+    ).replace(/[^A-Za-z0-9 .()-]/g,"").slice(0,40);
+
+    return {
+     name,
+     longitude:result.longitude
+    };
+   },
+
+   uninstall(meta){
+    removeMinorFile(
+     asteroidEngine,meta.path
+    );
+   }
+  });
+
+  for(const record of asteroidRestoreReport.loaded){
+   userBodies.push({
+    id:record.id,
+    n:record.id+" "+record.name
+   });
+  }
+
+  console.info(
+   "Asteroid efemeris geri yükleme:",
+   asteroidRestoreReport.loaded.length,
+   "başarılı,",
+   asteroidRestoreReport.failed.length,
+   "başarısız,",
+   asteroidRestoreReport.skipped.length,
+   "atlandı"
+  );
+
+ }catch(error){
+  console.warn(
+   "Asteroid efemeris geri yüklenemedi:",
+   error
+  );
+ }
 }
 var playing;
 var reportParts = [];
