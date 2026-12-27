@@ -1082,6 +1082,7 @@ import {r42Wheel} from './app/chart/study-helpers.mjs';
 import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
 import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from './api/uranian-symbolism-identity.mjs';
 import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
+import {publishedPictureInterpretations} from './api/axis-source-catalog.mjs';
 import {decodeFormulaRecords,encodeFormulaRecords,formulaInputs,replaceFormula,normalizeFormulaRecords} from './api/formula-identity.mjs';
 import {fourAxisContacts,fourAxisGeometry,fourAxisPointer,fourAxisDrag} from './api/four-axis.mjs';
 import {atlas_default, init_atlas} from './app/data/atlas.mjs';
@@ -5408,11 +5409,12 @@ function uranianAxisSymbolismPanel(list,q,d,orb){
       row.mathematical.bestOrb.toFixed(6)+'°',
       row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):' · Genel sembolizm'))).join('<br>')||'—',
       row.personal.flatMap(v=>v.keywords.map(k=>line(v.pointId,k))).join('<br>')||'—',
+      row.sourced.map(v=>esc(v.text)+' · '+esc(v.author+' / '+v.reference)+(v.url?' · '+esc(v.url):'')).join('<br>')||'—',
       row.componentSymbolism.missing.map(id=>esc(label.get(id)??id)).join(', ')||'—'
     ]);
-    return '<details open id="uAxisSymbolsPanel"><summary>Odak · sembolik bileşenler ('+result.total+')</summary>'+
-      note('Natal dört kollu eksen ve orta noktalar · ±'+limit+'°. Tekil sembolik anlamlar birleşik kaynak yorumu veya bilimsel öngörü değildir. Gezegen resimleri bu tabloda taranmaz.')+
-      (result.total?table(['Bileşenler','Orb','Sözlük teması','Kişisel anahtar kelimeler','Sözlük kaydı yok'],rows):note('Bu orb içinde temas bulunamadı.'))+
+    return '<details open id="uAxisSymbolsPanel"><summary>Odak · sembolik bileşenler ('+result.total+'; kaynaklı '+result.sourcedCount+')</summary>'+
+      note('Natal dört kollu eksen ve orta noktalar · ±'+limit+'°. Tekil sembolik anlamlar birleşik kaynak yorumu veya bilimsel öngörü değildir. Kaynaklı birleşik kayıtlar ayrı sütunda; diğer gezegen resimleri burada taranmaz.')+
+      (result.total?table(['Bileşenler','Orb','Sözlük teması','Kişisel anahtar kelimeler','Birleşik kaynak yorumu','Sözlük kaydı yok'],rows):note('Bu orb içinde temas bulunamadı.'))+
       (result.total>30?note('İlk 30 temas gösteriliyor; toplam '+result.total+'.'):'')+'</details>';
   }catch(e){return note('Sembolik bileşenler görüntülenemedi: '+esc(e.message));}
 }
@@ -6558,12 +6560,14 @@ function planetPictures(list,q,trans,d,dist){
   ])+choose('picTransit','Odak',['Natal','Transit'])+choose('picFilter','Sonuç',['Orb içindekiler','En yakın 50','Transit tetiklenenler']));
   if(!uValid(x))return h+note('Bu odağın konumu yok. Natal odağı veya başka bir göstergeyi seçin.')+'</section>';
   const {rows,count}=uranianPictureRows(list,q,trans,d,orb,kind,filter,x,{identify:uranianPictureId});
+  const matched=cfg.uAxisSymbols===true?publishedPictureInterpretations(rows,{kind,focusLongitude:x,orbLimit:orb,scope:cfg.picTransit?'transit':'natal'}):[];
+  const sourcePanel=matched.length?'<details><summary>Kaynaklı gezegen resmi yorumları ('+matched.length+')</summary>'+note('Yalnızca gösterilen, natal, kaynak kapsamındaki denklemler. Sembolik özet; bilimsel öngörü değildir.')+table(['Gezegen resmi','Orb','Kaynaklı sembolik özet','Kaynak'],matched.flatMap(r=>r.sources.map(v=>[esc(r.name),deg(r.orb),esc(v.text),esc(v.author+' · '+v.publication+' · '+v.reference)+' · '+esc(v.url)])))+'</details>':'';
   const signed=v=>(v<0?'−':'+')+deg(Math.abs(v));
   // Sum values are not midpoint longitudes. Display their actual modulus.
   const sum=kind===4||kind===5,period=kind===4?Math.min(360,2*d):d;
   const shown=rows.map(r=>['<span data-symbolism-id="'+esc(r.symbolismId??'')+'">'+esc(r.n)+(kind===2||sum?'':' = '+esc(q.n))+'</span>',pos(r.a),pos(r.b),deg(uNorm(r.a,sum?period:d)),signed(r.delta)+(Math.abs(r.delta)>orb+1e-10?' · dışarıda':''),r.hits.map(o=>esc(o.n)).join(', ')||'—',r.substitutions.map(o=>esc(o.n)).join(', ')||'—',signed(r.residual),r.axis||'—']);
   const rule=kind===4?'Toplam periyodu '+period+'°; orb farkı toplam kalıntısının yarısıdır. Orta nokta eksenleriyle aynı aile.':kind===5?'Alternatif toplam kadranı: '+d+'° toplam periyodu, '+d/2+'° odak aralığı. Orta nokta ailesiyle aynı değildir.':kind===2||kind===3?'Orta noktalar önce 360° boylamda hesaplanır; karşı eksen ve eşit eksenler korunur. Dörtlü resimde 180° ötelenen eşdeğer denklem ikinci kez sayılmaz.':'Toplam ve fark önce 360° boylamda, sonra kadran periyodunda hesaplanır.';
-  return h+para('Odak '+pos(x)+' · '+scaleName(d)+' · '+shown.length+' / '+count+' sonuç. '+rule+' Eksen transitleri sol tarafı; odak yerine transit sütunu dörtlü resimde sağ orta noktayı sınar. Transit: '+p.transit+' '+p.tt+'.')+(count?table(['Gezegen resmi','Sol','Sağ',sum?'Sol toplam mod '+period+'°':'Sol kadran','Orb farkı','Eksen transiti','Odak yerine transit','Denklem kalıntısı','Eksen'],shown):note('Bu ayarlarla eşleşme yok. En yakın 50 seçeneğini deneyin.'))+'</section>';
+  return h+para('Odak '+pos(x)+' · '+scaleName(d)+' · '+shown.length+' / '+count+' sonuç. '+rule+' Eksen transitleri sol tarafı; odak yerine transit sütunu dörtlü resimde sağ orta noktayı sınar. Transit: '+p.transit+' '+p.tt+'.')+(count?table(['Gezegen resmi','Sol','Sağ',sum?'Sol toplam mod '+period+'°':'Sol kadran','Orb farkı','Eksen transiti','Odak yerine transit','Denklem kalıntısı','Eksen'],shown):note('Bu ayarlarla eşleşme yok. En yakın 50 seçeneğini deneyin.'))+sourcePanel+'</section>';
 }
 let calculatedZone = "";
 function rectKey() {
