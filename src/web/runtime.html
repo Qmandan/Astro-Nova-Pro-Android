@@ -1083,6 +1083,7 @@ import {renderUranianDial} from './app/chart/uranian-renderer.mjs';
 import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from './api/uranian-symbolism-identity.mjs';
 import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
 import {publishedPictureInterpretations} from './api/axis-source-catalog.mjs';
+import {listPriorityIndicators,searchPriorityIndicators,describePriorityCombination,priorityCatalogStats,priorityReferenceSources} from './api/priority-interpretations.mjs';
 import {synthesizePictureRows} from './api/picture-symbolic-synthesis.mjs';
 import {personalPictureInterpretations} from './api/personal-picture-symbolism.mjs';
 import {decodeFormulaRecords,encodeFormulaRecords,formulaInputs,replaceFormula,normalizeFormulaRecords} from './api/formula-identity.mjs';
@@ -5399,6 +5400,40 @@ function uranianPersonalTable(natal, transit, ariesNatal, ariesTransit) {
   const fmt=x=>x===null?"—":pos(x);
   return '<details><summary>Altı kişisel nokta</summary><table><thead><tr><th>Gösterge</th><th>Natal</th><th>Transit</th></tr></thead><tbody>'+uranianPersonalPoints(natal,transit,ariesNatal,ariesTransit).map(r=>'<tr><td>'+r.name+'</td><td>'+fmt(r.natal)+'</td><td>'+fmt(r.transit)+'</td></tr>').join('')+'</tbody></table><small>Koç noktası tropikal 0° referansının seçili zodyaktaki karşılığıdır. —: veri yok veya uygulanamaz. Seçili zodyak ve Ay düğümü ayarı kullanılır.</small></details>';
 }
+function priorityLibraryPanel(focusId){
+ const items=listPriorityIndicators(),stats=priorityCatalogStats();
+ const start=items.some(v=>v.id===focusId)?focusId:'planet:sun';
+ const other=start==='planet:moon'?'planet:sun':'planet:moon';
+ const options=(items,selected)=>items.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===selected?'selected':'')+'>'+esc(v.name)+(v.category==='minor-body'?' · '+esc(v.id.slice(9)):'')+'</option>').join('');
+ return '<details id="uInterpretationLibrary"><summary>Yorum kütüphanesi · '+stats.indicatorCount+' gösterge</summary>'+
+ '<label>Gösterge ara <input id="uLibraryQuery" type="search" placeholder="İsim, MPC numarası, tema"></label>'+
+ '<label>Odak <select id="uLibraryFocus">'+options(items,start)+'</select></label>'+
+ '<label>İlişkili gösterge <select id="uLibraryOther">'+options(items,other)+'</select></label>'+
+ '<label>İkinci bileşen (orta nokta)<select id="uLibraryThird"><option value="">Yok · ikili yorum</option>'+options(items,'')+'</select></label>'+
+ '<div id="uLibraryResult" aria-live="polite">'+priorityLibraryResult(items,start,[other])+'</div></details>';
+}
+function priorityLibraryResult(items,focus,components){
+ const selected=items.filter(v=>[focus,...components].includes(v.id)),words=readPersonalPictureEntries();
+ const meaningRows=selected.flatMap(v=>v.meanings.map(m=>[esc(v.name),esc(m.text),m.type==='sourced'?esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='legacy-editorial'?'Mevcut sözlük · kaynak doğrulaması bekliyor':'Genel sembolizm']));
+ const notes=selected.filter(v=>v.category==='minor-body'&&Object.hasOwn(words,v.id.slice(9))&&typeof words[v.id.slice(9)]==='string'&&words[v.id.slice(9)].trim()).map(v=>[esc(v.name),esc(words[v.id.slice(9)])]);
+ const combination=describePriorityCombination(focus,components);
+ const references=priorityReferenceSources(focus,components);
+ return head('Gösterge anlamları')+table(['Gösterge','Tema','Kaynak / durum'],meaningRows)+
+ (combination?head(combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):note('Farklı göstergeler seçin.'))+
+ (references.length?head('Kaynaklı birleşik referans')+note('Bu bir katalog kaydıdır, seçili haritada temas tespit edildiği anlamına gelmez.')+table(['Tema','Kaynak','Kapsam'],references.map(v=>[esc(v.text),esc(v.source.author+' · '+v.source.reference)+' · '+esc(v.source.url),esc(360/v.source.harmonic+'° katları · ±'+v.source.maxOrb+'° · natal')])):'')+
+ (notes.length?head('Kişisel anahtar kelimeler')+table(['Gösterge','Kişisel kayıt'],notes):'');
+}
+function bindPriorityLibrary(){
+ const root=$('uInterpretationLibrary');if(!root)return;
+ const items=listPriorityIndicators(),focus=$('uLibraryFocus'),other=$('uLibraryOther'),third=$('uLibraryThird'),query=$('uLibraryQuery'),out=$('uLibraryResult');
+ const render=()=>{out.innerHTML=priorityLibraryResult(items,focus.value,[other.value,...(third.value?[third.value]:[])]);};
+ query.oninput=e=>{e.stopPropagation();const keep=focus.value,found=searchPriorityIndicators(query.value);
+  focus.replaceChildren();for(const v of found){const option=document.createElement('option');option.value=v.id;option.textContent=v.name+(v.category==='minor-body'?' · '+v.id.slice(9):'');focus.append(option);}
+  if(found.some(v=>v.id===keep))focus.value=keep;
+  if(!found.length)out.textContent='Gösterge bulunamadı.';else render();
+ };
+ root.addEventListener('change',e=>{e.stopPropagation();if(focus.value)render();});
+}
 function uranianAxisSymbolismPanel(list,q,d,orb){
   try {
     const personalEntries=JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}');
@@ -5409,11 +5444,11 @@ function uranianAxisSymbolismPanel(list,q,d,orb){
     const rows=result.rows.slice(0,30).map(row=>[
       esc(row.names.map(v=>v.name).join(' · ')),
       row.mathematical.bestOrb.toFixed(6)+'°',
-      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):' · Genel sembolizm'))).join('<br>')||'—',
+      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='sourced'?' · '+esc(m.author+' / '+m.reference):m.type==='legacy-editorial'?' · Mevcut sözlük (doğrulama bekliyor)':' · Genel sembolizm'))).join('<br>')||'—',
       row.personal.flatMap(v=>v.keywords.map(k=>line(v.pointId,k))).join('<br>')||'—',
       row.sourced.map(v=>esc(v.text)+' · '+esc(v.author+' / '+v.reference)+(v.url?' · '+esc(v.url):'')).join('<br>')||'—',
       row.componentSymbolism.missing.map(id=>esc(label.get(id)??id)).join(', ')||'—',
-      row.symbolicSynthesis?.componentText?esc(row.symbolicSynthesis.componentText):'—'
+      row.symbolicSynthesis?.componentText?esc(row.symbolicSynthesis.componentText)+(row.symbolicSynthesis.editorial?'<br>'+esc(row.symbolicSynthesis.editorial.text):''):'—'
     ]);
     return '<details open id="uAxisSymbolsPanel"><summary>Odak · sembolik bileşenler ('+result.total+'; kaynaklı '+result.sourcedCount+')</summary>'+
       note('Natal dört kollu eksen ve orta noktalar · ±'+limit+'°. Tekil sembolik anlamlar birleşik kaynak yorumu veya bilimsel öngörü değildir. Otomatik sentez kaynak yorumu değildir; kaynaklı birleşik kayıtlar ayrı sütunda; diğer gezegen resimleri burada taranmaz.')+
@@ -5722,6 +5757,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   s2 += '<details id="uFocusTree" '+(cfg.openFocusTree===true?'open':'')+'><summary>Odak eksen ağacı · '+esc(q.n)+' ('+focusRows.length+')</summary><label>Temas türü <select id="uAxisMode">'+['Tümü','Doğrudan','Karşı eksen','Dolaylı'].map((n,i)=>'<option value="'+i+'" '+(i===focusMode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Ortak orb: '+orb+'° · en yakın temas önce. Eşit eksenler Tümü altında gösterilir. Filtre yalnız bu tabloyu etkiler.</small>'+table(['Orta nokta çifti','Odak teması','Boylam','İşaretli fark','Natal','Transit'],focusRows.map(r=>[r.n,r.focusKind,pos(r.mid),(-r.gap).toFixed(6)+'°',r.natalDetail,r.transitDetail]))+'</details>';
   s2+=box(check("uAxisSymbols","Odak sembolik bileşenlerini göster",cfg.uAxisSymbols===true));
   if(cfg.uAxisSymbols===true)s2+=uranianAxisSymbolismPanel(list,q,d,orb);
+  s2+=priorityLibraryPanel(q.symbolismId);
   s2 += uranianPersonalTable(A2,B,uranianAries(J,E2),uranianAries(T,E2));
   s2 += uranianTimedTable(hits,uranianTimedLayers(A2,calc(secondaryProgressJD(J,T),E2).map(v=>v?.[0]),names,uranianExtraPoints(J,E2),uranianExtraPoints(secondaryProgressJD(J,T),E2)),d,orb);
   const unsafeNames=new Set(precisionNodeBlocked(10)?[names[10]]:[]);
@@ -5841,6 +5877,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   );
   queueMicrotask(() => {
     if (page !== 17 || !$("uFocus")) return;
+    bindPriorityLibrary();
     $("uFocusTree").querySelector("summary").addEventListener("click", () => { cfg.openFocusTree = !$("uFocusTree").open; });
     $("uFocusTree").ontoggle = (e) => { if(e.target.isConnected) cfg.openFocusTree = e.target.open; };
     $("gotoPics").onclick = () => $("pictures").scrollIntoView({ block: "start" });
@@ -6568,7 +6605,7 @@ function planetPictures(list,q,trans,d,dist,personalEntries,synthesisEnabled=fal
   const personal=cfg.uAxisSymbols===true&&personalEntries!==undefined?personalPictureInterpretations(rows,{kind,focusId:q.symbolismId,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
   const personalPanel=personal.length?'<details><summary>Kişisel gezegen resmi anahtar kelimeleri ('+personal.length+')</summary>'+note('Kullanıcının kendi kayıtlarıdır; birleşik kaynak yorumu değildir. '+(cfg.picTransit?'Transit odak / natal bileşenler.':'Natal odak ve bileşenler.'))+table(['Gezegen resmi','Orb','Gösterge','Rol','Kişisel anahtar kelimeler'],personal.flatMap(r=>r.entries.map(v=>[esc(r.name),deg(r.orb),esc(v.name)+' · '+esc(v.pointId),v.role==='focus'?'Odak':'Bileşen',v.keywords.map(esc).join('<br>')])))+'</details>':'';
   const synthesis=cfg.uAxisSymbols===true&&synthesisEnabled?synthesizePictureRows(rows,{kind,focusId:q.symbolismId,focusLongitude:x,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
-  const synthesisPanel=synthesis.length?'<details><summary>Otomatik sembolik sentez ('+synthesis.length+')</summary>'+note('Kaynak yorumu veya bilimsel öngörü değildir. Kişisel anahtar kelimeler ve birleşik kaynak yorumları ayrı panellerdedir. İlk 30 orb içi sonuç.')+table(['Gezegen resmi','Orb','Otomatik temalar','Sözlük kaydı yok','Birleşik kaynak durumu'],synthesis.slice(0,30).map(r=>[esc(r.name),deg(r.orb),esc(r.componentText??'—'),r.members.filter(v=>!v.meanings.length).map(v=>esc(v.name)).join(', ')||'—',r.exactSources.length?'Kaynak kaydı var':'Kaynak kaydı yok']))+'</details>':'';
+  const synthesisPanel=synthesis.length?'<details><summary>Otomatik sembolik sentez ('+synthesis.length+')</summary>'+note('Kaynak yorumu veya bilimsel öngörü değildir. Kişisel anahtar kelimeler ve birleşik kaynak yorumları ayrı panellerdedir. İlk 30 orb içi sonuç.')+table(['Gezegen resmi','Orb','Otomatik temalar','Sözlük kaydı yok','Birleşik kaynak durumu'],synthesis.slice(0,30).map(r=>[esc(r.name),deg(r.orb),esc(r.componentText??'—')+(r.editorial?'<br>'+esc(r.editorial.text):''),r.members.filter(v=>!v.meanings.length).map(v=>esc(v.name)).join(', ')||'—',r.exactSources.length?'Kaynak kaydı var':'Kaynak kaydı yok']))+'</details>':'';
   const signed=v=>(v<0?'−':'+')+deg(Math.abs(v));
   // Sum values are not midpoint longitudes. Display their actual modulus.
   const sum=kind===4||kind===5,period=kind===4?Math.min(360,2*d):d;

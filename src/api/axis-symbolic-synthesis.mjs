@@ -1,6 +1,7 @@
 // Pure symbolic presentation: consumes existing identities and observations.
 // Never generates positions, predictions, or new published interpretations.
 import {getIndicatorSymbolism} from './indicator-symbolism.mjs';
+import {describePriorityCombination} from './priority-interpretations.mjs';
 
 export function synthesizeRelation({relationId,focusId,pointIds,labels=[],sourced=[],personal=[],locale='tr',scope='natal'}){
  if(!['tr','en'].includes(locale))throw RangeError('Invalid locale');
@@ -25,7 +26,7 @@ export function synthesizeRelation({relationId,focusId,pointIds,labels=[],source
   sourceStatus:exact.length?'exact-source-available':'no-exact-source',
   coverage:known.length===members.length?'complete':known.length?'partial':'none',
   members,missing,exactSources:exact,
-  componentText:text,personal:members.filter(v=>v.keywords.length).map(v=>({pointId:v.pointId,role:v.role,name:v.name,keywords:[...v.keywords],type:'personal-symbolism'})),
+  componentText:text,editorial:describePriorityCombination(focusId,ids.slice(1),locale),personal:members.filter(v=>v.keywords.length).map(v=>({pointId:v.pointId,role:v.role,name:v.name,keywords:[...v.keywords],type:'personal-symbolism'})),
   combinedInterpretation:null,
   notice:tr?'Otomatik sembolik sentez; birleşik kaynak yorumu veya bilimsel öngörü değildir.':'Automated symbolic synthesis; not a sourced combined interpretation or scientific prediction.'};
 }

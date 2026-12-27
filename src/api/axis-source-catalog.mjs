@@ -1,6 +1,7 @@
 // Published symbolic interpretations, not computed predictions.
-// Source scope is explicit: natal Sun/Moon midpoint, eighth harmonic, max 2°.
+// Each source has its own natal scope, harmonic and maximum orb.
 import {uranianPictureId} from './uranian-symbolism-identity.mjs';
+import {additionalPublishedAxisRecords} from './axis-additional-sources.mjs';
 
 const source=Object.freeze({
  author:'Julian Venables',
@@ -43,28 +44,40 @@ const extendedRecords=[
  })
 }));
 const allRecords=[...records,...extendedRecords];
-const index=new Map(allRecords.map(r=>[r.pictureId,r]));
+const currentRecords=[...allRecords,...additionalPublishedAxisRecords];
+const index=new Map();
+const ids=new Set();
+for(const r of currentRecords){
+ if(!r.pictureId||ids.has(r.id)||![4,8].includes(r.source.harmonic)||!Number.isFinite(r.source.maxOrb)||r.source.maxOrb<0)
+  throw Error('Invalid published axis catalog record: '+r.id);
+ ids.add(r.id);
+ const entries=index.get(r.pictureId)??[];
+ entries.push(r);index.set(r.pictureId,entries);
+}
 export function listPublishedAxisSources({includeExtended=false}={}){
  return (includeExtended?allRecords:records).map(r=>({...r,pair:[...r.pair],source:{...r.source}}));
 }
+// Preserve the historical B8 list contract; current catalog is explicit.
 export function listAllPublishedAxisSources(){return listPublishedAxisSources({includeExtended:true});}
+export function listPublishedAxisCatalog(){
+ return currentRecords.map(r=>({...r,pair:[...r.pair],source:{...r.source}}));
+}
 
 // Conditions are assessed using existing calculated observation longitudes.
 // An exact folded 22.5° hit is not automatically an eighth-harmonic hit.
 function validLongitude(x){return Number.isFinite(x)&&x>=0&&x<360;}
-function distance45(a,b){return Math.abs(((a-b+22.5)%45+45)%45-22.5);}
+function distanceHarmonic(a,b,harmonic){const period=360/harmonic;return Math.abs(((a-b+period/2)%period+period)%period-period/2);}
 export function matchPublishedAxisSource({
  pictureId,focusLongitude,midpointLongitude,observedOrb,orbLimit,locale='tr',scope='natal'
 }){
  if(!['tr','en'].includes(locale))throw RangeError('Invalid locale');
  if(scope!=='natal'||!validLongitude(focusLongitude)||!validLongitude(midpointLongitude)||
     !Number.isFinite(observedOrb)||observedOrb<0||!Number.isFinite(orbLimit)||orbLimit<0)return [];
- const row=index.get(pictureId);
- if(!row)return [];
- const limit=Math.min(orbLimit,row.source.maxOrb);
- if(observedOrb>limit+1e-10||distance45(focusLongitude,midpointLongitude)>limit+1e-10)return [];
- return [{id:row.id,key:row.pictureId,text:row[locale],...row.source,
-  type:'sourced-symbolism',contentKind:'editorial-paraphrase',locale}];
+ return (index.get(pictureId)??[]).filter(row=>{
+  const limit=Math.min(orbLimit,row.source.maxOrb);
+  return observedOrb<=limit+1e-10&&distanceHarmonic(focusLongitude,midpointLongitude,row.source.harmonic)<=limit+1e-10;
+ }).map(row=>({id:row.id,key:row.pictureId,text:row[locale],...row.source,
+  type:'sourced-symbolism',contentKind:'editorial-paraphrase',locale}));
 }
 
 export function attachPublishedAxisSources(result,{orbLimit,locale='tr'}){
