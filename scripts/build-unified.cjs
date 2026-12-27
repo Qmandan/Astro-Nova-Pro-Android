@@ -8,6 +8,16 @@ function build(out=target){
  for(const f of files(source)){if(f==='sw.js')continue;const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(source,f),dest);}
  fs.mkdirSync(path.join(out,'api'),{recursive:true});
  for(const f of files(path.join(root,'src/api')).filter(f=>f.endsWith('.mjs')))fs.copyFileSync(path.join(root,'src/api',f),path.join(out,'api',f));
+ for(const f of ['axis-midpoints.mjs','axis-pictures.mjs']){
+  const target=path.join(out,'api',f);
+  if(fs.existsSync(target)){
+   const code=fs.readFileSync(target,'utf8');
+   fs.writeFileSync(target,code.replaceAll(
+    '../web/app/calc/','../app/calc/'
+   ));
+  }
+ }
+
  const assets=files(source).filter(f=>f!=='sw.js').concat(files(path.join(root,'src/api')).filter(f=>f.endsWith('.mjs')).map(f=>'api/'+f)).sort();
  const template=fs.readFileSync(path.join(source,'sw.js'),'utf8');
  const hash=crypto.createHash('sha256');hash.update(template);for(const f of assets){hash.update(f);hash.update(fs.readFileSync(path.join(out,f)));}

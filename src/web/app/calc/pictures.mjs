@@ -1,6 +1,6 @@
 import {uAxisKind, uDial, uGap, uMidpointGeometry, uNorm, uValid} from './midpoints.mjs';
 
-function uranianPictureRows(list,q,trans,d,orb,kind,filter,x=q.x){
+function uranianPictureRows(list,q,trans,d,orb,kind,filter,x=q.x,options={}){
   if(!uDial(d)||!uValid(x)||!Number.isFinite(orb)||orb<0||![0,1,2,3,4,5].includes(kind)||![0,1,2].includes(filter))return {rows:[],count:0};
   const pool=list.filter(o=>o.n!==q.n&&uValid(o.x)),movers=trans.filter(o=>o.n!==q.n&&uValid(o.y));
   const sum=kind===4||kind===5,period=kind===4?Math.min(360,2*d):d,limit=filter===1?50:200,heap=[];
@@ -21,7 +21,7 @@ function uranianPictureRows(list,q,trans,d,orb,kind,filter,x=q.x){
     if(filter!==1&&Math.abs(delta)>orb+1e-10)return;
     let r={n,a,b,delta,residual,partner,partnerName,axis,seq:seq++};
     if(filter===2){r=enrich(r);if(!r.hits.length&&!r.substitutions.length)return;}
-    count++;keep(r);
+    count++;if(typeof options.onMatch==="function")options.onMatch(r);else keep(r);
   }
   const geometryCache=new Map();
   for(const c of pool)geometryCache.set(c,uMidpointGeometry(x,c.x,d));
