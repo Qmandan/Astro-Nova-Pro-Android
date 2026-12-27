@@ -1,6 +1,7 @@
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const tests=[
+  "tests/clean-18d04d7h5b.mjs",
   "tests/clean-18d04d7h5a.mjs",
   "tests/clean-18d04d7h4.mjs",
   "tests/clean-18d04d7h3.mjs",
@@ -207,7 +208,7 @@ const tests=[
 const passed=[],failed=[];
 for(const t of tests){
   console.log('\n=== '+t+' ===');
-  const r=spawnSync(process.execPath,[t],{stdio:'inherit',timeout:300000});
+  const r=spawnSync(process.execPath,t==='tests/clean-18d04d2c5.mjs'?['--max-old-space-size=2048',t]:[t],{stdio:'inherit',timeout:300000});
   (r.status===0?passed:failed).push(t);
 }
 const report=['# Regression report','',

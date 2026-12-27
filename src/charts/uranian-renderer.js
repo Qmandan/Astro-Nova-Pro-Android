@@ -55,7 +55,7 @@ function uranianSourceGlyph(id,x,y,size,col,key){
 }
 
 
-function renderUranianDialCore({list,q,d,clockwise,z,hits,visible,minorInfo}) {
+function renderUranianDialCore({list,q,d,clockwise,z,hits,visible,minorInfo,fourAxis=false}) {
   let xy = (x, r2) => uranianDialXY(x,r2,d,clockwise), svg = '<svg viewBox="0 0 640 640" aria-label="Uranyen ' + scaleName(d) + ' kadranı"><circle cx="320" cy="320" r="314" fill="#f6f9fe" stroke="#193559" stroke-width="2"/>';
   function ln(x, r2, y, t2, c, w = 1) {
     let [a2, b] = xy(x, r2), [u, v] = xy(y, t2);
@@ -84,7 +84,9 @@ function renderUranianDialCore({list,q,d,clockwise,z,hits,visible,minorInfo}) {
   }
   ln(0, 279, 0, 286, "#21456b", 3);
   svg += '<path data-north="0" d="M320 5 l-6 11 h12 Z" fill="#193559"/>';
-  if (visible("focus")) ln(z, 258, z + d / 2, 258, "#d69c35", 2);
+  if(fourAxis){
+    svg+=renderFourAxis(z,d,xy,clockwise);
+  }else if (visible("focus")) ln(z, 258, z + d / 2, 258, "#d69c35", 2);
   if (visible("hits")) for (let r2 of hits.slice(0, 12)) ln(r2.mid, 94, r2.mid, 121, "#cd7941", 2);
   const layout=uranianDialLayout(list,q,d,clockwise);
   layout.placed.forEach(({o:o2,a:a2,r:r2}) => {
