@@ -1,5 +1,6 @@
 // Live runtime -> independent mathematical and symbolism APIs.
 // No DOM, storage, ephemeris or language-dependent identity lookup.
+import {evidence} from './uranian-evidence.mjs';
 import {analyzeAxisMidpoints} from './axis-midpoints.mjs';
 import {prepareAxisInterpretation} from './axis-interpretation.mjs';
 import {describeRelationIndicators} from './indicator-symbolism.mjs';
@@ -24,7 +25,7 @@ export function selectLiveAxisFocus(points,savedId,legacyName){
   ?points.find(p=>p.symbolismId===savedId)
   :points.find(p=>p.n===legacyName))??points[0]??null;
 }
-export function liveAxisSymbolism({points,focusId,dial,orb,personalEntries={},locale='tr',catalog=[]}){
+export function liveAxisSymbolism({points,focusId,dial,orb,personalEntries={},locale='tr',catalog=[],master=false}){
  if(!Array.isArray(points))throw TypeError('Invalid live points');
  if(!personalEntries||typeof personalEntries!=='object'||Array.isArray(personalEntries))throw TypeError('Invalid personal entries');
  const mapped=[],excluded=[];
@@ -50,13 +51,18 @@ export function liveAxisSymbolism({points,focusId,dial,orb,personalEntries={},lo
  // Interpret existing mathematical observations, not newly invented equations.
  const interpreted=attachPublishedAxisSources(prepareAxisInterpretation([analysis],{
   catalog,keywords,includeOutside:true
- }),{orbLimit:orb,locale});
+ }),{orbLimit:orb,locale,master});
  const names=new Map(mapped.map(p=>[p.id,p.name]));
  const rows=interpreted.rows.map(row=>({
   ...row,
-  componentSymbolism:describeRelationIndicators(row,locale),
+  componentSymbolism:master?masterComponents(row,locale):describeRelationIndicators(row,locale),
   names:row.mathematical.pointIds.map(id=>({id,name:names.get(id)??id}))
- })).map(row=>({...row,symbolicSynthesis:synthesizeAxisRow(row,locale)}));
+ })).map(row=>({...row,symbolicSynthesis:synthesizeAxisRow(row,locale,master)}));
  return {...interpreted,rows,focus:analysis.focus,dial,orb,excluded,
   scope:'natal-four-axis-and-midpoint',combinedInterpretation:null};
+}
+
+function masterComponents(row,locale){
+ const indicators=row.mathematical.pointIds.map(pointId=>({pointId,meanings:evidence(pointId,locale)}));
+ return {relationId:row.relationId,locale,indicators,missing:indicators.filter(v=>!v.meanings.length).map(v=>v.pointId),type:'component-symbolism',combinedInterpretation:null};
 }

@@ -1084,6 +1084,9 @@ import {captureUranianSelectionUI,restoreUranianSelectionUI} from './app/ui/uran
 import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from './api/uranian-symbolism-identity.mjs';
 import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
 import {publishedPictureInterpretations} from './api/axis-source-catalog.mjs';
+import * as masterEvidence from './api/uranian-evidence.mjs';
+import * as masterView from './api/uranian-evidence-view.mjs';
+import {describeStructuredCombination} from './api/axis-combination-editorial.mjs';
 import {listPriorityIndicators,searchPriorityIndicators,describePriorityCombination,priorityCatalogStats,priorityReferenceSources,prioritySourceCoverage} from './api/priority-interpretations.mjs';
 import {searchPublishedPictures} from './api/published-picture-library.mjs';
 import {listLatestPriorityIndicators,searchLatestPriorityIndicators,latestPrioritySourceCoverage,listCurrentPriorityIndicators,searchCurrentPriorityIndicators,currentPrioritySourceCoverage} from './api/priority-source-audit.mjs';
@@ -5421,13 +5424,14 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-personal-comment-manager'))views.manager();else views.editor(b.dataset.personalCommentId,b.dataset.personalCommentLabel);
 },true);
 function priorityLibraryPanel(focusId){
- const items=typeof listLatestPriorityIndicators==='function'?listLatestPriorityIndicators():typeof listCurrentPriorityIndicators==='function'?listCurrentPriorityIndicators():listPriorityIndicators(),stats=priorityCatalogStats();
- const coverage=typeof latestPrioritySourceCoverage==='function'?latestPrioritySourceCoverage():typeof currentPrioritySourceCoverage==='function'?currentPrioritySourceCoverage():typeof prioritySourceCoverage==='function'?prioritySourceCoverage():null;
+ const items=typeof masterEvidence!=='undefined'?masterEvidence.catalog():typeof listLatestPriorityIndicators==='function'?listLatestPriorityIndicators():typeof listCurrentPriorityIndicators==='function'?listCurrentPriorityIndicators():listPriorityIndicators(),stats=priorityCatalogStats();
+ const coverage=typeof masterEvidence!=='undefined'?null:typeof latestPrioritySourceCoverage==='function'?latestPrioritySourceCoverage():typeof currentPrioritySourceCoverage==='function'?currentPrioritySourceCoverage():typeof prioritySourceCoverage==='function'?prioritySourceCoverage():null;
  const start=items.some(v=>v.id===focusId)?focusId:'planet:sun';
  const other=start==='planet:moon'?'planet:sun':'planet:moon';
  const options=(items,selected)=>items.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===selected?'selected':'')+'>'+esc(v.name)+(v.category==='minor-body'?' · '+esc(v.id.slice(9)):'')+'</option>').join('');
- return '<details id="uInterpretationLibrary"><summary>Yorum kütüphanesi · '+stats.indicatorCount+' gösterge</summary>'+
+ return '<details id="uInterpretationLibrary"><summary>Yorum kütüphanesi · '+items.length+' gösterge</summary>'+
  '<button type="button" data-personal-comment-manager>Kişisel yorumlarım</button>'+
+ (typeof masterEvidence!=='undefined'?'<p>10 gezegen · 88 asteroit · 8 Uranyen nokta. 45 gezegen orta noktası ve '+masterEvidence.pictures().length+' doğrudan gezegen resmi kaydı. Katalog seçimi harita teması göstermez.</p><label>Gösterge grubu <select id="uLibrarySourceFilter"><option value="all">Tümü</option><option value="planet">Gezegenler</option><option value="minor">Asteroitler</option><option value="uranian">Uranyen noktalar</option><option value="web">Ek web kaynakları</option><option value="pending">Genel kaynak bekleyenler</option></select></label>':'')+
  (coverage?'<p>Kaynaktan özetlenen: '+coverage.sourcedPlanets+'/'+coverage.planets+' gezegen · '+coverage.sourcedMinorBodies+'/'+coverage.minorBodies+' küçük gök cismi · '+coverage.exactPublishedPictures+' gezegen resmi. Kalan '+coverage.pendingMinorBodies+' küçük gök cisminde bağımsız astrolojik kaynak doğrulaması bekliyor.</p>':'')+
  (coverage?.generalNatalMinorBodies!=null?'<p>Genel natal / tekil kaynak: '+coverage.generalNatalMinorBodies+'/88 · Yalnız sınırlı kapsam (mundane veya vaka): '+coverage.restrictedOnlyMinorBodies+' · Ad kökeni: '+coverage.namesakeMinorBodies+' (astrolojik yorum değil).</p>':'')+
  (coverage?.communityRecords?'<p>Topluluk derlemesi: '+coverage.communityMinorBodies+' gösterge (kaynaklı kapsama dahil değil).</p>':'')+
@@ -5437,22 +5441,33 @@ function priorityLibraryPanel(focusId){
  '<label>İlişkili gösterge <select id="uLibraryOther"><option value="">Yok · tekil yorum</option>'+options(items,other)+'</select></label>'+
  '<label>İkinci bileşen (orta nokta)<select id="uLibraryThird"><option value="">Yok · ikili yorum</option>'+options(items,'')+'</select></label>'+
  '<div id="uLibraryResult" aria-live="polite">'+priorityLibraryResult(items,start,[other])+'</div>'+
- (typeof searchPublishedPictures==='function'?'<details id="uPublishedPictureLibrary"><summary>Kaynaklı gezegen resimleri · '+searchPublishedPictures().length+'</summary><p>Katalog referansları; seçili haritada temas tespiti değildir.</p><label>Resim / yazar ara <input id="uPublishedPictureQuery" type="search" placeholder="Güneş Ay, Sun Moon, yazar"></label><label>Kadran <select id="uPublishedPictureHarmonic"><option value="all">Tümü</option><option value="4">90°</option><option value="8">45°</option></select></label><div id="uPublishedPictureResult" aria-live="polite">'+publishedPictureLibraryResult()+'</div></details>':'')+'</details>';
+ (typeof searchPublishedPictures==='function'?'<details id="uPublishedPictureLibrary"><summary>Kaynaklı gezegen resimleri · '+(typeof masterEvidence!=='undefined'?masterEvidence.pictures():searchPublishedPictures()).length+'</summary><p>Katalog referansları; seçili haritada temas tespiti değildir.</p><label>Resim / yazar ara <input id="uPublishedPictureQuery" type="search" placeholder="Güneş Ay, Sun Moon, yazar"></label><label>Kadran <select id="uPublishedPictureHarmonic"><option value="all">Tümü</option><option value="4">90°</option><option value="8">45°</option></select></label><div id="uPublishedPictureResult" aria-live="polite">'+publishedPictureLibraryResult()+'</div></details>':'')+'</details>';
 }
 function publishedPictureLibraryResult(query='',harmonic='all'){
- const rows=searchPublishedPictures(query,'tr',harmonic);
+ const rows=typeof masterEvidence!=='undefined'?masterEvidence.pictures(query,'tr',harmonic):searchPublishedPictures(query,'tr',harmonic);
  return rows.length?para(rows.length+' kaynak kaydı')+table(['Gezegen resmi','Tema','Kaynak / kapsam'],rows.map(r=>[esc(r.equation),esc(r.text),esc(r.source.author+' · '+r.source.reference+' · '+360/r.source.harmonic+'° · ±'+r.source.maxOrb+'° · natal')+' · '+esc(r.source.url)])):note('Kaynaklı resim bulunamadı.');
 }
 function priorityLibraryResult(items,focus,components){
  const selected=items.filter(v=>[focus,...components].includes(v.id)),words=readPersonalPictureEntries();
- const meaningRows=selected.flatMap(v=>v.meanings.map(m=>[esc(v.name),esc(m.text),m.type==='name-context'?'Ad kökeni (astrolojik yorum değil) · '+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='sourced'?(m.sourceScope==='mundane'?'Mundane (kişisel yorum değil) · ':m.sourceScope==='natal-case-study'?'Natal vaka (genel kural değil) · ':'')+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='community-reference'?'Topluluk derlemesi (bağımsız doğrulama bekliyor) · '+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='mythological'?'Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' · '+m.reference)+' · '+esc(m.source):m.type==='legacy-editorial'?'Mevcut sözlük · kaynak doğrulaması bekliyor':'Genel sembolizm']));
+ const meaningRows=selected.flatMap(v=>v.meanings.map(m=>[esc(v.name),esc(m.text),m.type==='name-context'?'Ad kökeni (astrolojik yorum değil) · '+(typeof masterView!=='undefined'?masterView.link(m):esc(m.author+' · '+m.reference)+' · '+esc(m.source)):m.type==='sourced'?(m.sourceScope==='mundane'?'Mundane (kişisel yorum değil) · ':m.sourceScope==='natal-case-study'?'Natal vaka (genel kural değil) · ':'')+(typeof masterView!=='undefined'?masterView.link(m):esc(m.author+' · '+m.reference)+' · '+esc(m.source)):m.type==='community-reference'?'Topluluk derlemesi (bağımsız doğrulama bekliyor) · '+(typeof masterView!=='undefined'?masterView.link(m):esc(m.author+' · '+m.reference)+' · '+esc(m.source)):m.type==='mythological'?'Mitolojik ad bağlamı (astrolojik yorum değil) · '+(typeof masterView!=='undefined'?masterView.link(m):esc(m.author+' · '+m.reference)+' · '+esc(m.source)):m.type==='legacy-editorial'?'Mevcut sözlük · kaynak doğrulaması bekliyor':'Genel sembolizm']));
  const notes=selected.filter(v=>v.category==='minor-body'&&Object.hasOwn(words,v.id.slice(9))&&typeof words[v.id.slice(9)]==='string'&&words[v.id.slice(9)].trim()).map(v=>[esc(v.name),esc(words[v.id.slice(9)])]);
- const combination=describePriorityCombination(focus,components);
- const references=priorityReferenceSources(focus,components);
+ const strict=typeof masterView!=="undefined";
+ const combination=!strict&&describePriorityCombination(focus,components);
+ const structured=!strict&&typeof describeStructuredCombination==='function'&&[1,2].includes(components.length)?describeStructuredCombination({kind:components.length===1?'pair':3,focusId:focus,components}):null;
+ const references=strict?masterEvidence.references(focus,components):priorityReferenceSources(focus,components);
  let personalControls='';
  if(typeof personalCommentButton==='function'){
   const name=id=>items.find(v=>v.id===id)?.name??id;
-  personalControls=head('Kişisel yorumlar')+selected.map(v=>personalCommentButton(v.id,v.name,v.name+" yorumu")).join(' ');
+  let personalText='';
+  if(strict&&typeof profileStorage!=='undefined'){
+   try{
+    const ids=new Set(selected.map(v=>v.id));
+    if(components.length===1){ids.add(personalPairId(focus,components[0]));ids.add(uranianMidpointId(focus,components[0]));}
+    if(components.length===2){ids.add(uranianPictureId(3,focus,components));ids.add(uranianMidpointId(...components));}
+    personalText=createPersonalCommentLibrary(profileStorage).list().filter(v=>ids.has(v.id)).map(v=>'<p><b>'+esc(v.label)+'</b><br>'+esc(v.text).replaceAll('\n','<br>')+'</p>').join('');
+   }catch{personalText=note('Kişisel kayıtlar okunamadı.');}
+  }
+  personalControls=head('Kişisel yorumlar')+personalText+selected.map(v=>personalCommentButton(v.id,v.name,v.name+" yorumu")).join(' ');
   if(components.length===1&&focus!==components[0]){
    personalControls+=personalCommentButton(personalPairId(focus,components[0]),name(focus)+' + '+name(components[0]),'İkili yorum')+personalCommentButton(uranianMidpointId(focus,components[0]),name(focus)+' / '+name(components[0]),'Orta nokta yorumu');
   }
@@ -5461,16 +5476,17 @@ function priorityLibraryResult(items,focus,components){
   }
  }
  return head('Gösterge anlamları')+table(['Gösterge','Tema','Kaynak / durum'],meaningRows)+
- (combination?head(combination.detail?'Gezegen–asteroit · ayrıntılı editoryal sentez':combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):components.length?note('Farklı göstergeler seçin.'):'' )+
+ (strict?(components.length?masterView.render({kind:components.length===1?'pair':3,focusId:focus,components}):''):!structured&&combination?head(combination.detail?'Gezegen–asteroit · ayrıntılı editoryal sentez':combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):!structured&&components.length?note('Farklı göstergeler seçin.'):'' )+
+ (structured?head('Bileşik editoryal yorum')+para(esc(structured.formula))+para(esc(structured.text))+note(esc(structured.notice)):'')+
  (references.length?head('Kaynaklı birleşik referans')+note('Bu bir katalog kaydıdır, seçili haritada temas tespit edildiği anlamına gelmez.')+table(['Tema','Kaynak','Kapsam'],references.map(v=>[esc(v.text),esc(v.source.author+' · '+v.source.reference)+' · '+esc(v.source.url),esc(360/v.source.harmonic+'° katları · ±'+v.source.maxOrb+'° · natal')])):'')+
  (notes.length?head('Kişisel anahtar kelimeler')+table(['Gösterge','Kişisel kayıt'],notes):'')+personalControls;
 }
 function bindPriorityLibrary(){
  const root=$('uInterpretationLibrary');if(!root)return;
- const items=typeof listLatestPriorityIndicators==='function'?listLatestPriorityIndicators():typeof listCurrentPriorityIndicators==='function'?listCurrentPriorityIndicators():listPriorityIndicators(),focus=$('uLibraryFocus'),other=$('uLibraryOther'),third=$('uLibraryThird'),query=$('uLibraryQuery'),out=$('uLibraryResult');
+ const items=typeof masterEvidence!=='undefined'?masterEvidence.catalog():typeof listLatestPriorityIndicators==='function'?listLatestPriorityIndicators():typeof listCurrentPriorityIndicators==='function'?listCurrentPriorityIndicators():listPriorityIndicators(),focus=$('uLibraryFocus'),other=$('uLibraryOther'),third=$('uLibraryThird'),query=$('uLibraryQuery'),out=$('uLibraryResult');
  const filter=$('uLibrarySourceFilter');
  const render=()=>{third.disabled=!other.value;if(!other.value)third.value='';out.innerHTML=priorityLibraryResult(items,focus.value,other.value?[other.value,...(third.value?[third.value]:[])]:[]);};
- const filterItems=()=>{const keep=focus.value,found=typeof searchLatestPriorityIndicators==='function'?searchLatestPriorityIndicators(query.value,'tr',filter?.value??'all'):typeof searchCurrentPriorityIndicators==='function'?searchCurrentPriorityIndicators(query.value,'tr',filter?.value??'all'):searchPriorityIndicators(query.value);
+ const filterItems=()=>{const keep=focus.value,found=typeof masterEvidence!=='undefined'?masterEvidence.search(query.value,'tr',filter?.value??'all'):typeof searchLatestPriorityIndicators==='function'?searchLatestPriorityIndicators(query.value,'tr',filter?.value??'all'):typeof searchCurrentPriorityIndicators==='function'?searchCurrentPriorityIndicators(query.value,'tr',filter?.value??'all'):searchPriorityIndicators(query.value);
   focus.replaceChildren();for(const v of found){const option=document.createElement('option');option.value=v.id;option.textContent=v.name+(v.category==='minor-body'?' · '+v.id.slice(9):'');focus.append(option);}
   if(found.some(v=>v.id===keep))focus.value=keep;
   if(!found.length)out.textContent='Gösterge bulunamadı.';else render();
@@ -5485,17 +5501,17 @@ function uranianAxisSymbolismPanel(list,q,d,orb){
   try {
     const personalEntries=JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}');
     const limit=Math.min(orb,d/8);
-    const result=liveAxisSymbolism({points:list,focusId:q.symbolismId,dial:d,orb:limit,personalEntries});
+    const result=liveAxisSymbolism({master:true,points:list,focusId:q.symbolismId,dial:d,orb:limit,personalEntries});
     const label=new Map(list.map(p=>[p.symbolismId,p.n]));
     const line=(id,text)=>esc(label.get(id)??id)+' · '+esc(text);
     const rows=result.rows.slice(0,30).map(row=>[
       esc(row.names.map(v=>v.name).join(' · '))+(typeof personalCommentButton==='function'?personalCommentButton(row.mathematical.pointIds.length===2?personalPairId(...row.mathematical.pointIds):row.mathematical.pointIds.length===3?uranianPictureId(3,q.symbolismId,row.mathematical.pointIds.filter(id=>id!==q.symbolismId)):null,row.names.map(v=>v.name).join(' · ')):'') ,
       row.mathematical.bestOrb.toFixed(6)+'°',
-      row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='name-context'?' · Ad kökeni (astrolojik yorum değil) · '+esc(m.author+' / '+m.reference):m.type==='sourced'?' · '+(m.sourceScope==='mundane'?'Mundane (kişisel yorum değil) · ':m.sourceScope==='natal-case-study'?'Natal vaka (genel kural değil) · ':'')+esc(m.author+' / '+m.reference):m.type==='community-reference'?' · Topluluk derlemesi (doğrulama bekliyor) · '+esc(m.author+' / '+m.reference):m.type==='mythological'?' · Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' / '+m.reference):m.type==='legacy-editorial'?' · Mevcut sözlük (doğrulama bekliyor)':' · Genel sembolizm'))).join('<br>')||'—',
+      typeof masterView!=='undefined'?row.names.map(v=>esc(v.name)+' · '+masterView.card(v.id)).join('<br>'):row.componentSymbolism.indicators.flatMap(v=>v.meanings.map(m=>line(v.pointId,m.text)+(m.type==='name-context'?' · Ad kökeni (astrolojik yorum değil) · '+esc(m.author+' / '+m.reference):m.type==='sourced'?' · '+(m.sourceScope==='mundane'?'Mundane (kişisel yorum değil) · ':m.sourceScope==='natal-case-study'?'Natal vaka (genel kural değil) · ':'')+esc(m.author+' / '+m.reference):m.type==='community-reference'?' · Topluluk derlemesi (doğrulama bekliyor) · '+esc(m.author+' / '+m.reference):m.type==='mythological'?' · Mitolojik ad bağlamı (astrolojik yorum değil) · '+esc(m.author+' / '+m.reference):m.type==='legacy-editorial'?' · Mevcut sözlük (doğrulama bekliyor)':' · Genel sembolizm'))).join('<br>')||'—',
       row.personal.flatMap(v=>v.keywords.map(k=>line(v.pointId,k))).join('<br>')||'—',
       row.sourced.map(v=>esc(v.text)+' · '+esc(v.author+' / '+v.reference)+(v.url?' · '+esc(v.url):'')).join('<br>')||'—',
-      row.componentSymbolism.missing.map(id=>esc(label.get(id)??id)).join(', ')||'—',
-      row.symbolicSynthesis?.componentText?esc(row.symbolicSynthesis.componentText)+(row.symbolicSynthesis.editorial?'<br>'+esc(row.symbolicSynthesis.editorial.text):''):'—'
+      (typeof masterView!=='undefined'?row.mathematical.pointIds.filter(id=>!masterEvidence.evidence(id).length):row.componentSymbolism.missing).map(id=>esc(label.get(id)??id)).join(', ')||'—',
+      typeof masterView!=='undefined'?masterView.render(row.symbolicSynthesis.evidenceInput):row.symbolicSynthesis?.structuredEditorial?esc(row.symbolicSynthesis.structuredEditorial.formula)+'<br>'+esc(row.symbolicSynthesis.structuredEditorial.text):row.symbolicSynthesis?.componentText?esc(row.symbolicSynthesis.componentText)+(row.symbolicSynthesis.editorial?'<br>'+esc(row.symbolicSynthesis.editorial.text):''):'—'
     ]);
     return '<details open id="uAxisSymbolsPanel"><summary>Odak · sembolik bileşenler ('+result.total+'; kaynaklı '+result.sourcedCount+')</summary>'+
       note('Natal dört kollu eksen ve orta noktalar · ±'+limit+'°. Tekil sembolik anlamlar birleşik kaynak yorumu veya bilimsel öngörü değildir. Otomatik sentez kaynak yorumu değildir; kaynaklı birleşik kayıtlar ayrı sütunda; diğer gezegen resimleri burada taranmaz.')+
@@ -5802,7 +5818,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
 
   const focusMode=Number(cfg.uAxisMode??0), focusRows=uranianFocusFilter(rows,focusMode,orb);
   s2 += '<details id="uFocusTree" data-u-selection-panel="focus-tree" '+(cfg.openFocusTree===true?'open':'')+'><summary>Odak eksen ağacı · '+esc(q.n)+' ('+focusRows.length+')</summary><label>Temas türü <select id="uAxisMode">'+['Tümü','Doğrudan','Karşı eksen','Dolaylı'].map((n,i)=>'<option value="'+i+'" '+(i===focusMode?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Ortak orb: '+orb+'° · en yakın temas önce. Eşit eksenler Tümü altında gösterilir. Filtre yalnız bu tabloyu etkiler.</small>'+table(['Orta nokta çifti','Odak teması','Boylam','İşaretli fark','Natal','Transit'],focusRows.map(r=>[r.n,r.focusKind,pos(r.mid),(-r.gap).toFixed(6)+'°',r.natalDetail,r.transitDetail]))+'</details>';
-  s2+=box(check("uAxisSymbols","Odak sembolik bileşenlerini göster",cfg.uAxisSymbols===true));
+  s2+=box(check("uAxisSymbols","Kaynaklı eksen ve gezegen resmi yorumlarını göster",cfg.uAxisSymbols===true));
   if(cfg.uAxisSymbols===true)s2+=uranianAxisSymbolismPanel(list,q,d,orb);
   s2+=priorityLibraryPanel(q.symbolismId);
   s2+=personalCommentButton(q.symbolismId,q.n);
@@ -6648,12 +6664,12 @@ function planetPictures(list,q,trans,d,dist,personalEntries,synthesisEnabled=fal
   ])+choose('picTransit','Odak',['Natal','Transit'])+choose('picFilter','Sonuç',['Orb içindekiler','En yakın 50','Transit tetiklenenler']));
   if(!uValid(x))return h+note('Bu odağın konumu yok. Natal odağı veya başka bir göstergeyi seçin.')+'</section>';
   const {rows,count}=uranianPictureRows(list,q,trans,d,orb,kind,filter,x,{identify:uranianPictureId});
-  const matched=cfg.uAxisSymbols===true?publishedPictureInterpretations(rows,{kind,focusLongitude:x,orbLimit:orb,scope:cfg.picTransit?'transit':'natal'}):[];
+  const matched=cfg.uAxisSymbols===true?publishedPictureInterpretations(rows,{master:true,kind,focusLongitude:x,orbLimit:orb,scope:cfg.picTransit?'transit':'natal'}):[];
   const sourcePanel=matched.length?'<details><summary>Kaynaklı gezegen resmi yorumları ('+matched.length+')</summary>'+note('Yalnızca gösterilen, natal, kaynak kapsamındaki denklemler. Sembolik özet; bilimsel öngörü değildir.')+table(['Gezegen resmi','Orb','Kaynaklı sembolik özet','Kaynak'],matched.flatMap(r=>r.sources.map(v=>[esc(r.name),deg(r.orb),esc(v.text),esc(v.author+' · '+v.publication+' · '+v.reference)+' · '+esc(v.url)])))+'</details>':'';
   const personal=cfg.uAxisSymbols===true&&personalEntries!==undefined?personalPictureInterpretations(rows,{kind,focusId:q.symbolismId,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
   const personalPanel=personal.length?'<details><summary>Kişisel gezegen resmi anahtar kelimeleri ('+personal.length+')</summary>'+note('Kullanıcının kendi kayıtlarıdır; birleşik kaynak yorumu değildir. '+(cfg.picTransit?'Transit odak / natal bileşenler.':'Natal odak ve bileşenler.'))+table(['Gezegen resmi','Orb','Gösterge','Rol','Kişisel anahtar kelimeler'],personal.flatMap(r=>r.entries.map(v=>[esc(r.name),deg(r.orb),esc(v.name)+' · '+esc(v.pointId),v.role==='focus'?'Odak':'Bileşen',v.keywords.map(esc).join('<br>')])))+'</details>':'';
-  const synthesis=cfg.uAxisSymbols===true&&synthesisEnabled?synthesizePictureRows(rows,{kind,focusId:q.symbolismId,focusLongitude:x,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
-  const synthesisPanel=synthesis.length?'<details><summary>Otomatik sembolik sentez ('+synthesis.length+')</summary>'+note('Kaynak yorumu veya bilimsel öngörü değildir. Kişisel anahtar kelimeler ve birleşik kaynak yorumları ayrı panellerdedir. İlk 30 orb içi sonuç.')+table(['Gezegen resmi','Orb','Otomatik temalar','Sözlük kaydı yok','Birleşik kaynak durumu'],synthesis.slice(0,30).map(r=>[esc(r.name),deg(r.orb),esc(r.componentText??'—')+(r.editorial?'<br>'+esc(r.editorial.text):''),r.members.filter(v=>!v.meanings.length).map(v=>esc(v.name)).join(', ')||'—',r.exactSources.length?'Kaynak kaydı var':'Kaynak kaydı yok']))+'</details>':'';
+  const synthesis=cfg.uAxisSymbols===true&&synthesisEnabled?synthesizePictureRows(rows,{master:true,kind,focusId:q.symbolismId,focusLongitude:x,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
+  const synthesisPanel=synthesis.length?'<details><summary>Otomatik sembolik sentez ('+synthesis.length+')</summary>'+note('Bileşenlere dayalı sembolik okuma. Kişisel anahtar kelimeler ve birleşik kaynak yorumları ayrı panellerdedir. İlk 30 orb içi sonuç.')+table(['Gezegen resmi','Orb','Otomatik temalar','Sözlük kaydı yok','Birleşik kaynak durumu'],synthesis.slice(0,30).map(r=>[esc(r.name),deg(r.orb),typeof masterView!=='undefined'?masterView.render(r.evidenceInput):r.structuredEditorial?esc(r.structuredEditorial.formula)+'<br>'+esc(r.structuredEditorial.text):esc(r.componentText??'—')+(r.editorial?'<br>'+esc(r.editorial.text):''),r.members.filter(v=>typeof masterView!=='undefined'?!masterEvidence.evidence(v.pointId).length:!v.meanings.length).map(v=>esc(v.name)).join(', ')||'—',r.exactSources.length?'Kaynak kaydı var':'Kaynak kaydı yok']))+'</details>':'';
   const signed=v=>(v<0?'−':'+')+deg(Math.abs(v));
   // Sum values are not midpoint longitudes. Display their actual modulus.
   const sum=kind===4||kind===5,period=kind===4?Math.min(360,2*d):d;
@@ -9326,7 +9342,7 @@ function saveMinorPersonal(id,value){
 function openUranianReference(o){
  const theme=uranianReference(o.n);if(!theme)return;
  const dlg=$("minorCard");delete dlg.dataset.number;
- html("minorCard",'<header><div><small>'+ (o.n==='Koç noktası'?'REFERANS NOKTASI':'VARSAYIMSAL URANYEN GÖSTERGE')+'</small><h2 id="minorName">'+esc(o.n)+'</h2></div><button type="button" id="exitMinor" aria-label="Kartı kapat">×</button></header><div class="minorContent"><h3>Sembolik temalar</h3><p>'+esc(theme)+'</p><p>Natal: '+pos(o.x)+' · Transit: '+(Number.isFinite(o.y)?pos(o.y):'Veri yok')+'</p><p>Asteroid değildir. Astrolojik yorum, bilimsel doğrulama değildir.</p><a href="https://marthalangwescott.com/basic-resources/" target="_blank" rel="noopener noreferrer">Martha Lang-Wescott</a></div>');
+ html("minorCard",'<header><div><small>'+ (o.n==='Koç noktası'?'REFERANS NOKTASI':'VARSAYIMSAL URANYEN GÖSTERGE')+'</small><h2 id="minorName">'+esc(o.n)+'</h2></div><button type="button" id="exitMinor" aria-label="Kartı kapat">×</button></header><div class="minorContent"><h3>Sembolik temalar</h3><p>'+masterView.card(masterView.key('uranian:'+['Koç noktası','Cupido','Hades','Zeus','Kronos','Apollon','Admetos','Vulkanus','Poseidon'].indexOf(o.n)))+'</p><p>Natal: '+pos(o.x)+' · Transit: '+(Number.isFinite(o.y)?pos(o.y):'Veri yok')+'</p><p>Asteroid değildir. Astrolojik yorum, bilimsel doğrulama değildir.</p><a href="https://marthalangwescott.com/basic-resources/" target="_blank" rel="noopener noreferrer">Martha Lang-Wescott</a></div>');
  const id='uranian:'+['Koç noktası','Cupido','Hades','Zeus','Kronos','Apollon','Admetos','Vulkanus','Poseidon'].indexOf(o.n);
  attachMinorEditor({id,words:[theme]},dlg);
  $("exitMinor").onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
@@ -9334,7 +9350,7 @@ function openUranianReference(o){
 function minorBackupExport(){return JSON.stringify({format:'AstroNovaMinorPersonal',version:1,entries:JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}')},null,2)}
 function minorBackupImport(text){const incoming=minorBackupParse(text);const old=JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}');profileStorage.setItem('anMinorPersonalV1',JSON.stringify({...old,...incoming}));return Object.keys(incoming).length;}
 function attachMinorEditor(v,dlg){
- const box=document.createElement('section');const extra=minorReferenceExtra(v.id);
+ const box=document.createElement('section');const extra=typeof masterView!=="undefined"?null:minorReferenceExtra(v.id);
  box.innerHTML=(extra?'<p><strong>Martha Lang-Wescott · ayrı kaynak teması:</strong> '+esc(extra)+' · <a href="https://marthalangwescott.com/basic-resources/" target="_blank" rel="noopener noreferrer">Martha Lang-Wescott</a></p>':'')+'<h3>Kişisel anahtar kelimeler</h3><p>Kaynak sözlüğü değişmez. Kendi listenizi düzenleyebilir veya ekleyebilirsiniz.</p><textarea id="minorPersonalText" rows="4" maxlength="2000" style="width:100%;box-sizing:border-box" aria-label="Kişisel anahtar kelimeler"></textarea><button type="button" id="minorPersonalSave">Kaydet</button> <button type="button" id="minorPersonalReset">Kaynak listesine dön</button><p id="minorPersonalStatus" role="status"></p>';
  dlg.querySelector('.minorContent').append(box);
  if(typeof personalCommentButton==='function'){
@@ -9343,7 +9359,7 @@ function attachMinorEditor(v,dlg){
   const entry=document.createElement('div');entry.innerHTML=personalCommentButton(id,v.name??dlg.querySelector('h2')?.textContent??id);box.append(entry);
  }
  const input=box.querySelector('textarea'),status=box.querySelector('[role=status]');
- const defaults=[...v.words,...(extra?[extra]:[])].join('\n');input.value=minorPersonal(v.id)??defaults;
+ const defaults=[...(typeof masterView!=='undefined'?masterEvidence.evidence(masterView.key(v.id)).map(m=>m.text):v.words),...(extra?[extra]:[])].join('\n');input.value=minorPersonal(v.id)??defaults;
  box.querySelector('#minorPersonalSave').onclick=()=>{status.textContent=saveMinorPersonal(v.id,input.value.trim())?'Kişisel liste kaydedildi.':'Kaydedilemedi; tarayıcı depolaması kullanılamıyor.'};
  box.querySelector('#minorPersonalReset').onclick=()=>{if(saveMinorPersonal(v.id,null)){input.value=defaults;status.textContent='Kaynak listesine dönüldü.'}else status.textContent='Sıfırlanamadı.'};
  const backup=document.createElement('div');backup.innerHTML='<h3>Sözlük yedeği</h3><button type="button" data-export>JSON dışa aktar</button> <label>JSON içe aktar <input type="file" accept=".json,application/json" data-import></label><p>İçe aktarma mevcut kayıtlarla birleştirir; aynı kimlikli kayıtlar yedekten güncellenir.</p>';box.append(backup);
@@ -9359,7 +9375,7 @@ function dictionaryEntries(){
  const rows=[];for(let i=0;i<6+minorIds.length+userBodies.length;i++){const v=minorInfo(i);if(v)rows.push(v);}
  ['Koç noktası','Cupido','Hades','Zeus','Kronos','Apollon','Admetos','Vulkanus','Poseidon'].forEach((name,i)=>rows.push({id:'uranian:'+i,name,words:[uranianReference(name)]}));return rows;
 }
-function dictionaryFilter(v,mode){const s=dictionarySource(v);const sourced=!!(s.page||s.uranian||s.extra);return mode==='source'?sourced:mode==='pending'?!sourced:mode==='personal'?minorPersonal(v.id)!==null:true;}
+function dictionaryFilter(v,mode){const s=dictionarySource(v);const sourced=typeof masterView!=="undefined"?masterEvidence.evidence(masterView.key(v.id)).length>0:!!(s.page||s.uranian||s.extra);return mode==='source'?sourced:mode==='pending'?!sourced:mode==='personal'?minorPersonal(v.id)!==null:true;}
 function openDictionary(){
  const dlg=$('minorCard');delete dlg.dataset.number;
  html('minorCard','<header><div><small>ASTEROID VE URANYEN</small><h2 id="minorName">Sözlük</h2></div><button id="exitMinor" type="button">×</button></header><div class="minorContent"><button type="button" data-personal-comment-manager>Kişisel yorumlarım</button><input id="dictQuery" type="search" placeholder="İsim, numara veya anahtar kelime" aria-label="Sözlük ara"><label>Kaynak durumu <select id="dictFilter"><option value="all">Tümü</option><option value="source">Kaynak teması mevcut</option><option value="pending">Kaynak doğrulaması bekliyor</option><option value="personal">Kişisel kayıtlar</option></select></label><p id="dictCount" role="status"></p><div id="dictList"></div></div>');
@@ -9368,7 +9384,7 @@ function openDictionary(){
  query.oninput=render;$('dictFilter').onchange=render;$('exitMinor').onclick=()=>dlg.close();render();if(!dlg.open)dlg.showModal();query.focus();
 }
 function editDictionaryEntry(v){
- const dlg=$('minorCard');html('minorCard','<header><div><small>SÖZLÜK</small><h2 id="minorName">'+esc(v.name)+'</h2></div><button id="exitMinor" type="button">×</button></header><div class="minorContent"><button id="dictBack" type="button">← Sözlüğe dön</button><h3>'+ (dictionarySource(v).uranian?'Martha Lang-Wescott · sembolik özet':dictionarySource(v).page?'Uranyen Kitapçık · sembolik özet':'Uygulama sözlüğü · doğrulama bekliyor') +'</h3><p>'+esc(v.words.join(', ')||'Kayıtlı tema yok')+'</p><small>Kaynak doğrulaması: '+(String(v.id).startsWith('uranian:')?'Martha Lang-Wescott':({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id]?'Uranyen Kitapçık, s. '+({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id]:'Mevcut uygulama sözlüğü; doğrulama bekliyor')+'</small></div>');attachMinorEditor(v,dlg);$('dictBack').onclick=openDictionary;$('exitMinor').onclick=()=>dlg.close();dlg.scrollTop=0;
+ const dlg=$('minorCard');html('minorCard','<header><div><small>SÖZLÜK</small><h2 id="minorName">'+esc(v.name)+'</h2></div><button id="exitMinor" type="button">×</button></header><div class="minorContent"><button id="dictBack" type="button">← Sözlüğe dön</button><h3>Kaynaklı temalar</h3><p>'+masterView.card(masterView.key(v.id))+'</p></div>');attachMinorEditor(v,dlg);$('dictBack').onclick=openDictionary;$('exitMinor').onclick=()=>dlg.close();dlg.scrollTop=0;
 }
 function stableAsteroidIds(){
   return [
@@ -9474,7 +9490,7 @@ function minorInfo(i2) {
   const id = [1, 2, 3, 4, 2060, 5145][i2] ?? minorIds[i2 - 6] ?? userBodies[i2 - 6 - minorIds.length]?.id;
   const raw = names.slice(11, 17).concat(builtNames, userBodies.map((o2) => o2.n))[i2];
   if (!raw || !id) return null;
-  return { id, name: minorDisplayName(raw,id), words: themes[id]?.split("|") || [] };
+  return { id, name: minorDisplayName(raw,id), words: typeof masterEvidence!=="undefined"?masterEvidence.evidence("asteroid:"+id).map(m=>m.text):themes[id]?.split("|") || [] };
 }
 function minorIdentityNames(){
   return names.slice(11,17).concat(
@@ -9509,7 +9525,7 @@ function openMinor(i2,ringLayers=null) {
    ? "<p>Evler iç halkaya göre gösterilir.</p>"
    : "<h3>Natal açılar</h3>"+
      minorNatalInspectorHTML(i2,v,n2?.[0],n2?.[1])
-  ) + "<small>" + ( ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] ? "Kaynak: Uranyen Kitapçık, s. " + ({1:93,2060:94,3:98,103:98,2:103,93:103,4:113})[v.id] + " (sembolik özet)." : "Mevcut uygulama sözlüğü; kaynak doğrulaması bekliyor.") + "</small></div>");
+  ) + "<small>" + masterView.card(masterView.key(v.id)) + "</small></div>");
   attachMinorEditor(v,dlg);
  $("exitMinor").onclick = () => dlg.close();
   if (!dlg.open) dlg.showModal();

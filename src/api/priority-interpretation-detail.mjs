@@ -112,3 +112,11 @@ export function describePlanetMinorDetail(a,b,locale='tr'){
  const lens=lenses[planet.slice(7)][locale==='tr'?0:1],reflection=prompts.get(minor)[locale];
  return {type:'structured-editorial-pair',planetId:planet,minorId:minor,lens,reflection,text:lens+' '+(locale==='tr'?'Çalışma teması: ':'Reflection: ')+reflection+'.'};
 }
+
+// Reuse the existing original editorial reflections; do not duplicate keyword cards.
+export function priorityReflection(id,locale='tr'){
+ if(!['tr','en'].includes(locale))throw RangeError('Invalid locale');
+ if(prompts.has(id))return prompts.get(id)[locale];
+ const key=typeof id==='string'&&id.startsWith('planet:')?id.slice(7):null;
+ return key&&Object.hasOwn(lenses,key)?lenses[key][locale==='tr'?0:1]:null;
+}
