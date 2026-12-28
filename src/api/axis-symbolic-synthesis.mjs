@@ -1,6 +1,6 @@
 // Pure symbolic presentation: consumes existing identities and observations.
 // Never generates positions, predictions, or new published interpretations.
-import {getCurrentIndicatorSymbolism} from './indicator-symbolism.mjs';
+import {getLatestIndicatorSymbolism} from './indicator-symbolism.mjs';
 import {describePriorityCombination} from './priority-interpretations.mjs';
 
 export function synthesizeRelation({relationId,focusId,pointIds,labels=[],sourced=[],personal=[],locale='tr',scope='natal'}){
@@ -10,13 +10,13 @@ export function synthesizeRelation({relationId,focusId,pointIds,labels=[],source
  const tr=locale==='tr',names=new Map(labels.map(v=>[v.id,v.name]));
  const ids=[focusId,...new Set(pointIds.filter(id=>id!==focusId))];
  const members=ids.map(id=>{
-  const meanings=getCurrentIndicatorSymbolism(id,locale);
+  const meanings=getLatestIndicatorSymbolism(id,locale);
   const keywords=[...new Set(personal.filter(v=>v.pointId===id).flatMap(v=>v.keywords).filter(v=>typeof v==='string'&&v.trim()).map(v=>v.trim()))];
   return {pointId:id,name:String(names.get(id)??id),role:id===focusId?'focus':'component',meanings,keywords};
  });
  const known=members.filter(v=>v.meanings.length),missing=members.filter(v=>!v.meanings.length).map(v=>v.pointId);
  const exact=sourced.map(v=>({...v}));
- const describe=v=>v.name+': '+v.meanings.map(m=>m.type==='community-reference'?(tr?'[Topluluk derlemesi] ':'[Community compilation] ')+m.text:m.type==='mythological'?(tr?'[Mitolojik ad bağlamı] ':'[Mythological name context] ')+m.text:m.text).join(' / ');
+ const describe=v=>v.name+': '+v.meanings.map(m=>m.type==='name-context'?(tr?'[Ad kökeni; astrolojik yorum değil] ':'[Namesake; not astrology] ')+m.text:m.sourceScope==='mundane'?(tr?'[Mundane; kişisel yorum değil] ':'[Mundane; not personal] ')+m.text:m.sourceScope==='natal-case-study'?(tr?'[Natal vaka; genel kural değil] ':'[Natal case; not a general rule] ')+m.text:m.type==='community-reference'?(tr?'[Topluluk derlemesi] ':'[Community compilation] ')+m.text:m.type==='mythological'?(tr?'[Mitolojik ad bağlamı] ':'[Mythological name context] ')+m.text:m.text).join(' / ');
  const focus=known.find(v=>v.role==='focus'),others=known.filter(v=>v.role==='component');
  const parts=[];
  if(focus)parts.push((tr?'Odak teması: ':'Focus theme: ')+describe(focus));

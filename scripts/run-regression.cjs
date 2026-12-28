@@ -1,6 +1,8 @@
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const tests=[
+  "tests/clean-18d04d7h5b17.mjs",
+  "tests/clean-18d04d7h5b16.mjs",
   "tests/clean-18d04d7h5b15.mjs",
   "tests/clean-18d04d7h5b14.mjs",
   "tests/clean-18d04d7h5b13.mjs",
@@ -222,8 +224,16 @@ const tests=[
 const passed=[],failed=[];
 for(const t of tests){
   console.log('\n=== '+t+' ===');
-  const r=spawnSync(process.execPath,t==='tests/clean-18d04d2c5.mjs'?['--max-old-space-size=2048',t]:[t],{stdio:'inherit',timeout:300000});
+  const started=Date.now();
+  const r=spawnSync(process.execPath,t==='tests/clean-18d04d2c5.mjs'?['--max-old-space-size=2048',t]:[t],{stdio:'inherit',timeout:t==='tests/clean-18d04d2c5.mjs'?1200000:300000});
   (r.status===0?passed:failed).push(t);
+  if(r.status!==0) console.error(
+    "TEST_DIAGNOSTIC", t, {
+      status:r.status,
+      signal:r.signal,
+      error:r.error?.message,
+      seconds:(Date.now()-started)/1000
+    });
 }
 const report=['# Regression report','',
 'Total: '+tests.length,

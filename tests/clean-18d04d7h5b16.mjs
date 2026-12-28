@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {b16IndicatorReferences,getB16IndicatorReferences} from '../src/api/indicator-reference-b16.mjs';
+import {getLatestIndicatorSymbolism,getCurrentIndicatorSymbolism,describeRelationIndicators} from '../src/api/indicator-symbolism.mjs';
+import {listLatestPriorityIndicators,searchLatestPriorityIndicators,latestPrioritySourceCoverage,currentPrioritySourceCoverage} from '../src/api/priority-source-audit.mjs';
+import {listPriorityIndicators,priorityCatalogStats,describePriorityCombination,priorityReferenceSources} from '../src/api/priority-interpretations.mjs';
+import {searchPublishedPictures} from '../src/api/published-picture-library.mjs';
+import {synthesizeRelation} from '../src/api/axis-symbolic-synthesis.mjs';
+import {matchPublishedAxisSource,listExpandedPublishedAxisCatalog} from '../src/api/axis-source-catalog.mjs';
+import {esc} from '../src/api/shared-helpers.mjs';
+assert.equal(b16IndicatorReferences.length,10);
+assert.equal(new Set(b16IndicatorReferences.map(r=>r.id)).size,10);
+const pending=['Amphitrite','Cybele','Maja','Io','Gerda','Celuta','Athamantis','Myrrha'];
+for(const locale of ['tr','en']){
+ const c=latestPrioritySourceCoverage(locale);
+ assert.equal(currentPrioritySourceCoverage(locale).sourcedMinorBodies,79);
+ assert.equal(c.sourcedMinorBodies,80);assert.equal(c.generalNatalMinorBodies,77);
+ assert.equal(c.restrictedOnlyMinorBodies,3);assert.equal(c.pendingGeneralNatalMinorBodies,11);
+ assert.equal(c.sourcedIndividualRecords,92);assert.equal(c.namesakeRecords,9);
+ assert.deepEqual(c.pendingNames,pending);
+ assert.equal(listLatestPriorityIndicators(locale).length,98);
+ assert.deepEqual(searchLatestPriorityIndicators('',locale,'restricted-only').map(r=>r.id),['asteroid:28','asteroid:52','asteroid:158']);
+ assert.equal(searchLatestPriorityIndicators('',locale,'namesake').length,9);
+ assert.equal(searchLatestPriorityIndicators('',locale,'pending-natal').length,11);
+ assert.equal(searchLatestPriorityIndicators('Schmadel',locale,'namesake').length,9);
+ for(const r of b16IndicatorReferences){
+  assert.ok(r.source.startsWith('https://')&&r.author&&r.reference&&r[locale]);
+  assert.ok(!getCurrentIndicatorSymbolism(r.pointId,locale).some(x=>x.id===r.id));
+  assert.ok(getLatestIndicatorSymbolism(r.pointId,locale).some(x=>x.id===r.id&&x.text===r[locale]));
+  const relation={relationId:'B16',mathematical:{pointIds:['planet:sun',r.pointId]}};
+  assert.ok(describeRelationIndicators(relation,locale).indicators[1].meanings.some(x=>x.id===r.id));
+  const live=synthesizeRelation({relationId:'B16',focusId:'planet:sun',pointIds:relation.mathematical.pointIds,locale});
+  assert.equal(live.combinedInterpretation,null);assert.ok(live.componentText.includes(r[locale]));
+  assert.ok(live.componentText.includes(r.type==='name-context'?(locale==='tr'?'Ad kökeni; astrolojik yorum değil':'Namesake; not astrology'):(locale==='tr'?'Natal vaka; genel kural değil':'Natal case; not a general rule')));
+ }
+ const all=searchPublishedPictures('',locale);
+ assert.equal(all.length,33);
+ assert.deepEqual(all.map(r=>r.id),listExpandedPublishedAxisCatalog().map(r=>r.id));
+ assert.ok(all.every(r=>r.matchedChart===false&&r.type==='published-reference'&&r.equation&&r.text));
+ assert.equal(searchPublishedPictures('',locale,'4').length+searchPublishedPictures('',locale,'8').length,33);
+ assert.ok(searchPublishedPictures('Venables',locale).length>0);
+ assert.ok(searchPublishedPictures('Güneş Ay',locale).length>0);
+ assert.ok(searchPublishedPictures('Sun Moon',locale).length>0);
+ assert.equal(searchPublishedPictures('not-known',locale).length,0);
+ const example=all[0];
+ assert.equal(matchPublishedAxisSource({pictureId:example.pictureId,focusLongitude:22.5,midpointLongitude:0,observedOrb:0,orbLimit:1,locale}).length,0);
+ assert.equal(matchPublishedAxisSource({pictureId:example.pictureId,focusLongitude:0,midpointLongitude:0,observedOrb:0,orbLimit:1,scope:'transit',locale}).length,0);
+ assert.ok(matchPublishedAxisSource({pictureId:example.pictureId,focusLongitude:0,midpointLongitude:0,observedOrb:0,orbLimit:1,locale}).some(r=>r.id===example.id));
+}
+assert.equal(getB16IndicatorReferences('planet:io').length,0);
+assert.equal(getB16IndicatorReferences('asteroid:085').length,0);
+assert.throws(()=>searchPublishedPictures('','tr','16'));
+assert.throws(()=>searchLatestPriorityIndicators('','tr','invalid'));
+const copy=searchPublishedPictures()[0];copy.source.author='bad';copy.pair[0]='bad';assert.notEqual(searchPublishedPictures()[0].source.author,'bad');assert.notEqual(searchPublishedPictures()[0].pair[0],'bad');
+for(const path of ['src/web/runtime.html','www/runtime.html']){
+ const s=fs.readFileSync(path,'utf8'),a=s.indexOf('function priorityLibraryPanel('),b=s.indexOf('function uranianAxisSymbolismPanel(',a);
+ const el=(value='')=>({value,disabled:false,options:[],replaceChildren(){this.options=[];this.value='';},append(v){this.options.push(v);if(!this.value)this.value=v.value;}});
+ const focus=el('asteroid:158'),other=el(''),third=el(),query=el(),filter=el('all'),out=el(),pq=el(),ph=el('all'),po=el();
+ const root={addEventListener(type,fn){this[type]=fn;}};
+ const elements={uInterpretationLibrary:root,uLibraryFocus:focus,uLibraryOther:other,uLibraryThird:third,uLibraryQuery:query,uLibrarySourceFilter:filter,uLibraryResult:out,uPublishedPictureQuery:pq,uPublishedPictureHarmonic:ph,uPublishedPictureResult:po};
+ const ui=vm.runInNewContext(s.slice(a,b)+'\n({priorityLibraryPanel,priorityLibraryResult,bindPriorityLibrary,publishedPictureLibraryResult})',{listPriorityIndicators,priorityCatalogStats,describePriorityCombination,priorityReferenceSources,listLatestPriorityIndicators,searchLatestPriorityIndicators,latestPrioritySourceCoverage,searchPublishedPictures,readPersonalPictureEntries:()=>({}),$:id=>elements[id],document:{createElement:()=>el()},esc,head:String,para:String,note:String,table:(h,r)=>r.map(v=>v.join('|')).join('\n')});
+ const html=ui.priorityLibraryPanel('asteroid:158');assert.ok(html.includes('80/88')&&html.includes('77/88')&&html.includes('uPublishedPictureQuery'));
+ assert.ok(ui.priorityLibraryResult(listLatestPriorityIndicators(),'asteroid:158',[]).includes('Natal vaka (genel kural değil)'));
+ assert.ok(ui.priorityLibraryResult(listLatestPriorityIndicators(),'asteroid:29',[]).includes('Ad kökeni (astrolojik yorum değil)'));
+ ui.bindPriorityLibrary();const e=target=>({target,stopPropagation(){}});
+ filter.value='restricted-only';filter.onchange(e(filter));assert.equal(focus.options.length,3);
+ filter.value='namesake';filter.onchange(e(filter));assert.equal(focus.options.length,9);
+ pq.value='Güneş Ay';pq.oninput(e(pq));assert.ok(po.innerHTML.includes('kaynak kaydı'));
+ ph.value='4';ph.onchange(e(ph));assert.ok(po.innerHTML.includes('90°')&&!po.innerHTML.includes('45°'));
+ pq.value='notknown';pq.oninput(e(pq));assert.ok(po.innerHTML.includes('Kaynaklı resim bulunamadı'));
+}
+const built=await import('../www/api/priority-source-audit.mjs');
+assert.deepEqual(built.latestPrioritySourceCoverage(),latestPrioritySourceCoverage());
+console.log('CLEAN-18D-04D7H5B16 PASS: nine namesake records, one scoped case study, 80/88 sourced; source scope and 33 published picture catalogue filters');

@@ -10,6 +10,7 @@ import {priorityAsteroidThemes,additionalAsteroidSymbolism} from './priority-ast
 import {asteroidReferenceExpansion} from './asteroid-reference-expansion.mjs';
 import {getB14IndicatorReferences} from './indicator-reference-b14.mjs';
 import {getB15IndicatorReferences} from './indicator-reference-b15.mjs';
+import {getB16IndicatorReferences} from './indicator-reference-b16.mjs';
 const referenceIndex=new Map(asteroidReferenceExpansion.map(r=>[r.mpc,r]));
 
 const legacyIndex=new Map(priorityAsteroidThemes.map(r=>[r.mpc,r]));
@@ -69,6 +70,10 @@ export function getCurrentIndicatorSymbolism(id,locale='tr'){
  return [...base,...getB15IndicatorReferences(id).map(r=>({...r,text:r[locale],scope:'individual-indicator'}))];
 }
 
+export function getLatestIndicatorSymbolism(id,locale='tr'){
+ return [...getCurrentIndicatorSymbolism(id,locale),...getB16IndicatorReferences(id).map(r=>({...r,text:r[locale],scope:'individual-indicator'}))];
+}
+
 export function describeRelationIndicators(
  relation,locale='tr'
 ){
@@ -80,7 +85,7 @@ export function describeRelationIndicators(
  const indicators=[...new Set(ids)]
   .map(pointId=>({
    pointId,
-   meanings:getCurrentIndicatorSymbolism(
+   meanings:getLatestIndicatorSymbolism(
     pointId,locale
    )
   }));

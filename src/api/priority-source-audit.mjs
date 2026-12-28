@@ -23,3 +23,26 @@ export function searchCurrentPriorityIndicators(query='',locale='tr',status='all
   (status==='all'||status==='sourced'&&sourced(v)||status==='pending'&&!sourced(v)||status==='community'&&community(v))&&
   tokens.every(t=>fold([v.id,v.name,...v.meanings.flatMap(r=>[r.tr,r.en,r.text,r.author,r.reference])].join(' ')).includes(t)));
 }
+
+// Latest evidence projection, preserving the B15 snapshot API.
+import {getLatestIndicatorSymbolism} from './indicator-symbolism.mjs';
+export function listLatestPriorityIndicators(locale='tr'){
+ return listPriorityIndicators(locale).map(v=>({...v,meanings:getLatestIndicatorSymbolism(v.id,locale)}));
+}
+const general=v=>v.meanings.some(m=>m.type==='sourced'&&!['mundane','natal-case-study'].includes(m.sourceScope));
+const scoped=v=>v.meanings.some(m=>m.type==='sourced'&&['mundane','natal-case-study'].includes(m.sourceScope));
+const namesake=v=>v.meanings.some(m=>m.type==='name-context');
+export function latestPrioritySourceCoverage(locale='tr'){
+ const items=listLatestPriorityIndicators(locale),minor=items.filter(v=>v.category==='minor-body'),records=items.flatMap(v=>v.meanings);
+ return {...currentPrioritySourceCoverage(locale),sourcedMinorBodies:minor.filter(sourced).length,pendingMinorBodies:minor.filter(v=>!sourced(v)).length,
+ sourcedIndividualRecords:records.filter(v=>v.type==='sourced').length,pendingNames:minor.filter(v=>!sourced(v)).map(v=>v.name),
+ generalNatalMinorBodies:minor.filter(general).length,restrictedOnlyMinorBodies:minor.filter(v=>!general(v)&&scoped(v)).length,
+ pendingGeneralNatalMinorBodies:minor.filter(v=>!general(v)).length,
+ namesakeMinorBodies:minor.filter(namesake).length,namesakeRecords:records.filter(m=>m.type==='name-context').length};
+}
+export function searchLatestPriorityIndicators(query='',locale='tr',status='all'){
+ const filters={all:()=>true,sourced,pending:v=>!sourced(v),community,general,'restricted-only':v=>!general(v)&&scoped(v),namesake,'pending-natal':v=>!general(v)};
+ if(!Object.hasOwn(filters,status))throw RangeError('Invalid source filter');
+ const tokens=fold(query).trim().split(/\s+/).filter(Boolean);
+ return listLatestPriorityIndicators(locale).filter(v=>filters[status](v)&&tokens.every(t=>fold([v.id,v.name,...v.meanings.flatMap(r=>[r.tr,r.en,r.text,r.author,r.reference])].join(' ')).includes(t)));
+}
