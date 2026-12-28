@@ -1085,6 +1085,7 @@ import {uranianSymbolismId,uranianLotId,uranianMidpointId,uranianPictureId} from
 import {liveAxisSymbolism,selectLiveAxisFocus} from './api/live-axis-symbolism.mjs';
 import {publishedPictureInterpretations} from './api/axis-source-catalog.mjs';
 import * as masterEvidence from './api/uranian-evidence.mjs';
+import * as contextView from './api/uranian-context-view.mjs';
 import * as masterView from './api/uranian-evidence-view.mjs';
 import {describeStructuredCombination} from './api/axis-combination-editorial.mjs';
 import {listPriorityIndicators,searchPriorityIndicators,describePriorityCombination,priorityCatalogStats,priorityReferenceSources,prioritySourceCoverage} from './api/priority-interpretations.mjs';
@@ -5431,7 +5432,7 @@ function priorityLibraryPanel(focusId){
  const options=(items,selected)=>items.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===selected?'selected':'')+'>'+esc(v.name)+(v.category==='minor-body'?' · '+esc(v.id.slice(9)):'')+'</option>').join('');
  return '<details id="uInterpretationLibrary"><summary>Yorum kütüphanesi · '+items.length+' gösterge</summary>'+
  '<button type="button" data-personal-comment-manager>Kişisel yorumlarım</button>'+
- (typeof masterEvidence!=='undefined'?'<p>10 gezegen · 88 asteroit · 8 Uranyen nokta. 45 gezegen orta noktası ve '+masterEvidence.pictures().length+' doğrudan gezegen resmi kaydı. Katalog seçimi harita teması göstermez.</p><label>Gösterge grubu <select id="uLibrarySourceFilter"><option value="all">Tümü</option><option value="planet">Gezegenler</option><option value="minor">Asteroitler</option><option value="uranian">Uranyen noktalar</option><option value="web">Ek web kaynakları</option><option value="pending">Genel kaynak bekleyenler</option></select></label>':'')+
+ (typeof masterEvidence!=='undefined'?'<p>10 gezegen · 88 asteroit · 8 Uranyen nokta. 45 gezegen orta noktası ve '+masterEvidence.pictures('','tr','all',2).length+' doğrudan gezegen resmi kaydı. Katalog seçimi harita teması göstermez.</p><label>Gösterge grubu <select id="uLibrarySourceFilter"><option value="all">Tümü</option><option value="planet">Gezegenler</option><option value="minor">Asteroitler</option><option value="uranian">Uranyen noktalar</option><option value="web">Ek web kaynakları</option><option value="pending">Genel kaynak bekleyenler</option></select></label>':'')+
  (coverage?'<p>Kaynaktan özetlenen: '+coverage.sourcedPlanets+'/'+coverage.planets+' gezegen · '+coverage.sourcedMinorBodies+'/'+coverage.minorBodies+' küçük gök cismi · '+coverage.exactPublishedPictures+' gezegen resmi. Kalan '+coverage.pendingMinorBodies+' küçük gök cisminde bağımsız astrolojik kaynak doğrulaması bekliyor.</p>':'')+
  (coverage?.generalNatalMinorBodies!=null?'<p>Genel natal / tekil kaynak: '+coverage.generalNatalMinorBodies+'/88 · Yalnız sınırlı kapsam (mundane veya vaka): '+coverage.restrictedOnlyMinorBodies+' · Ad kökeni: '+coverage.namesakeMinorBodies+' (astrolojik yorum değil).</p>':'')+
  (coverage?.communityRecords?'<p>Topluluk derlemesi: '+coverage.communityMinorBodies+' gösterge (kaynaklı kapsama dahil değil).</p>':'')+
@@ -5441,10 +5442,10 @@ function priorityLibraryPanel(focusId){
  '<label>İlişkili gösterge <select id="uLibraryOther"><option value="">Yok · tekil yorum</option>'+options(items,other)+'</select></label>'+
  '<label>İkinci bileşen (orta nokta)<select id="uLibraryThird"><option value="">Yok · ikili yorum</option>'+options(items,'')+'</select></label>'+
  '<div id="uLibraryResult" aria-live="polite">'+priorityLibraryResult(items,start,[other])+'</div>'+
- (typeof searchPublishedPictures==='function'?'<details id="uPublishedPictureLibrary"><summary>Kaynaklı gezegen resimleri · '+(typeof masterEvidence!=='undefined'?masterEvidence.pictures():searchPublishedPictures()).length+'</summary><p>Katalog referansları; seçili haritada temas tespiti değildir.</p><label>Resim / yazar ara <input id="uPublishedPictureQuery" type="search" placeholder="Güneş Ay, Sun Moon, yazar"></label><label>Kadran <select id="uPublishedPictureHarmonic"><option value="all">Tümü</option><option value="4">90°</option><option value="8">45°</option></select></label><div id="uPublishedPictureResult" aria-live="polite">'+publishedPictureLibraryResult()+'</div></details>':'')+'</details>';
+ (typeof searchPublishedPictures==='function'?'<details id="uPublishedPictureLibrary"><summary>Kaynaklı gezegen resimleri · '+(typeof masterEvidence!=='undefined'?masterEvidence.pictures('','tr','all',2):searchPublishedPictures()).length+'</summary><p>Katalog referansları; seçili haritada temas tespiti değildir.</p><label>Resim / yazar ara <input id="uPublishedPictureQuery" type="search" placeholder="Güneş Ay, Sun Moon, yazar"></label><label>Kadran <select id="uPublishedPictureHarmonic"><option value="all">Tümü</option><option value="4">90°</option><option value="8">45°</option></select></label><div id="uPublishedPictureResult" aria-live="polite">'+publishedPictureLibraryResult()+'</div></details>':'')+'</details>';
 }
 function publishedPictureLibraryResult(query='',harmonic='all'){
- const rows=typeof masterEvidence!=='undefined'?masterEvidence.pictures(query,'tr',harmonic):searchPublishedPictures(query,'tr',harmonic);
+ const rows=typeof masterEvidence!=='undefined'?masterEvidence.pictures(query,'tr',harmonic,2):searchPublishedPictures(query,'tr',harmonic);
  return rows.length?para(rows.length+' kaynak kaydı')+table(['Gezegen resmi','Tema','Kaynak / kapsam'],rows.map(r=>[esc(r.equation),esc(r.text),esc(r.source.author+' · '+r.source.reference+' · '+360/r.source.harmonic+'° · ±'+r.source.maxOrb+'° · natal')+' · '+esc(r.source.url)])):note('Kaynaklı resim bulunamadı.');
 }
 function priorityLibraryResult(items,focus,components){
@@ -5454,7 +5455,7 @@ function priorityLibraryResult(items,focus,components){
  const strict=typeof masterView!=="undefined";
  const combination=!strict&&describePriorityCombination(focus,components);
  const structured=!strict&&typeof describeStructuredCombination==='function'&&[1,2].includes(components.length)?describeStructuredCombination({kind:components.length===1?'pair':3,focusId:focus,components}):null;
- const references=strict?masterEvidence.references(focus,components):priorityReferenceSources(focus,components);
+ const references=strict?masterEvidence.references(focus,components,'tr',2):priorityReferenceSources(focus,components);
  let personalControls='';
  if(typeof personalCommentButton==='function'){
   const name=id=>items.find(v=>v.id===id)?.name??id;
@@ -5476,7 +5477,7 @@ function priorityLibraryResult(items,focus,components){
   }
  }
  return head('Gösterge anlamları')+table(['Gösterge','Tema','Kaynak / durum'],meaningRows)+
- (strict?(components.length?masterView.render({kind:components.length===1?'pair':3,focusId:focus,components}):''):!structured&&combination?head(combination.detail?'Gezegen–asteroit · ayrıntılı editoryal sentez':combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):!structured&&components.length?note('Farklı göstergeler seçin.'):'' )+
+ (strict?(components.length?components.length===1&&typeof contextView!=='undefined'?contextView.renderContext('pair',focus,components):masterView.render({kind:components.length===1?'pair':3,focusId:focus,components}):''):!structured&&combination?head(combination.detail?'Gezegen–asteroit · ayrıntılı editoryal sentez':combination.type==='original-editorial-pair'?'Editoryal ikili yorum':'Otomatik sembolik sentez')+para(esc(combination.text))+note(esc(combination.notice)):!structured&&components.length?note('Farklı göstergeler seçin.'):'' )+
  (structured?head('Bileşik editoryal yorum')+para(esc(structured.formula))+para(esc(structured.text))+note(esc(structured.notice)):'')+
  (references.length?head('Kaynaklı birleşik referans')+note('Bu bir katalog kaydıdır, seçili haritada temas tespit edildiği anlamına gelmez.')+table(['Tema','Kaynak','Kapsam'],references.map(v=>[esc(v.text),esc(v.source.author+' · '+v.source.reference)+' · '+esc(v.source.url),esc(360/v.source.harmonic+'° katları · ±'+v.source.maxOrb+'° · natal')])):'')+
  (notes.length?head('Kişisel anahtar kelimeler')+table(['Gösterge','Kişisel kayıt'],notes):'')+personalControls;
@@ -5501,7 +5502,7 @@ function uranianAxisSymbolismPanel(list,q,d,orb){
   try {
     const personalEntries=JSON.parse(profileStorage.getItem('anMinorPersonalV1')||'{}');
     const limit=Math.min(orb,d/8);
-    const result=liveAxisSymbolism({master:true,points:list,focusId:q.symbolismId,dial:d,orb:limit,personalEntries});
+    const result=liveAxisSymbolism({master:2,points:list,focusId:q.symbolismId,dial:d,orb:limit,personalEntries});
     const label=new Map(list.map(p=>[p.symbolismId,p.n]));
     const line=(id,text)=>esc(label.get(id)??id)+' · '+esc(text);
     const rows=result.rows.slice(0,30).map(row=>[
@@ -5823,7 +5824,11 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   s2+=priorityLibraryPanel(q.symbolismId);
   s2+=personalCommentButton(q.symbolismId,q.n);
   s2 += uranianPersonalTable(A2,B,uranianAries(J,E2),uranianAries(T,E2));
-  s2 += uranianTimedTable(hits,uranianTimedLayers(A2,calc(secondaryProgressJD(J,T),E2).map(v=>v?.[0]),names,uranianExtraPoints(J,E2),uranianExtraPoints(secondaryProgressJD(J,T),E2)),d,orb);
+  const progressJD=secondaryProgressJD(J,T),progressPositions=calc(progressJD,E2).map(v=>v?.[0]);
+  const extraNatal=uranianExtraPoints(J,E2),extraProgress=uranianExtraPoints(progressJD,E2);
+  s2 += uranianTimedTable(hits,uranianTimedLayers(A2,progressPositions,names,extraNatal,extraProgress),d,orb);
+  if(cfg.uAxisSymbols===true&&typeof contextView!=='undefined')
+    s2+=contextView.timed(hits,trans,A2,progressPositions,extraNatal,extraProgress,d,orb,uranianTimedLayers,uranianLayerMatches);
   const unsafeNames=new Set(precisionNodeBlocked(10)?[names[10]]:[]);
   if(birthTimeUncertain(p.birthTimeStatus)){unsafeNames.add(names[29]);unsafeNames.add(names[30]);}
   if(unsafeNames.size)for(const o of pts)if(String(o.sym).match(/^L\d+$|^F\d+$/))unsafeNames.add(o.n);
@@ -5898,7 +5903,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
             :"—"
         ])
       )+
-      '</div></section>';
+      (cfg.uAxisSymbols===true&&typeof contextView!=='undefined'?contextView.arms(axisRows):'')+'</div></section>';
 
     const axisStart=s2.lastIndexOf(
      '<section data-four-axis-results="true">'
@@ -6004,6 +6009,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
          list,anchor,d,axisOrb
         );
 
+        const themes=live.querySelector?.('details[data-u-arm-themes]');
         live.innerHTML=
          para("Natal · ±"+axisOrb+"°")+
          table(
@@ -6018,7 +6024,7 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
             ).join("<br>")
             :"—"
           ])
-         );
+         )+(themes&&typeof contextView!=='undefined'?contextView.arms(rows,themes.open):'');
        }
 
        const axisSvg=group.ownerSVGElement;
@@ -6664,12 +6670,12 @@ function planetPictures(list,q,trans,d,dist,personalEntries,synthesisEnabled=fal
   ])+choose('picTransit','Odak',['Natal','Transit'])+choose('picFilter','Sonuç',['Orb içindekiler','En yakın 50','Transit tetiklenenler']));
   if(!uValid(x))return h+note('Bu odağın konumu yok. Natal odağı veya başka bir göstergeyi seçin.')+'</section>';
   const {rows,count}=uranianPictureRows(list,q,trans,d,orb,kind,filter,x,{identify:uranianPictureId});
-  const matched=cfg.uAxisSymbols===true?publishedPictureInterpretations(rows,{master:true,kind,focusLongitude:x,orbLimit:orb,scope:cfg.picTransit?'transit':'natal'}):[];
+  const matched=cfg.uAxisSymbols===true?publishedPictureInterpretations(rows,{master:2,kind,focusLongitude:x,orbLimit:orb,scope:cfg.picTransit?'transit':'natal'}):[];
   const sourcePanel=matched.length?'<details><summary>Kaynaklı gezegen resmi yorumları ('+matched.length+')</summary>'+note('Yalnızca gösterilen, natal, kaynak kapsamındaki denklemler. Sembolik özet; bilimsel öngörü değildir.')+table(['Gezegen resmi','Orb','Kaynaklı sembolik özet','Kaynak'],matched.flatMap(r=>r.sources.map(v=>[esc(r.name),deg(r.orb),esc(v.text),esc(v.author+' · '+v.publication+' · '+v.reference)+' · '+esc(v.url)])))+'</details>':'';
   const personal=cfg.uAxisSymbols===true&&personalEntries!==undefined?personalPictureInterpretations(rows,{kind,focusId:q.symbolismId,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
   const personalPanel=personal.length?'<details><summary>Kişisel gezegen resmi anahtar kelimeleri ('+personal.length+')</summary>'+note('Kullanıcının kendi kayıtlarıdır; birleşik kaynak yorumu değildir. '+(cfg.picTransit?'Transit odak / natal bileşenler.':'Natal odak ve bileşenler.'))+table(['Gezegen resmi','Orb','Gösterge','Rol','Kişisel anahtar kelimeler'],personal.flatMap(r=>r.entries.map(v=>[esc(r.name),deg(r.orb),esc(v.name)+' · '+esc(v.pointId),v.role==='focus'?'Odak':'Bileşen',v.keywords.map(esc).join('<br>')])))+'</details>':'';
-  const synthesis=cfg.uAxisSymbols===true&&synthesisEnabled?synthesizePictureRows(rows,{master:true,kind,focusId:q.symbolismId,focusLongitude:x,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
-  const synthesisPanel=synthesis.length?'<details><summary>Otomatik sembolik sentez ('+synthesis.length+')</summary>'+note('Bileşenlere dayalı sembolik okuma. Kişisel anahtar kelimeler ve birleşik kaynak yorumları ayrı panellerdedir. İlk 30 orb içi sonuç.')+table(['Gezegen resmi','Orb','Otomatik temalar','Sözlük kaydı yok','Birleşik kaynak durumu'],synthesis.slice(0,30).map(r=>[esc(r.name),deg(r.orb),typeof masterView!=='undefined'?masterView.render(r.evidenceInput):r.structuredEditorial?esc(r.structuredEditorial.formula)+'<br>'+esc(r.structuredEditorial.text):esc(r.componentText??'—')+(r.editorial?'<br>'+esc(r.editorial.text):''),r.members.filter(v=>typeof masterView!=='undefined'?!masterEvidence.evidence(v.pointId).length:!v.meanings.length).map(v=>esc(v.name)).join(', ')||'—',r.exactSources.length?'Kaynak kaydı var':'Kaynak kaydı yok']))+'</details>':'';
+  const synthesis=cfg.uAxisSymbols===true&&synthesisEnabled?synthesizePictureRows(rows,{master:2,kind,focusId:q.symbolismId,focusLongitude:x,orbLimit:orb,personalEntries,points:list.concat(trans),scope:cfg.picTransit?'transit':'natal'}):[];
+  const synthesisPanel=synthesis.length?'<details><summary>Otomatik sembolik sentez ('+synthesis.length+')</summary>'+note('Bileşenlere dayalı sembolik okuma. Kişisel anahtar kelimeler ve birleşik kaynak yorumları ayrı panellerdedir. İlk 30 orb içi sonuç.')+table(['Gezegen resmi','Orb','Otomatik temalar','Sözlük kaydı yok','Birleşik kaynak durumu'],synthesis.slice(0,30).map(r=>[esc(r.name),deg(r.orb),typeof masterView!=='undefined'?typeof contextView!=='undefined'&&r.scope==='transit'&&[3,4].includes(kind)?contextView.renderContext('transit',q.symbolismId,r.evidenceInput.components):masterView.render(r.evidenceInput):r.structuredEditorial?esc(r.structuredEditorial.formula)+'<br>'+esc(r.structuredEditorial.text):esc(r.componentText??'—')+(r.editorial?'<br>'+esc(r.editorial.text):''),r.members.filter(v=>typeof masterView!=='undefined'?!masterEvidence.evidence(v.pointId).length:!v.meanings.length).map(v=>esc(v.name)).join(', ')||'—',r.exactSources.length?'Kaynak kaydı var':'Kaynak kaydı yok']))+'</details>':'';
   const signed=v=>(v<0?'−':'+')+deg(Math.abs(v));
   // Sum values are not midpoint longitudes. Display their actual modulus.
   const sum=kind===4||kind===5,period=kind===4?Math.min(360,2*d):d;

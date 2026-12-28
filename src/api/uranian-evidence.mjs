@@ -4,10 +4,10 @@ import {planetSymbolism} from './planet-symbolism.mjs';
 import {getLatestIndicatorSymbolism} from './indicator-symbolism.mjs';
 import {searchPublishedPictures} from './published-picture-library.mjs';
 import {uranianPictureId} from './uranian-symbolism-identity.mjs';
-export function pictures(q='',locale='tr',filter='all'){return searchPublishedPictures(q,locale,filter,true);}
-export function references(focus,components,locale='tr'){
+export function pictures(q='',locale='tr',filter='all',version=true){return searchPublishedPictures(q,locale,filter,version);}
+export function references(focus,components,locale='tr',version=true){
  const id=uranianPictureId(3,focus,components);
- return id?pictures('',locale).filter(v=>v.pictureId===id):[];
+ return id?pictures('',locale,'all',version).filter(v=>v.pictureId===id):[];
 }
 const additions=new Map([
 [28,'Sınırları savunma','Defending boundaries'],

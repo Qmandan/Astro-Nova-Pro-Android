@@ -11,7 +11,7 @@ function label(id,locale){
 export function searchPublishedPictures(query='',locale='tr',harmonic='all',master=false){
  if(!['tr','en'].includes(locale)||!['all','4','8'].includes(harmonic))throw RangeError('Invalid catalogue filter');
  const tokens=fold(query).trim().split(/\s+/).filter(Boolean);
- return (master?listMasterPictures():listExpandedPublishedAxisCatalog()).filter(r=>harmonic==='all'||String(r.source.harmonic)===harmonic).map(r=>{
+ return (master?listMasterPictures(master):listExpandedPublishedAxisCatalog()).filter(r=>harmonic==='all'||String(r.source.harmonic)===harmonic).map(r=>{
   const allIds=[r.focusId,...r.pair],equation=label(r.focusId,locale)+' = '+r.pair.map(id=>label(id,locale)).join(' / ');
   const haystack=fold([r.id,...allIds,...allIds.flatMap(id=>[label(id,'tr'),label(id,'en')]),r.source.author,r.source.title,r.source.reference,r.tr,r.en].join(' '));
   return {...r,equation,text:r[locale],type:'published-reference',matchedChart:false,haystack};

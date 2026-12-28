@@ -50,9 +50,9 @@ const currentRecords=[...allRecords,...additionalPublishedAxisRecords];
 const index=new Map();
 const ids=new Set();
 const expandedRecords=[...currentRecords,...b14PublishedAxisRecords];
-import {masterPictures} from './master-picture-references.mjs';
-export function listMasterPictures(){return [...listExpandedPublishedAxisCatalog(),...masterPictures.map(r=>({...r,pair:[...r.pair],source:{...r.source}}))];}
-for(const r of [...expandedRecords,...masterPictures]){
+import {masterPictures,lunarPictures} from './master-picture-references.mjs';
+export function listMasterPictures(version=1){return [...listExpandedPublishedAxisCatalog(),...(version===2?[...masterPictures,...lunarPictures]:masterPictures).map(r=>({...r,pair:[...r.pair],source:{...r.source}}))];}
+for(const r of [...expandedRecords,...masterPictures,...lunarPictures]){
  if(!r.pictureId||ids.has(r.id)||![4,8].includes(r.source.harmonic)||!Number.isFinite(r.source.maxOrb)||r.source.maxOrb<0)
   throw Error('Invalid published axis catalog record: '+r.id);
  ids.add(r.id);
@@ -83,6 +83,7 @@ export function matchPublishedAxisSource({
  if(scope!=='natal'||!validLongitude(focusLongitude)||!validLongitude(midpointLongitude)||
     !Number.isFinite(observedOrb)||observedOrb<0||!Number.isFinite(orbLimit)||orbLimit<0)return [];
  return (index.get(pictureId)??[]).filter(row=>{
+  if(master!==2&&row.id.startsWith("master-lunar-"))return false;
   if(!master&&row.id.startsWith('master-'))return false;
   const limit=Math.min(orbLimit,row.source.maxOrb);
   return observedOrb<=limit+1e-10&&distanceHarmonic(focusLongitude,midpointLongitude,row.source.harmonic)<=limit+1e-10;
