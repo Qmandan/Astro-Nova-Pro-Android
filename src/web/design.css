@@ -712,3 +712,6 @@ body:not(.light) :is(#workspace .chart,#studioYBody .native-work,#detailContent 
 .dialViewport:has([data-four-axis="true"]) svg * {
  touch-action: pan-y;
 }
+
+/* Solar Return contact detail: preserve the list DOM while hidden. */
+[data-sr-list][hidden],[data-sr-detail][hidden]{display:none!important}

@@ -530,6 +530,15 @@ function mirrorForms(e){
   if(e.target.closest('summary')){const summary=e.target.closest('summary'),nativeSummary=mirrorMap.get(summary);if(nativeSummary){e.preventDefault();nativeSummary.click();scheduleNativeSync(30)}return}
   const anchor=e.target.closest('a[href]');if(currentPage===63&&anchor&&/hayat olaylarıyla puanlama/i.test(anchor.textContent)){e.preventDefault();safe(()=>{currentPage=69;api().openPage(69);applySavedModule();renderStudyToolbar(true);renderStudio();$('studioYBody').scrollTop=0});return}if(anchor){const original=mirrorMap.get(anchor);if(original&&/^https?:$/i.test(original.protocol)){anchor.href=original.href;anchor.target='_blank';anchor.rel='noopener noreferrer';return}}
   if(e.target.matches('input,select,textarea,label,option'))return;
+  const srButton=e.target.closest('[data-sr-time],[data-sr-back]');
+  if(srButton){
+   const dest=$('studioYBody');
+   if(srButton.hasAttribute('data-sr-time'))dest._srScroll={top:dest.scrollTop,left:dest.scrollLeft,index:Array.from(dest.querySelectorAll('[data-sr-time]')).indexOf(srButton),scrolls:Array.from((function*(n){for(;n&&n!==dest;n=n.parentElement)yield n})(srButton)).map(n=>[n.scrollTop,n.scrollLeft])};
+   e.preventDefault();src.dispatchEvent(new win.MouseEvent('click',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY}));syncNative();
+   if(srButton.hasAttribute('data-sr-back')){const saved=dest._srScroll;if(saved){const row=dest.querySelectorAll('[data-sr-time]')[saved.index];row?.focus({preventScroll:true});let n=row;for(const [y,x] of saved.scrolls){if(!n||n===dest)break;n.scrollTop=y;n.scrollLeft=x;n=n.parentElement;}dest.scrollTop=saved.top;dest.scrollLeft=saved.left;delete dest._srScroll;}}
+   else dest.querySelector('[data-sr-detail]:not([hidden])')?.scrollIntoView({block:'start'});
+   return;
+  }
   e.preventDefault();src.dispatchEvent(new win.MouseEvent('click',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY}));
   if(src.hasAttribute('data-run')&&!nativeDoc().getElementById('modal').open&&!api().screen().studio){$('detail').close();closeStudio();home();activeSlot();return}
  }else if(e.type==='submit'){e.preventDefault();src.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));}

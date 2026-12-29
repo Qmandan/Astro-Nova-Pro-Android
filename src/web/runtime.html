@@ -1029,6 +1029,8 @@ import {createRectProvider} from './app/calc/rect-provider.mjs';
 import {prepareRectResults, scanRectCandidates, rectEventAxes, rectFixedContact, rectFixedRule, rectMidpoints, rectPictureContact} from './app/calc/birth-time-study.mjs';
 import {jd, rectLocal, stampUTC, timezoneAt, timezoneChoices} from './app/calc/calendar-core.mjs';
 import {extension} from './app/calc/catalog.mjs';
+import {nextSolarReturn} from './api/solar-year.mjs';
+import {solarPanel,bindSolar,visibleLayers} from './app/ui/solar-year.mjs';
 import {scan} from './app/calc/chart-study.mjs';
 import {viewGroups} from './app/calc/chart-view-options.mjs';
 import {preparePointAlmuten, prepareAlmutenRows, classicalReceptionPairs, classicalWinners, classicalDefaultBonus, classicalDignities, classicalDignityScore, classicalHousePoints, classicalLordCandidateU, classicalMatrixTotals, classicalWeights} from './app/calc/classical-core.mjs';
@@ -4598,9 +4600,23 @@ function study() {
           throw Error("1801–2398 arası bir yıl girin");
       }
       let j = ret(t2 === 21 ? 0 : 1);
-      s2 += para(
-        t2 === 21 ? "Güneş dönüşü · hedef yıl " + year : "Transit anından sonraki ilk Ay dönüşü"
-      ) + compare(L(calc(j, E2)), stampUTC(j) + " UTC · " + p.place);
+      const solar=L(calc(j,E2));
+      s2+=para(t2===21?"Güneş dönüşü · hedef yıl "+year:"Transit anından sonraki ilk Ay dönüşü");
+      if(t2===21){
+        try{
+          const engine=E2,known=!birthTimeUncertain(p.birthTimeStatus);
+          const options={from:j,to:nextSolarReturn(j,A2[0],long,scan,diff),labels:skyNames.map((n,i)=>i<11?n:n+' · '+stableAsteroidIds()[i-11]),asteroids:stableAsteroidIds(),storage:profileStorage,known,blocked:precisionNodeBlocked(10,engine)};
+          s2+=solarPanel(options);
+          afBind=()=>bindSolar($("srAnnual"),{...options,jd:J,natal:A2,solar,
+            extra:(key,v,epoch)=>transitPatternIndicators({v,epoch,engine,lat:+p.lat,lon:+p.lon,house:p.h,timeStatus:p.birthTimeStatus},[key])[0]?.x,
+            read:(time,id)=>precisionSkyPoint(time,id,engine),crossings:searchCrossings,open:openEventTime,position:pos,chart:(time,flags)=>{
+              const raw=calc(time,engine),views=[extendRing({name:"Natal",v:A2},J),extendRing({name:"Solar Return",v:solar},j),extendRing({name:"Transit",v:L(raw),speed:raw.map(q=>q?.[1])},time)];
+              const layers=visibleLayers(views,flags);
+              return '<div class="stackImg">'+svgLayers(layers,range(11),{aspect:true,orb,labels:true})+'</div>'+para(layers.map(q=>q.name).join(' → ')+' · Evler iç halkaya göre');
+            }});
+        }catch(error){s2+=note("Yıllık transitler · "+esc(error.message));}
+      }
+      s2+=compare(solar,stampUTC(j)+" UTC · "+p.place);
     }
     if (t2 === 22) {
       const a=arc();
@@ -6365,6 +6381,20 @@ function uranian(A2, B, J, T, N, X, minorNames, minorVals) {
   });
   return s2;
 }
+function openEventTime(time){
+      let v = stampUTC(time);
+      clearAtlas();
+      fields.transit.value = v.slice(0, 10);
+      fields.tt.value = v.slice(11);
+      fields.tz.value = "+00:00";
+      orders[2] = [0, 1];
+      mode = 2;
+      tab = 0;
+      group = 0;
+      openStudio(false);
+      run();
+      window.scrollTo(0, 0);
+}
 function workBindings() {
   bindMaster();r40MountStacks();
   if ($("openParan"))
@@ -6382,22 +6412,7 @@ function workBindings() {
   playing = null;
   $("out").querySelectorAll("[data-jump]").forEach((b) => b.onclick = () => go(+b.dataset.jump));
   $("out").querySelectorAll("[data-case]").forEach((b) => b.onclick = () => restore(cases[+b.dataset.case]));
-  $("out").querySelectorAll("[data-time]").forEach(
-    (b) => b.onclick = () => {
-      let v = stampUTC(+b.dataset.time);
-      clearAtlas();
-      fields.transit.value = v.slice(0, 10);
-      fields.tt.value = v.slice(11);
-      fields.tz.value = "+00:00";
-      orders[2] = [0, 1];
-      mode = 2;
-      tab = 0;
-      group = 0;
-      openStudio(false);
-      run();
-      window.scrollTo(0, 0);
-    }
-  );
+  $("out").querySelectorAll("[data-time]").forEach(b=>b.onclick=()=>openEventTime(+b.dataset.time));
   if (!$("scrub")) return;
   const area = $("animated");
   let drag = null, queued = null, ignoreUntil = 0;
