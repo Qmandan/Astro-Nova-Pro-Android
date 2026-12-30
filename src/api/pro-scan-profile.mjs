@@ -60,9 +60,9 @@ export const transitMoverExtras=Object.freeze([
 ]);
 export const transitTargetExtras=Object.freeze([
   ...transitMoverExtras,
-  Object.freeze({id:'axis:asc',name:'ASC',kind:'axis',group:'Akslar'}),
-  Object.freeze({id:'axis:mc',name:'MC',kind:'axis',group:'Akslar'}),
-  Object.freeze({id:'axis:vertex',name:'Vertex',kind:'axis',group:'Akslar'}),
+  Object.freeze({id:'axis:asc',name:'ASC · Yükselen',kind:'axis',group:'Akslar'}),
+  Object.freeze({id:'axis:mc',name:'MC · Tepe noktası',kind:'axis',group:'Akslar'}),
+  Object.freeze({id:'axis:vertex',name:'Vertex · harita aksı',kind:'axis',group:'Akslar'}),
   ...Array.from({length:12},(_,i)=>Object.freeze({id:'house:'+(i+1),name:(i+1)+'. ev girişi',kind:'house',group:'Ev girişleri'}))
 ]);
 export const transitMovers=Object.freeze([...bodies,...transitMoverExtras]);
