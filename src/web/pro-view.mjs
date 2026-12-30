@@ -377,6 +377,7 @@ export async function show(natal,transit,status,availableCharts=[]){
  if(saved?.version===2&&saved.config){
   if(!Array.isArray(saved.config.targetIds))saved.config.targetIds=bodies.slice(0,saved.config.targetCount).map(b=>b.id)
   applyPlan(saved.config)
+  saved.config.charts=saved.config.charts.map(c=>({...c,p:c.p||uniqueCharts.find(x=>x.id===c.id)?.p||{}}))
   saved.configKey=JSON.stringify(saved.config)
   if(saved.configKey===JSON.stringify(getPlan()))job=saved
   else state('Önceki tarama planı bu cihazdaki harita kayıtlarıyla eşleşmedi.')
