@@ -89,8 +89,10 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  for(const [v,label] of [['list','Kronolojik liste'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması']])view.add(new Option(label,v));
  const anchor=makeInput('date',(dialog.querySelector('#from')?.value||'2000-01-01').slice(0,10));
  anchor.setAttribute('aria-label','Takvim tarihi');
- const save=makeButton('Filtreleri kaydet',saveProfile),load=makeButton('Filtreleri yükle',loadProfile);
- viewRow.append(view,anchor,save,load);
+ const profileName=makeInput('text','');profileName.placeholder='Filtre kombinasyonuna ad ver';profileName.maxLength=60;
+ const profileSelect=document.createElement('select');profileSelect.setAttribute('aria-label','Kayıtlı transit filtreleri');
+ const save=makeButton('Kaydet',saveProfile),load=makeButton('Yükle',loadProfile),remove=makeButton('Sil',deleteProfile);
+ viewRow.append(view,anchor,profileName,profileSelect,save,load,remove);
  const actionRow=document.createElement('div');actionRow.className='scanActions';controlCard.append(actionRow);
  const run=makeButton('Transit analizini başlat',start);run.className='primary';
  const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
@@ -105,7 +107,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  panel.append(makeButton('Üste dön',()=>panel.scrollIntoView({behavior:'smooth',block:'start'})));
  dialog.querySelector('#scanSetup').append(panel);
 
- let worker=null,rows=[],hasRun=false,autoTimer=null,limit=500,sortKey='exactTime',sortDir=1,moverOrbs={};
+ let worker=null,rows=[],hasRun=false,autoTimer=null,limit=500,sortKey='exactTime',sortDir=1,moverOrbs={},profiles={};
  const status=message=>{statusBox.textContent=message;};
  const selected=selector=>[...panel.querySelectorAll(selector+':checked')].map(x=>x.value);
  const filterSearch=(root,q)=>{for(const group of root.querySelectorAll('details')){let n=0;for(const label of group.querySelectorAll('.scanChoice')){const ok=!q||label.textContent.toLocaleLowerCase('tr').includes(q);label.hidden=!ok;if(ok)n++;}group.hidden=!!q&&!n;if(q&&n)group.open=true;}};
@@ -237,13 +239,31 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
    w.postMessage({plan});
   }catch(e){worker=null;status('İşçi başlatılamadı · '+e.message);}
  }
+ function readProfiles(){
+  try{
+   const stored=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
+   if(stored?.profiles&&typeof stored.profiles==='object')profiles=stored.profiles;
+   else if(stored?.charts)profiles={'Önceki filtre':stored};
+  }catch{profiles={};}
+ }
+ function renderProfileOptions(selectedName=''){
+  profileSelect.replaceChildren(new Option('Kayıtlı filtre seç',''));
+  for(const name of Object.keys(profiles).sort((a,b)=>a.localeCompare(b,'tr')))profileSelect.add(new Option(name,name));
+  if(selectedName&&profiles[selectedName])profileSelect.value=selectedName;
+ }
  function currentProfile(){
   const plan=makePlan();return {...plan,chartIds:plan.charts.map(c=>c.id)};
  }
- function saveProfile(){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(currentProfile()));status('Transit filtreleri bu cihazda kaydedildi.');}catch(e){status('Filtre kaydedilemedi · '+e.message);}}
+ function saveProfile(){
+  try{
+   const name=profileName.value.trim();if(!name)throw Error('Kaydetmeden önce filtre kombinasyonuna ad ver.');
+   profiles[name]=currentProfile();localStorage.setItem(PROFILE_KEY,JSON.stringify({version:1,profiles}));
+   renderProfileOptions(name);status('“'+name+'” filtresi kaydedildi.');
+  }catch(e){status('Filtre kaydedilemedi · '+e.message);}
+ }
  function loadProfile(){
   try{
-   const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');if(!p)throw Error('Kaydedilmiş transit filtresi yok.');
+   const name=profileSelect.value,p=profiles[name];if(!p)throw Error('Yüklenecek kayıtlı filtre seç.');
    const charts=new Set(p.chartIds||p.charts?.map(c=>c.id)||[]);
    for(const input of dialog.querySelectorAll('[data-chart]'))input.checked=charts.has(input.value);
    if(Number.isFinite(p.from))dialog.querySelector('#from').value=iso(p.from);
@@ -251,12 +271,18 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
    const apply=(selector,values)=>{const set=new Set(values||[]);for(const input of panel.querySelectorAll(selector))input.checked=set.has(input.value);};
    apply('[data-mtChartType]',p.chartTypes);apply('[data-mtMover]',p.moverIds);apply('[data-mtTarget]',p.targetIds);apply('[data-mtAspect]',p.aspectIds);
    for(const [id,input] of orbInputs)input.value=String(p.orbs?.[id]??1);
-   moverOrbs=p.moverOrbs||{};renderCustomOrbs();changed();status('Transit filtreleri yüklendi.');
+   moverOrbs=p.moverOrbs||{};profileName.value=name;renderCustomOrbs();changed();status('“'+name+'” filtresi yüklendi.');
   }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
  }
- for(const input of panel.querySelectorAll('input,select'))if(![view,anchor,moverSearch,targetSearch,customMover,customAspect,customOrb].includes(input))input.addEventListener('change',changed);
+ function deleteProfile(){
+  const name=profileSelect.value;if(!name||!profiles[name]){status('Silmek için kayıtlı filtre seç.');return;}
+  delete profiles[name];localStorage.setItem(PROFILE_KEY,JSON.stringify({version:1,profiles}));
+  profileName.value='';renderProfileOptions();status('“'+name+'” filtresi silindi.');
+ }
+ for(const input of panel.querySelectorAll('input,select'))if(![view,anchor,moverSearch,targetSearch,customMover,customAspect,customOrb,profileName,profileSelect].includes(input))input.addEventListener('change',changed);
  for(const input of dialog.querySelectorAll('#scanSetup [data-chart],#scanSetup #from,#scanSetup #to'))input.addEventListener('change',changed);
  view.onchange=render;anchor.onchange=render;
+ readProfiles();renderProfileOptions();
  render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
  return Object.freeze({start,stop:()=>{clearTimeout(autoTimer);stopWorker();}});
 }
