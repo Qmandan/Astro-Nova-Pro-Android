@@ -87,7 +87,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  const viewRow=document.createElement('div');viewRow.className='scanActions';controlCard.append(viewRow);
  const view=document.createElement('select');view.setAttribute('aria-label','Transit görünümü');
  for(const [v,label] of [['list','Kronolojik liste'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması']])view.add(new Option(label,v));
- const anchor=makeInput('date',dateFromJD(jdFromDate(dialog.querySelector('#from')?.value||'2000-01-01T00:00')));
+ const anchor=makeInput('date',(dialog.querySelector('#from')?.value||'2000-01-01').slice(0,10));
  anchor.setAttribute('aria-label','Takvim tarihi');
  const save=makeButton('Filtreleri kaydet',saveProfile),load=makeButton('Filtreleri yükle',loadProfile);
  viewRow.append(view,anchor,save,load);
@@ -251,10 +251,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
    moverOrbs=p.moverOrbs||{};renderCustomOrbs();changed();status('Transit filtreleri yüklendi.');
   }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
  }
- for(const input of panel.querySelectorAll('input,select'))input.addEventListener('change',changed);
+ for(const input of panel.querySelectorAll('input,select'))if(input!==view&&input!==anchor)input.addEventListener('change',changed);
  for(const input of dialog.querySelectorAll('#scanSetup [data-chart],#scanSetup #from,#scanSetup #to'))input.addEventListener('change',changed);
  view.onchange=render;anchor.onchange=render;
- run.addEventListener('click',start);
  render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
  return Object.freeze({start,stop:stopWorker});
 }
