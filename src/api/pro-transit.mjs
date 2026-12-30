@@ -85,7 +85,7 @@ export async function openMultiTransit(){
    if(!/^\d{1,2}[./-]\d{1,2}[./-]\d{4}$/.test(birthDate))throw Error('Profection için doğum tarihi biçimi okunamadı.');
    const contexts=[];
    let cursor=from,guard=0;
-   while(cursor<to&&guard++<150){
+   while(cursor<to&&guard++<701){
     const prof=chartEngine.tlProfections(natal,cursor,birthDate,asc);
     if(!prof||!Number.isFinite(prof.end)||prof.end<=cursor)throw Error('Yıllık profection dönemi hesaplanamadı.');
     const start=Math.max(from,prof.start),end=Math.min(to,prof.end),offset=prof.age*30;
