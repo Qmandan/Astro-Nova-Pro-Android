@@ -63,6 +63,10 @@ self.onmessage=async({data:{plan}})=>{
      for(const pass of passes){
       pass.startsAtContextStart=Math.abs(pass.orbEntry-context.from)<1e-9;
       pass.endsAtContextEnd=Math.abs(pass.orbExit-context.to)<1e-9;
+      if(!pass.exactDetails?.length){
+       const sample=api.readPoint(moverId,(pass.orbEntry+pass.orbExit)/2,chart.p);
+       pass.motion=sample[1]<-1e-7?'Retrograd':sample[1]>1e-7?'Direkt':'Durağan';
+      }
      }
      for(let p=0;p<passes.length;p++){
       const pass=passes[p],details=pass.exactDetails||pass.exactTimes.map((time,index)=>({time,index:pass.exactIndex??index+1,phase:pass.phase,motion:pass.motion,relativeSpeed:pass.relativeSpeed}));
