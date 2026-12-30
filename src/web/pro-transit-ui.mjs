@@ -1,0 +1,260 @@
+import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
+import {transitAspects,transitChartTypes,validateMultiTransitPlan,buildTransitComparison} from '../api/multi-transit.mjs';
+
+const PROFILE_KEY='anova.multi-transit.profile.v1';
+const jdFromDate=value=>Date.parse(value+'T00:00:00Z')/86400000+2440587.5;
+const dateFromJD=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10);
+const dateLabel=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+const utcDay=jd=>Math.floor(jd+0.5)-0.5;
+const unique=(xs)=>[...new Set(xs)];
+
+export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
+ const panel=document.createElement('details');panel.id='multiTransitPanel';panel.open=true;
+ panel.style.cssText='margin-top:14px;border:1px solid #6f9d95;border-radius:12px;padding:10px';
+ const summary=document.createElement('summary');summary.textContent='Gelişmiş Çoklu Harita ve Transit Analizi';panel.append(summary);
+ const intro=document.createElement('p');intro.className='scanHint';intro.textContent='Aynı transit gökyüzü, seçtiğin her harita türüne bağımsız uygulanır. Bu işlem sinastri değildir. Harita türlerini, transit yapanları, hedefleri, açıları ve orb değerlerini ayrı ayrı seçebilirsin.';panel.append(intro);
+ const grid=document.createElement('div');grid.className='scanGrid';panel.append(grid);
+ const makeCard=(title)=>{
+  const card=document.createElement('section');card.className='scanCard';
+  const h=document.createElement('h3');h.textContent=title;card.append(h);grid.append(card);return card;
+ };
+ const makeInput=(type,value,min,max,step)=>{
+  const input=document.createElement('input');input.type=type;input.value=value;
+  if(min!==undefined)input.min=String(min);if(max!==undefined)input.max=String(max);if(step!==undefined)input.step=String(step);
+  return input;
+ };
+ const makeButton=(label,fn)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;
+ };
+ const makeChoice=(root,id,label,checked,attr)=>{
+  const wrap=document.createElement('label');wrap.className='scanChoice';
+  const input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=checked;input.dataset[attr]=id;
+  const text=document.createElement('span');text.textContent=label;wrap.append(input,text);root.append(wrap);return input;
+ };
+ const makePicker=(root,catalog,attr,groups,defaults,allLabel,clearLabel)=>{
+  const entries=[...new Map(catalog.map(x=>[x.id,x])).values()];
+  for(const group of groups){
+   const list=entries.filter(x=>x.group===group);if(!list.length)continue;
+   const details=document.createElement('details');details.open=group!=='Asteroitler';
+   const head=document.createElement('summary');head.textContent=group+' · '+list.length;details.append(head);
+   const actions=document.createElement('div');actions.className='scanActions';
+   const all=makeButton(allLabel,()=>{for(const input of details.querySelectorAll('input'))input.checked=true;changed();});
+   const none=makeButton(clearLabel,()=>{for(const input of details.querySelectorAll('input'))input.checked=false;changed();});
+   actions.append(all,none);details.append(actions);
+   const items=document.createElement('div');items.className='scanGrid';
+   for(const item of list)makeChoice(items,item.id,item.name,defaults.has(item.id),attr);
+   details.append(items);root.append(details);
+  }
+  return entries;
+ };
+ const chartCard=makeCard('1 · Analiz edilecek harita türleri');
+ const chartTypesRoot=document.createElement('div');chartTypesRoot.className='scanGrid';chartCard.append(chartTypesRoot);
+ for(const type of transitChartTypes)makeChoice(chartTypesRoot,type.id,type.name,type.id==='natal','mtChartType');
+ const moverCard=makeCard('2 · Transit yapan gezegen ve noktalar');
+ const moverSearch=document.createElement('input');moverSearch.type='search';moverSearch.placeholder='Transit göstergesi ara';moverSearch.setAttribute('aria-label','Transit göstergesi ara');moverCard.append(moverSearch);
+ const moverRoot=document.createElement('div');moverCard.append(moverRoot);
+ const moverDefaults=new Set([...bodies.filter(x=>x.kind==='planet').map(x=>x.id),'node:north:true']);
+ const moverEntries=makePicker(moverRoot,transitMovers,'mtMover',['Gezegenler','Ay düğümleri','Hipotetik gezegenler','Asteroitler','Diğer noktalar'],moverDefaults,'Tümünü seç','Temizle');
+ const targetCard=makeCard('3 · Transit alan harita noktaları');
+ const targetSearch=document.createElement('input');targetSearch.type='search';targetSearch.placeholder='Hedef gösterge, aks veya ev ara';targetSearch.setAttribute('aria-label','Transit hedefi ara');targetCard.append(targetSearch);
+ const targetRoot=document.createElement('div');targetCard.append(targetRoot);
+ const targetDefaults=new Set(bodies.filter(x=>x.kind==='planet').map(x=>x.id));
+ const targetEntries=makePicker(targetRoot,[...transitMovers,...transitTargetExtras],'mtTarget',['Gezegenler','Ay düğümleri','Hipotetik gezegenler','Asteroitler','Diğer noktalar','Akslar','Ev girişleri'],targetDefaults,'Tümünü hedefle','Temizle');
+ const aspectCard=makeCard('4 · Hesaplanacak açılar');
+ const aspectRoot=document.createElement('div');aspectRoot.className='scanGrid';aspectCard.append(aspectRoot);
+ const defaultAspects=new Set(['conjunction','opposition','square','trine','sextile']);
+ for(const aspect of transitAspects)makeChoice(aspectRoot,aspect.id,aspect.name+' · '+aspect.angle+'°',defaultAspects.has(aspect.id),'mtAspect');
+ const orbCard=makeCard('5 · Orb ayarları');
+ const orbHint=document.createElement('p');orbHint.className='scanHint';orbHint.textContent='Her açı için ayrı orb kullanılır. Değerler derece cinsindendir; örneğin 0,5 = 0°30′.';orbCard.append(orbHint);
+ const orbRoot=document.createElement('div');orbRoot.className='scanGrid';orbCard.append(orbRoot);
+ const orbInputs=new Map();
+ for(const aspect of transitAspects){
+  const label=document.createElement('label');label.className='scanChoice';label.style.display='grid';
+  const name=document.createElement('span');name.textContent=aspect.name+' ('+aspect.angle+'°)';
+  const input=makeInput('number','1',0,15,.25);input.setAttribute('aria-label',aspect.name+' orb');label.append(name,input);orbRoot.append(label);orbInputs.set(aspect.id,input);
+ }
+ const customTitle=document.createElement('h3');customTitle.textContent='Gezegene özel orb (isteğe bağlı)';orbCard.append(customTitle);
+ const customRow=document.createElement('div');customRow.className='scanActions';orbCard.append(customRow);
+ const customMover=document.createElement('select');customMover.setAttribute('aria-label','Özel orb gezegeni');
+ for(const item of moverEntries)customMover.add(new Option(item.name,item.id));
+ const customAspect=document.createElement('select');customAspect.setAttribute('aria-label','Özel orb açısı');
+ for(const item of transitAspects)customAspect.add(new Option(item.name,item.id));
+ const customOrb=makeInput('number','1',0,15,.25);customOrb.setAttribute('aria-label','Özel orb değeri');
+ const customAdd=makeButton('Özel orb ekle',()=>{const mover=customMover.value,aspect=customAspect.value,value=Number(customOrb.value);if(!Number.isFinite(value)||value<0||value>15)return status('Özel orb 0–15° arasında olmalı.');moverOrbs[mover]??={};moverOrbs[mover][aspect]=value;renderCustomOrbs();changed();});
+ customRow.append(customMover,customAspect,customOrb,customAdd);
+ const customList=document.createElement('div');customList.className='scanHint';orbCard.append(customList);
+ const controlCard=makeCard('6 · Tarih görünümü ve kayıtlı filtreler');
+ const viewRow=document.createElement('div');viewRow.className='scanActions';controlCard.append(viewRow);
+ const view=document.createElement('select');view.setAttribute('aria-label','Transit görünümü');
+ for(const [v,label] of [['list','Kronolojik liste'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması']])view.add(new Option(label,v));
+ const anchor=makeInput('date',dateFromJD(jdFromDate(dialog.querySelector('#from')?.value||'2000-01-01T00:00')));
+ anchor.setAttribute('aria-label','Takvim tarihi');
+ const save=makeButton('Filtreleri kaydet',saveProfile),load=makeButton('Filtreleri yükle',loadProfile);
+ viewRow.append(view,anchor,save,load);
+ const actionRow=document.createElement('div');actionRow.className='scanActions';controlCard.append(actionRow);
+ const run=makeButton('Transit analizini başlat',start);run.className='primary';
+ const clear=makeButton('Sonuçları temizle',()=>{stopWorker();rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
+ const more=makeButton('Daha fazla sonuç',()=>{limit+=500;render();});more.hidden=true;
+ actionRow.append(run,clear,more);
+ const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
+ const statusBox=document.createElement('div');statusBox.className='scanStatus';statusBox.setAttribute('role','status');controlCard.append(statusBox);
+ const count=document.createElement('p');count.className='scanHint';controlCard.append(count);
+ const calendar=document.createElement('div');calendar.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0';controlCard.append(calendar);
+ const resultsCard=makeCard('Transit sonuçları');
+ const tableWrap=document.createElement('div');tableWrap.style.cssText='overflow:auto;max-height:48vh';resultsCard.append(tableWrap);
+ panel.append(makeButton('Üste dön',()=>panel.scrollIntoView({behavior:'smooth',block:'start'})));
+ dialog.querySelector('#scanSetup').append(panel);
+
+ let worker=null,rows=[],hasRun=false,autoTimer=null,limit=500,sortKey='exactTime',sortDir=1,moverOrbs={};
+ const status=message=>{statusBox.textContent=message;};
+ const selected=selector=>[...panel.querySelectorAll(selector+':checked')].map(x=>x.value);
+ const filterSearch=(root,q)=>{for(const group of root.querySelectorAll('details')){let n=0;for(const label of group.querySelectorAll('.scanChoice')){const ok=!q||label.textContent.toLocaleLowerCase('tr').includes(q);label.hidden=!ok;if(ok)n++;}group.hidden=!!q&&!n;if(q&&n)group.open=true;}};
+ moverSearch.oninput=()=>filterSearch(moverRoot,moverSearch.value.trim().toLocaleLowerCase('tr'));
+ targetSearch.oninput=()=>filterSearch(targetRoot,targetSearch.value.trim().toLocaleLowerCase('tr'));
+ function renderCustomOrbs(){
+  customList.replaceChildren();
+  for(const [mover,values] of Object.entries(moverOrbs))for(const [aspect,value] of Object.entries(values)){
+   const line=document.createElement('div');line.className='scanActions';
+   const label=document.createElement('span');label.textContent=(moverEntries.find(x=>x.id===mover)?.name||mover)+' · '+(transitAspects.find(x=>x.id===aspect)?.name||aspect)+' · '+value+'°';
+   const remove=makeButton('Kaldır',()=>{delete moverOrbs[mover][aspect];if(!Object.keys(moverOrbs[mover]).length)delete moverOrbs[mover];renderCustomOrbs();changed();});
+   line.append(label,remove);customList.append(line);
+  }
+ }
+ function makePlan(){
+  const base=getPlan();
+  const plan={charts:base.charts,from:base.from,to:base.to,
+   chartTypes:selected('[data-mtChartType]'),moverIds:selected('[data-mtMover]'),
+   targetIds:selected('[data-mtTarget]'),aspectIds:selected('[data-mtAspect]'),
+   orbs:Object.fromEntries([...orbInputs].map(([id,input])=>[id,Number(input.value)])),
+   moverOrbs:JSON.parse(JSON.stringify(moverOrbs))};
+  const moverSet=new Set(moverEntries.map(x=>x.id)),targetSet=new Set(targetEntries.map(x=>x.id));
+  validateMultiTransitPlan(plan,{moverIds:moverSet,targetIds:targetSet});
+  return plan;
+ }
+ function stopWorker(){if(worker){worker.terminate();worker=null;}}
+ function sortRows(list){
+  const get=e=>sortKey==='date'?(e.exactTime??e.orbEntry):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:(e.exactTime??e.orbEntry);
+  return list.slice().sort((a,b)=>{const x=get(a),y=get(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'tr'))*sortDir;});
+ }
+ function periodRows(){
+  const value=anchor.value;if(!value)return rows;
+  const start=jdFromDate(value),d=new Date(value+'T00:00:00Z');
+  let from=start,to=start+1;
+  if(view.value==='week'){const offset=(d.getUTCDay()+6)%7;from=start-offset;to=from+7;}
+  else if(view.value==='month'){from=jdFromDate(value.slice(0,7)+'-01');const n=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));to=jdFromDate(n.toISOString().slice(0,10));}
+  else if(view.value==='year'){from=jdFromDate(d.getUTCFullYear()+'-01-01');to=jdFromDate((d.getUTCFullYear()+1)+'-01-01');}
+  if(['day','week','month','year'].includes(view.value))return rows.filter(e=>{const t=e.exactTime??e.orbEntry;return t>=from&&t<to;});
+  return rows;
+ }
+ function makeTable(data){
+  const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
+  const head=document.createElement('thead'),hr=document.createElement('tr');
+  for(const [key,label] of [['date','Tarih'],['mover','Transit'],['chart','Harita'],['target','Hedef'],['aspect','Açı'],['orb','Orb giriş / çıkış'],['exact','Kesinleşme'],['phase','Durum'],['motion','Hareket']]){
+   const th=document.createElement('th');th.style.cssText='position:sticky;top:0;background:Canvas;padding:6px;border-bottom:1px solid #8799a0;text-align:left';
+   const b=makeButton(label,()=>{sortKey=key==='orb'?'date':key;sortDir=sortKey===key?-sortDir:1;render();});th.append(b);hr.append(th);
+  }
+  head.append(hr);table.append(head);
+  const body=document.createElement('tbody');
+  for(const e of data.slice(0,limit)){
+   const tr=document.createElement('tr');
+   const vals=[dateLabel(e.exactTime??e.orbEntry),e.moverName,e.chartName,e.targetName,e.aspectName,
+    dateLabel(e.orbEntry)+' – '+dateLabel(e.orbExit)+' ('+e.orb+'°)',
+    e.exactTime===null?'Kesinleşmedi':dateLabel(e.exactTime)+(e.repeated?' · '+e.exactIndex+'/'+e.exactCount:''),
+    e.phase,e.motion];
+   for(const value of vals){const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:6px;border-bottom:1px solid #8799a055;vertical-align:top';tr.append(td);}
+   body.append(tr);
+  }
+  table.append(body);tableWrap.replaceChildren(table);
+  more.hidden=data.length<=limit;
+ }
+ function renderCalendar(){
+  calendar.replaceChildren();
+  if(!['month','year'].includes(view.value)){calendar.hidden=true;return;}
+  calendar.hidden=false;
+  const d=new Date(anchor.value+'T00:00:00Z'),year=d.getUTCFullYear(),month=d.getUTCMonth();
+  const counts=new Map();
+  for(const e of rows){const key=dateFromJD(utcDay(e.exactTime??e.orbEntry));counts.set(key,(counts.get(key)||0)+1);}
+  if(view.value==='year'){
+   for(let m=0;m<12;m++){
+    const key=year+'-'+String(m+1).padStart(2,'0')+'-01',n=[...counts].filter(([day])=>day.startsWith(year+'-'+String(m+1).padStart(2,'0'))).reduce((a,x)=>a+x[1],0);
+    const b=makeButton(new Date(Date.UTC(year,m,1)).toLocaleDateString('tr-TR',{month:'long',timeZone:'UTC'})+' · '+n,()=>{anchor.value=key;view.value='month';render();});
+    b.style.cssText='min-height:56px;white-space:normal';calendar.append(b);
+   }
+   return;
+  }
+  for(const name of ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz']){const h=document.createElement('span');h.textContent=name;h.style.textAlign='center';calendar.append(h);}
+  const first=new Date(Date.UTC(year,month,1)),offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+  for(let i=0;i<offset;i++)calendar.append(document.createElement('span'));
+  for(let day=1;day<=days;day++){
+   const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'),n=counts.get(key)||0;
+   const b=makeButton(day+(n?' · '+n:''),()=>{anchor.value=key;view.value='day';render();});
+   b.style.cssText='min-height:42px;padding:3px;white-space:normal';if(n)b.style.fontWeight='700';calendar.append(b);
+  }
+ }
+ function renderComparison(data){
+  const groups=buildTransitComparison(data),charts=unique(groups.flatMap(g=>Object.keys(g.charts)));
+  const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
+  const head=document.createElement('tr');for(const label of ['Tarih','Transit','Açı',...charts]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
+  const thead=document.createElement('thead');thead.append(head);table.append(thead);
+  const body=document.createElement('tbody');
+  for(const g of groups){const tr=document.createElement('tr');const cells=[dateFromJD(g.day),g.moverName,(transitAspects.find(a=>a.angle===g.angle)?.name||g.angle)+' · '+g.angle+'°',...charts.map(k=>(g.charts[k]||[]).map(x=>x.targetName+(x.exactTime===null?'':' · '+dateLabel(x.exactTime))).join(', ')||'—')];
+   for(const value of cells){const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:6px;border-bottom:1px solid #8799a055;vertical-align:top';tr.append(td);}body.append(tr);
+  }
+  table.append(body);tableWrap.replaceChildren(table);more.hidden=true;
+ }
+ function render(){
+  const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
+  renderCalendar();
+  if(view.value==='compare')renderComparison(data);else makeTable(data);
+ }
+ function changed(){
+  if(!hasRun)return;
+  stopWorker();rows=[];limit=500;progress.value=0;status('Filtre değişti · analiz otomatik yenilenecek…');render();
+  clearTimeout(autoTimer);autoTimer=setTimeout(start,700);
+ }
+ function start(){
+  stopWorker();
+  let plan;
+  try{plan=makePlan();}catch(e){status(e.message);return;}
+  rows=[];limit=500;progress.value=0;progress.max=1;render();status('Efemeris başlatılıyor…');hasRun=true;
+  try{
+   const w=worker=new Worker(new URL('./pro-transit-worker.mjs',import.meta.url),{type:'module'});
+   w.onerror=e=>{if(w===worker){worker=null;status(e.message||'Transit işçisi açılamadı.');}};
+   w.onmessage=({data:m})=>{
+    if(w!==worker)return;
+    if(m.error){worker=null;status('Hesaplama durdu · '+m.error);return;}
+    if(m.batch){rows.push(...m.batch);}
+    if(m.progress){
+     progress.max=Math.max(1,m.progress.total);progress.value=m.progress.done;
+     status(m.progress.done+'/'+m.progress.total+' · '+m.progress.chartName+' · '+m.progress.moverName+' → '+m.progress.targetName+' · '+m.progress.aspectName);
+     if(m.progress.done%20===0)render();
+    }
+    if(m.complete){worker=null;render();status('Transit analizi tamamlandı · '+rows.length+' sonuç · '+m.total+' hesap adımı.');}
+   };
+   w.postMessage({plan});
+  }catch(e){worker=null;status('İşçi başlatılamadı · '+e.message);}
+ }
+ function currentProfile(){
+  const plan=makePlan();return {...plan,chartIds:plan.charts.map(c=>c.id)};
+ }
+ function saveProfile(){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(currentProfile()));status('Transit filtreleri bu cihazda kaydedildi.');}catch(e){status('Filtre kaydedilemedi · '+e.message);}}
+ function loadProfile(){
+  try{
+   const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');if(!p)throw Error('Kaydedilmiş transit filtresi yok.');
+   const charts=new Set(p.chartIds||p.charts?.map(c=>c.id)||[]);
+   for(const input of dialog.querySelectorAll('[data-chart]'))input.checked=charts.has(input.value);
+   if(Number.isFinite(p.from))dialog.querySelector('#from').value=iso(p.from);
+   if(Number.isFinite(p.to))dialog.querySelector('#to').value=iso(p.to-1/86400);
+   const apply=(selector,values)=>{const set=new Set(values||[]);for(const input of panel.querySelectorAll(selector))input.checked=set.has(input.value);};
+   apply('[data-mtChartType]',p.chartTypes);apply('[data-mtMover]',p.moverIds);apply('[data-mtTarget]',p.targetIds);apply('[data-mtAspect]',p.aspectIds);
+   for(const [id,input] of orbInputs)input.value=String(p.orbs?.[id]??1);
+   moverOrbs=p.moverOrbs||{};renderCustomOrbs();changed();status('Transit filtreleri yüklendi.');
+  }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
+ }
+ for(const input of panel.querySelectorAll('input,select'))input.addEventListener('change',changed);
+ for(const input of dialog.querySelectorAll('#scanSetup [data-chart],#scanSetup #from,#scanSetup #to'))input.addEventListener('change',changed);
+ view.onchange=render;anchor.onchange=render;
+ run.addEventListener('click',start);
+ render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
+ return Object.freeze({start,stop:stopWorker});
+}
