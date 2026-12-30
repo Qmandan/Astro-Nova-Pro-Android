@@ -65,4 +65,4 @@ export const transitTargetExtras=Object.freeze([
   Object.freeze({id:'axis:vertex',name:'Vertex · harita aksı',kind:'axis',group:'Akslar'}),
   ...Array.from({length:12},(_,i)=>Object.freeze({id:'house:'+(i+1),name:(i+1)+'. ev girişi',kind:'house',group:'Ev girişleri'}))
 ]);
-export const transitMovers=Object.freeze([...bodies,...transitMoverExtras]);
+export const transitMovers=Object.freeze([...bodies.map(body=>body.mpc===2060?Object.freeze({...body,name:'Kiron (Chiron)'}):body),...transitMoverExtras]);
