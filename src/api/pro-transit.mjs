@@ -54,7 +54,10 @@ export async function openMultiTransit(){
   }else if(id==='point:chiron')value=service.point(jd,15,0,settings);
   else if(id==='point:lilith:mean')value=service.apogee(jd,'mean',0,settings);
   else if(id==='point:lilith:osculating')value=service.apogee(jd,'osculating',0,settings);
-  else if(id==='point:vertex'||id==='axis:vertex')value=service.axes(jd,0,settings)?.[3]===undefined?null:[service.axes(jd,0,settings)[3],0];
+  else if(id==='point:vertex'||id==='axis:vertex'){
+   const axes=service.axes(jd,0,settings);
+   value=axes?[axes[3],0]:null;
+  }
   else if(id==='axis:asc'||id==='axis:mc'){
    const axes=service.axes(jd,0,settings),index=id==='axis:asc'?0:1;
    value=axes?[axes[index],0]:null;
@@ -81,12 +84,7 @@ export async function openMultiTransit(){
     const base=readPoint(id,natal,profile);
     readers.set(id,chartEngine.uranianSolarMover(base[0],natalSun[0],natal,t=>readPoint('planet:0',t,profile)));
    }
-   return [{key:chart.id+':solar-arc',chartId:chart.id,chartName:baseName+' · Solar Arc',chartType:type,from,to,readTarget:id=>{
-    const reader=readers.get(id);if(!reader)throw Error('Solar Arc hedefi hazırlanmadı: '+id);
-    const value=reader((from+to)/2);
-    if(!value)throw Error('Solar Arc hedef konumu eksik: '+id);
-    return reader.__read?reader.__read:reader;
-   },readTargetAt:(id,t)=>{
+   return [{key:chart.id+':solar-arc',chartId:chart.id,chartName:baseName+' · Solar Arc',chartType:type,from,to,readTarget:(id,t)=>{
     const reader=readers.get(id),value=reader?.(t);
     if(!value)throw Error('Solar Arc hedef konumu eksik: '+id);
     return value;
