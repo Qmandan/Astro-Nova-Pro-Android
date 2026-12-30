@@ -156,3 +156,65 @@ export function multiTransitTaskCount(contextCount,plan){
  if(!Number.isSafeInteger(count)||count>250000)throw Error('Tarama iş yükü 250.000 adımı aşıyor. Filtreleri daraltın veya tarih aralığını bölün.');
  return count;
 }
+
+export function scanAspectPassesBatch({readMover,readTarget,from,to,aspects,step=0.25}){
+ if(typeof readMover!=='function'||typeof readTarget!=='function'||!Array.isArray(aspects)||!aspects.length)
+  throw new TypeError('Transit, hedef ve açı okuyucuları gerekli.');
+ if(![from,to,step].every(Number.isFinite)||!(from<to)||step<=0)throw new RangeError('Transit tarih aralığı geçersiz.');
+ const configs=aspects.map(item=>{
+  if(!item||typeof item.id!=='string'||!Number.isFinite(item.angle)||item.angle<0||item.angle>180||
+     !Number.isFinite(item.orb)||item.orb<0||item.orb>15)throw new RangeError('Açı veya orb ayarı geçersiz.');
+  return {...item,...aspectTargets(item.angle,item.orb)};
+ });
+ const roles=new Map();
+ const add=(angle,id,kind)=>{
+  const key=norm(angle);
+  if(!roles.has(key))roles.set(key,{exact:new Set(),boundary:new Set()});
+  roles.get(key)[kind].add(id);
+ };
+ for(const c of configs){for(const x of c.exact)add(x,c.id,'exact');for(const x of c.boundaries)add(x,c.id,'boundary');}
+ const sample=t=>{
+  const a=readMover(t),b=readTarget(t);
+  if(!a||!b||!Number.isFinite(a[0])||!Number.isFinite(a[1])||!Number.isFinite(b[0])||!Number.isFinite(b[1]))return null;
+  return [wrap(a[0]-b[0]),a[1]-b[1]];
+ };
+ const hits=crossings(sample,[...roles.keys()],from,to,step);
+ return configs.map(config=>{
+  const exactHits=hits.filter(h=>roles.get(norm(h.angle))?.exact.has(config.id)).map(h=>h.t);
+  if(config.orb===0){
+   const passes=exactHits.map((t,index)=>{
+    const mover=readMover(t),target=readTarget(t);
+    return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,angle:config.angle,orb:0,
+     phase:phaseAt(readMover,readTarget,t,config.angle),
+     motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
+     relativeSpeed:mover[1]-target[1],completenessCertified:hits.completenessCertified};
+   });
+   return {aspectId:config.id,passes};
+  }
+  const edges=hits.filter(h=>roles.get(norm(h.angle))?.boundary.has(config.id)).map(h=>h.t);
+  const cuts=[from,...edges.filter(t=>t>from&&t<to),to].sort((a,b)=>a-b);
+  const uniqueCuts=cuts.filter((t,i)=>!i||Math.abs(t-cuts[i-1])>1e-10),passes=[];
+  for(let i=0;i<uniqueCuts.length-1;i++){
+   const a=uniqueCuts[i],b=uniqueCuts[i+1];if(!(b>a))continue;
+   const v=sample(a+(b-a)/2);if(!v)throw Error('Orb aralığı sırasında efemeris verisi eksik.');
+   if(aspectError(v[0],config.angle)>config.orb+1e-8)continue;
+   const previous=passes.at(-1);
+   if(previous&&Math.abs(previous.orbExit-a)<1e-9)previous.orbExit=b;
+   else passes.push({orbEntry:a,orbExit:b,exactTimes:[],angle:config.angle,orb:config.orb});
+  }
+  for(const pass of passes){
+   pass.exactTimes=exactHits.filter(t=>t>=pass.orbEntry-1e-9&&t<=pass.orbExit+1e-9);
+   pass.exactDetails=pass.exactTimes.map((t,index)=>{
+    const mover=readMover(t),target=readTarget(t);
+    return {time:t,index:index+1,phase:phaseAt(readMover,readTarget,t,config.angle),
+     motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
+     relativeSpeed:mover[1]-target[1]};
+   });
+   const probe=pass.exactTimes[0]??(pass.orbEntry+pass.orbExit)/2,mover=readMover(probe);
+   pass.motion=mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan';
+   pass.phase=pass.exactDetails[0]?.phase??'Orb içinde · kesin temas yok';
+   pass.repeated=pass.exactTimes.length>1;pass.completenessCertified=hits.completenessCertified;
+  }
+  return {aspectId:config.id,passes};
+ });
+}
