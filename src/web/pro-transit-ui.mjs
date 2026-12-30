@@ -282,9 +282,11 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
  }
  function deleteProfile(){
-  const name=profileSelect.value;if(!name||!profiles[name]){status('Silmek için kayıtlı filtre seç.');return;}
-  delete profiles[name];localStorage.setItem(PROFILE_KEY,JSON.stringify({version:1,profiles}));
-  profileName.value='';renderProfileOptions();status('“'+name+'” filtresi silindi.');
+  try{
+   const name=profileSelect.value;if(!name||!profiles[name]){status('Silmek için kayıtlı filtre seç.');return;}
+   delete profiles[name];localStorage.setItem(PROFILE_KEY,JSON.stringify({version:1,profiles}));
+   profileName.value='';renderProfileOptions();status('“'+name+'” filtresi silindi.');
+  }catch(e){status('Filtre silinemedi · '+e.message);}
  }
  for(const input of panel.querySelectorAll('input,select'))if(![view,anchor,moverSearch,targetSearch,customMover,customAspect,customOrb,profileName,profileSelect].includes(input))input.addEventListener('change',changed);
  for(const input of dialog.querySelectorAll('#scanSetup [data-chart],#scanSetup #from,#scanSetup #to'))input.addEventListener('change',changed);
