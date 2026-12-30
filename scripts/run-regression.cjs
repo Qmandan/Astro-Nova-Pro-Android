@@ -4,6 +4,7 @@ const tests=[
   "tests/pwa-update.cjs",
   "tests/pro-module.mjs",
   "tests/pro-worker.mjs",
+  "tests/pro-scan-profile.mjs",
   "tests/solar-year.mjs",
   "tests/solar-year-view.mjs",
   "tests/uranian-master-02.mjs",

@@ -2,38 +2,93 @@ import lessons from './pro-lessons.mjs'
 import {bookPath,lessonPages} from './pro-book.mjs'
 import {makeScanPDF} from './pro-report.mjs'
 import {readCheckpoint,writeCheckpoint,clearCheckpoint} from './pro-storage.mjs'
+import {bodies,dials,scanMethods,targetScopes,buildScanTasks} from '../api/pro-scan-profile.mjs'
+
 const iso=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19)
 const stamp=jd=>iso(jd).replace('T',' ')+' UTC'
-const key='anova.scan.1',lessonKey='anova.lesson.1'
-export async function show(natal,transit,status){
+const lessonKey='anova.lesson.1'
+const profileKey='anova.scan.profile.v2'
+
+function profileNatal(chart){
+ if(Number.isFinite(chart?.natal))return chart.natal
+ const p=chart?.p;if(!p)return null
+ const match=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(String(p.date||''))
+ if(!match)return null
+ const [,dd,mm,yyyy]=match,zone=String(p.zone||'+00:00'),time=String(p.time||'12:00:00')
+ if(!/^[+-]\d{2}:\d{2}$/.test(zone)||!/^\d{2}:\d{2}(?::\d{2})?$/.test(time))return null
+ const value=Date.parse(yyyy+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0')+'T'+time+zone)
+ return Number.isFinite(value)?value/86400000+2440587.5:null
+}
+const fromInput=value=>Date.parse(value+'Z')/86400000+2440587.5
+const toInput=jd=>iso(jd)
+
+export async function show(natal,transit,status,availableCharts=[]){
  if(document.getElementById('proDialog'))return
  const dialog=document.createElement('dialog')
  dialog.id='proDialog'
  dialog.setAttribute('aria-labelledby','proTitle')
  dialog.innerHTML=`<style>
- #proDialog{width:min(94vw,760px);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:16px;border:1px solid #7898aa;border-radius:18px;background:Canvas;color:CanvasText;color-scheme:light dark;font:16px/1.5 system-ui}
- #proDialog :is(button,select,input){max-width:100%;box-sizing:border-box;font:inherit;border-radius:9px;border:1px solid #7795a4;padding:9px;margin:3px 0;background:Canvas;color:CanvasText}
- #proDialog button.primary{background:#00655b;color:white}
- #proDialog h2{font-size:21px;margin:5px 0}#proDialog progress{width:100%;accent-color:#07897c}
- #proDialog li{padding:8px 0;border-bottom:1px solid #8996a866}
- #proDialog [hidden]{display:none!important} #proDialog details{padding:9px 0}
+ #proDialog{width:min(96vw,900px);max-height:94dvh;overflow:auto;box-sizing:border-box;padding:16px;border:1px solid #7898aa;border-radius:18px;background:Canvas;color:CanvasText;color-scheme:light dark;font:15px/1.5 system-ui}
+ #proDialog :is(button,select,input){max-width:100%;box-sizing:border-box;font:inherit;border-radius:9px;border:1px solid #7795a4;padding:8px;margin:3px 0;background:Canvas;color:CanvasText}
+ #proDialog button.primary{background:#00655b;color:white}#proDialog h2{font-size:21px;margin:5px 0}#proDialog h3{font-size:16px;margin:12px 0 5px}
+ #proDialog progress{width:100%;accent-color:#07897c}#proDialog [hidden]{display:none!important}
+ #proDialog details{padding:7px 0;border-bottom:1px solid #8996a855}#proDialog summary{font-weight:650;cursor:pointer}
+ #proDialog .scanGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+ #proDialog .scanCard{border:1px solid #8996a866;border-radius:10px;padding:9px;min-width:0}
+ #proDialog .scanChoice{display:flex;align-items:flex-start;gap:7px;padding:4px 0;min-width:0}
+ #proDialog .scanChoice input{flex:none;margin-top:5px}#proDialog .scanChoice span{min-width:0;overflow-wrap:anywhere}
+ #proDialog .scanActions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ #proDialog .scanActions button{font-size:13px;padding:6px 9px}
+ #proDialog .scanHint{font-size:12px;opacity:.78}#proDialog .scanStatus{padding:8px;border-radius:9px;background:color-mix(in srgb,CanvasText 7%,Canvas)}
+ #proDialog .scanDate{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+ #proDialog .scanDate label{display:grid;gap:3px}#proDialog input[type=datetime-local]{width:100%}
+ #proDialog #scanResults{max-height:42vh;overflow:auto;padding-left:24px}
+ #proDialog #scanResults li{padding:7px 0;border-bottom:1px solid #8996a855;overflow-wrap:anywhere}
+ #proDialog #scanBodySearch,#proDialog #scanChartSearch{width:100%}
+ @media(max-width:520px){#proDialog{padding:10px;width:98vw}#proDialog .scanGrid{grid-template-columns:1fr}#proDialog #scanResults{max-height:35vh}}
  </style>
  <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2>
- <details><summary>140 ders · adım adım</summary>
+ <details><summary>140 ders · adım adım eğitim</summary>
  <select aria-label="Ders" id="lesson"></select><div id="text"></div>
  <button id="prev">← Önceki</button> <button id="next">Sonraki →</button>
- <p><a id="book" target="_blank" rel="noopener">Ayrıntılı dersi ve haritaları aç (PDF)</a> · <a id="bookDownload" download="Einstein-140-Ders.pdf">Tam kitabı indir (11,7 MB)</a></p>
- <p><small>Kaynak · Astro Nova Pro 140 Sade Eğitim, S1–S140. Örnek konumlar ve tarihler kitaba aittir. Aşağıdaki tarama seçili haritayı kullanır. Sembolik yorumlar kesin olay tahmini sağlamaz.</small></p></details>
- <h2>Altı kadranda hareketli tarama</h2>
- <p id="birth"></p><p>107 hareketli gösterge → seçili natal hedef grubu. Tropikal zodyak, gerçek düğüm, Swiss. Aynı temasın kadranları tek satırda gösterilir. Hedef sayısı ve gün aralığı arttıkça tarama uzayabilir.</p>
- <label>Başlangıç (UTC)<br><input type="datetime-local" step="1" id="from"></label>
- <label>Gün <input type="number" min="1" max="366" id="days" value="365" style="width:90px"></label><br>
- <label>Natal hedefler <select id="targets"><option value="2">Güneş ve Ay (2)</option><option value="11">Temel göstergeler (11)</option><option value="19">Temel ve hipotetik (19)</option><option value="107">Tüm göstergeler (107)</option></select></label><br>
- <button class="primary" id="start">Tümünü tara</button> <button id="pause" disabled>Duraklat</button>
- <button id="clear">Sonucu sil</button>
- <progress max="107" value="0" aria-label="Tamamlanan göstergeler"></progress><div role="status" id="state"></div>
- <p><select aria-label="Kadran filtresi" id="dial"><option value="0">Tüm kadranlar</option></select> <button id="pdf" disabled>PDF indir</button> <button id="print" disabled>Yazdır</button></p>
- <div id="count"></div><ol id="list"></ol><button id="more" hidden>Sonraki 100</button>`
+ <p><a id="book" target="_blank" rel="noopener">Ayrıntılı dersi ve haritaları aç (PDF)</a> · <a id="bookDownload" download="Astro-Nova-140-Ders.pdf">Tam kitabı indir (11,7 MB)</a></p>
+ <p class="scanHint">Kaynak · Astro Nova Pro 140 Sade Eğitim, S1–S140. Örnek konumlar ve tarihler kitaba aittir. Tarama sonuçları kesin olay tahmini değildir.</p></details>
+ <h2>Tarama hazırlığı</h2>
+ <p>Tarama başlamadan önce haritaları, hesaplama modüllerini, kadranları, hareketli göstergeleri ve tarih aralığını seçin. Bir taramada en fazla üç harita kullanılabilir.</p>
+ <section id="scanSetup">
+  <details open><summary>1 · Haritalar (1–3 seçim)</summary>
+   <input id="scanChartSearch" type="search" placeholder="Harita veya kişi ara" aria-label="Harita ara">
+   <div id="scanCharts" class="scanGrid"></div><p id="scanChartCount" class="scanHint"></p>
+  </details>
+  <details open><summary>2 · Tarama modülleri</summary><div id="scanModules" class="scanGrid"></div>
+   <p class="scanHint">Transit, Solar Arc ve Sekonder progresyon ayrı ayrı hesaplanır. Birden fazlasını seçersen sonuçlar modül adıyla ayrılır.</p>
+  </details>
+  <details open><summary>3 · Taranacak kadranlar</summary><div id="scanDials" class="scanGrid"></div></details>
+  <details open><summary>4 · Hareketli göstergeler</summary>
+   <input id="scanBodySearch" type="search" placeholder="Gezegen, düğüm veya asteroit ara" aria-label="Gösterge ara">
+   <div id="scanBodies"></div><p id="scanBodyCount" class="scanHint"></p>
+  </details>
+  <details><summary>5 · Natal hedef grubu</summary>
+   <label>Natal haritada hedef alınacak göstergeler
+    <select id="scanTargets">
+     <option value="2">Güneş ve Ay (2)</option><option value="10">10 temel gezegen (10)</option>
+     <option value="14">Gezegenler ve 4 Ay düğümü (14)</option><option value="22">Temel + hipotetik göstergeler (22)</option>
+     <option value="${bodies.length}">Bütün göstergeler ( ${bodies.length} )</option>
+    </select>
+   </label><p class="scanHint">Bu seçim natal haritadaki hedef noktaları belirler. Bir üstteki hareketli gösterge seçimi ise zaman içinde ilerleyip bu hedeflere temas arayan cisimleri belirler.</p>
+  </details>
+  <details open><summary>6 · Tarih aralığı (UTC)</summary>
+   <div class="scanDate"><label>Başlangıç (UTC)<input type="datetime-local" step="1" id="from"></label>
+   <label>Bitiş (UTC, dahil)<input type="datetime-local" step="1" id="to"></label></div>
+   <p class="scanHint">Uzun aralıklar otomatik olarak en fazla 366 günlük parçalara bölünür. Her parça sırayla taranır; toplam ilerleme gösterilir.</p>
+  </details>
+  <div class="scanStatus" id="planStatus" role="status">Tarama planı hazırlanıyor…</div>
+ </section>
+ <div class="scanActions"><button class="primary" id="start">Taramayı başlat</button><button id="pause" disabled>Duraklat</button><button id="clear">Kayıtlı sonucu sil</button></div>
+ <progress max="1" value="0" aria-label="Tarama ilerlemesi" id="scanProgress"></progress><div role="status" id="state" class="scanStatus"></div>
+ <div class="scanActions"><label>Kadran sonucu <select aria-label="Kadran filtresi" id="dial"><option value="0">Seçilen tüm kadranlar</option></select></label>
+ <button id="pdf" disabled>PDF indir</button><button id="print" disabled>Yazdır</button></div>
+ <div id="count"></div><ol id="scanResults"></ol><button id="more" hidden>Sonraki 100</button>`
  document.body.append(dialog)
  const get=id=>dialog.querySelector('#'+id),sel=get('lesson')
  lessons.forEach(([t],i)=>sel.add(new Option((i+1)+' · '+t,i)))
@@ -54,51 +109,150 @@ export async function show(natal,transit,status){
  sel.onchange=()=>lesson(sel.selectedIndex)
  get('prev').onclick=()=>lesson(sel.selectedIndex-1)
  get('next').onclick=()=>lesson(sel.selectedIndex+1)
- let saved
  try{lesson(localStorage.getItem(lessonKey))}catch{lesson(0)}
- try{saved=await readCheckpoint();if(!saved){const legacy=JSON.parse(localStorage.getItem(key));if(legacy){await writeCheckpoint(legacy);saved=legacy;localStorage.removeItem(key)}}}catch{try{saved=JSON.parse(localStorage.getItem(key))}catch{}}
- get('birth').textContent='Natal · '+stamp(natal)+(status==='Bilinmiyor'?' · Saat bilinmiyor, Ay konumu belirsiz.':'')
- get('from').value=iso(transit)
- for(const d of [360,180,90,45,22.5,11.25])get('dial').add(new Option(d+'°',d))
- let worker,job,limit=100,storageWarning='',persist=Promise.resolve()
- const state=s=>get('state').textContent=s+storageWarning
- function controls(busy){
-  for(const id of ['from','days','targets','clear','start'])get(id).disabled=busy
-  get('pause').disabled=!busy
-  get('start').disabled=busy||job?.done===107
-  get('start').textContent=job?.done===107?'Tamamlandı':job?.done?'Devam et':'Tümünü tara'
-  dialog.querySelector('progress').value=job?.done||0
-  dialog.querySelector('progress').setAttribute('aria-label','Tamamlanan göstergeler')
+
+ const chartRows=(availableCharts||[]).map((chart,index)=>{
+  const value=profileNatal(chart)
+  return value===null?null:{id:String(chart.id||'chart-'+index),name:String(chart.name||'Harita '+(index+1)),natal:value,birthStatus:String(chart.birthStatus||chart.p?.birthTimeStatus||''),meta:[chart.p?.date,chart.p?.time,chart.p?.place].filter(Boolean).join(' · ')}
+ }).filter(Boolean)
+ if(!chartRows.length&&Number.isFinite(natal))chartRows.push({id:'active',name:'Aktif harita',natal,birthStatus:status||'',meta:'Açık harita'})
+ const uniqueCharts=[...new Map(chartRows.map(c=>[c.id,c])).values()]
+ const chartBox=get('scanCharts')
+ function choice(parent,id,label,checked,group){
+  const wrap=document.createElement('label');wrap.className='scanChoice'
+  const input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=checked
+  if(group==='chart')input.dataset.chart=id
+  else if(group==='method')input.dataset.method=id
+  else if(group==='dial')input.dataset.dial=id
+  else if(group==='body')input.dataset.body=id
+  const text=document.createElement('span');text.textContent=label
+  wrap.append(input,text);parent.append(wrap);return input
  }
- const rows=()=> (job?.events||[]).filter(e=>!+get('dial').value||e.dials.includes(+get('dial').value)).sort((a,b)=>a.t-b.t)
- const line=e=>stamp(e.t)+' · '+e.name+' → '+e.target+' · '+e.direction+' · '+e.dials.join('° / ')+'°'
+ function drawCharts(){
+  const q=get('scanChartSearch').value.trim().toLocaleLowerCase('tr');chartBox.replaceChildren()
+  for(const c of uniqueCharts){
+   const text=[c.name,c.meta].join(' ').toLocaleLowerCase('tr')
+   if(q&&!text.includes(q))continue
+   const card=document.createElement('div');card.className='scanCard'
+   const label=c.name+(c.meta?' · '+c.meta:'')
+   choice(card,c.id,label,c.id==='active','chart');chartBox.append(card)
+  }
+ }
+ drawCharts()
+ get('scanChartSearch').oninput=drawCharts
+ for(const m of scanMethods){const card=document.createElement('div');card.className='scanCard';choice(card,m.id,m.name,m.id==='Transit','method');get('scanModules').append(card)}
+ for(const d of dials){const card=document.createElement('div');card.className='scanCard';choice(card,String(d),d+'° kadran',true,'dial');get('scanDials').append(card)}
+ const bodyRoot=get('scanBodies')
+ for(const group of ['Gezegenler','Ay düğümleri','Hipotetik gezegenler','Asteroitler']){
+  const entries=bodies.filter(b=>b.group===group),details=document.createElement('details');details.open=group!=='Asteroitler'
+  const summary=document.createElement('summary');summary.textContent=group+' · '+entries.length;details.append(summary)
+  const actions=document.createElement('div');actions.className='scanActions'
+  const all=document.createElement('button');all.type='button';all.textContent='Tümünü seç'
+  const none=document.createElement('button');none.type='button';none.textContent='Temizle'
+  actions.append(all,none);details.append(actions)
+  const list=document.createElement('div');list.className='scanGrid'
+  for(const b of entries){
+   const checked=b.kind!=='node'||b.id==='node:north:true'
+   choice(list,b.id,b.name,checked,'body')
+  }
+  all.onclick=()=>{for(const input of list.querySelectorAll('[data-body]'))input.checked=true;changed()}
+  none.onclick=()=>{for(const input of list.querySelectorAll('[data-body]'))input.checked=false;changed()}
+  details.append(list);bodyRoot.append(details)
+ }
+ get('from').value=iso(transit)
+ get('to').value=iso(transit+365)
+ get('scanTargets').value='2'
+ let worker,job,limit=100,storageWarning='',persist=Promise.resolve(),saved=null,activePlan=null
+ const state=s=>get('state').textContent=s+storageWarning
+ const configInputs=()=>[...get('scanSetup').querySelectorAll('input,select,button')]
+ function selectedValues(selector){return [...dialog.querySelectorAll(selector+':checked')].map(x=>x.value)}
+ function getPlan(){
+  const chosen=selectedValues('[data-chart]').map(id=>uniqueCharts.find(c=>c.id===id)).filter(Boolean)
+  return {
+   charts:chosen.map(({id,name,natal,birthStatus})=>({id,name,natal,birthStatus})),
+   methods:selectedValues('[data-method]'),
+   dials:selectedValues('[data-dial]').map(Number),
+   bodyIds:selectedValues('[data-body]'),
+   targetCount:Number(get('scanTargets').value),
+   from:fromInput(get('from').value),
+   to:fromInput(get('to').value)+1/86400
+  }
+ }
+ function planCheck(){
+  try{
+   const plan=getPlan(),tasks=buildScanTasks(plan)
+   activePlan=plan
+   const parts=(plan.to-plan.from),days=parts.toFixed(1)
+   get('planStatus').textContent=plan.charts.length+' harita · '+plan.methods.length+' modül · '+plan.dials.length+' kadran · '+plan.bodyIds.length+' hareketli gösterge · '+days+' gün · '+tasks.length+' sıralı tarama adımı'
+   get('scanChartCount').textContent=plan.charts.length+'/3 harita seçildi.'
+   get('scanBodyCount').textContent=plan.bodyIds.length+'/'+bodies.length+' hareketli gösterge seçildi.'
+   get('start').disabled=!!worker
+   return {plan,tasks}
+  }catch(e){
+   activePlan=null;get('planStatus').textContent=e.message
+   get('start').disabled=!!worker
+   return null
+  }
+ }
+ function rows(){return (job?.events||[]).filter(e=>!+get('dial').value||e.dials.includes(+get('dial').value)).sort((a,b)=>a.t-b.t)}
+ const line=e=>[e.chartName,e.method,stamp(e.t),e.bodyName+' → '+e.target,e.direction,e.dials.join('° / ')+'°'].filter(Boolean).join(' · ')
  function render(){
   const all=rows()
-  get('list').replaceChildren(...all.slice(0,limit).map(e=>{const li=document.createElement('li');li.textContent=line(e);return li}))
+  get('scanResults').replaceChildren(...all.slice(0,limit).map(e=>{const li=document.createElement('li');li.textContent=line(e);return li}))
   get('more').hidden=all.length<=limit
-  get('count').textContent=job?all.length+' temas · '+job.done+'/107 gösterge':''
+  get('count').textContent=job?all.length+' temas · '+job.done+'/'+job.total+' adım':''
   get('pdf').disabled=get('print').disabled=!job?.done
+  const progress=get('scanProgress');progress.max=Math.max(1,job?.total||1);progress.value=job?.done||0
  }
  get('more').onclick=()=>{limit+=100;render()}
  get('dial').onchange=()=>{limit=100;render()}
- function stop(msg){
-  worker?.terminate();worker=null;controls(false);render();state(msg)
+ function controls(busy){
+  for(const input of configInputs())input.disabled=busy
+  get('pause').disabled=!busy
+  get('start').disabled=busy||!planCheck()
+  get('start').textContent=job?.done&&job.done<job.total?'Devam et':job?.done===job?.total&&job?.total?'Tamamlandı':'Taramayı başlat'
+  get('clear').disabled=busy
  }
- function reset(){job=null;limit=100;stop('Hazır')}
- get('from').oninput=get('days').oninput=get('targets').onchange=reset
- get('clear').onclick=async()=>{controls(true);get('pause').disabled=true;try{await persist;await clearCheckpoint();localStorage.removeItem(key);saved=null;reset()}catch{controls(false);state('Kayıt silinemedi. Tekrar deneyin.')}}
- get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan göstergeden devam edebilirsiniz.')
+ function stop(message){
+  worker?.terminate();worker=null;controls(false);render();if(message)state(message)
+ }
+ function resetJob(){
+  if(worker){worker.terminate();worker=null}
+  job=null;limit=100;controls(false);render();state('Tarama ayarları değişti. Yeni plan hazır.')
+ }
+ function changed(){if(worker)return;resetJob();planCheck()}
+ for(const input of get('scanSetup').querySelectorAll('input,select'))input.addEventListener('change',changed)
+ get('scanBodySearch').oninput=()=>{
+  const q=get('scanBodySearch').value.trim().toLocaleLowerCase('tr')
+  for(const group of bodyRoot.querySelectorAll('details')){
+   let visible=0
+   for(const label of group.querySelectorAll('.scanChoice')){
+    const match=!q||label.textContent.toLocaleLowerCase('tr').includes(q)
+    label.hidden=!match;if(match)visible++
+   }
+   group.hidden=!!q&&!visible
+   if(q&&visible)group.open=true
+  }
+ }
+ get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
+ for(const d of dials)get('dial').add(new Option(d+'°',String(d)))
+ get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan tarama adımından devam edebilirsin.')
  get('exit').onclick=()=>dialog.close()
  dialog.onclose=()=>{worker?.terminate();dialog.remove()}
- if(saved?.natal===natal&&Array.isArray(saved.events)&&Number.isInteger(saved.done)&&saved.done>=0&&saved.done<=107&&[2,11,19,107].includes(saved.targetCount||2)&&Number.isFinite(saved.from)&&Number.isInteger(saved.days)&&saved.days>=1&&saved.days<=366){
-  job=saved;get('from').value=iso(job.from);get('days').value=job.days;get('targets').value=job.targetCount||2
-  stop(job.done===107?'Tarama tamamlandı':'Kayıtlı tarama yüklendi')
+ get('clear').onclick=async()=>{
+  controls(true);get('pause').disabled=true
+  try{await persist;await clearCheckpoint();saved=null;resetJob();state('Tarama kaydı silindi.')}
+  catch{controls(false);state('Kayıt silinemedi. Tekrar deneyin.')}
  }
  get('start').onclick=()=>{
-  const days=+get('days').value,from=Date.parse(get('from').value+'Z')/86400000+2440587.5
-  if(!Number.isFinite(from)||!Number.isInteger(days)||days<1||days>366)return state('Tarih ve 1–366 arasında tam gün girin.')
-  if(!job&&saved&&saved.done&& !confirm('Yeni tarama kaydedilince önceki tarama kaydı değişecek. Devam edilsin mi?'))return
-  job??={from,natal,days,targetCount:+get('targets').value,done:0,events:[]}
+  const checked=planCheck();if(!checked)return
+  const {plan,tasks}=checked,key=JSON.stringify(plan)
+  if(job&&job.configKey!==key)job=null
+  if(!job){
+   if(saved?.done&&saved.configKey!==key&&!confirm('Önceki tarama kaydı farklı ayarlara ait. Yeni planla değiştirilsin mi?'))return
+   job={version:2,config:plan,configKey:key,done:0,total:tasks.length,events:[]}
+  }
+  if(job.done>=job.total)return state('Bu plan zaten tamamlandı.')
   controls(true);state('Efemeris yükleniyor…')
   try{
    const w=worker=new Worker(new URL('./pro-worker.mjs',import.meta.url),{type:'module'})
@@ -106,28 +260,45 @@ export async function show(natal,transit,status){
    w.onmessage=({data:m})=>{
     if(w!==worker)return
     if(m.error)return stop('Hata · '+m.error)
-    if(m.complete){persist.then(()=>{if(w===worker)stop('107/107 tamamlandı')});return}
-    if(m.name&&!m.done)return state(job.done+'/107 tamamlandı · '+m.name+' taranıyor')
-    job.done=m.done;for(const e of m.events)job.events.push({...e,name:m.name})
-    saved=job
+    if(m.index!==undefined)return state((m.index+1)+'/'+m.total+' · '+m.chartName+' · '+m.method+' · '+m.name+' taranıyor')
+    if(m.complete){
+     job.done=m.total
+     persist=persist.then(()=>writeCheckpoint(job)).then(()=>{storageWarning=''},()=>{storageWarning=' · Kayıt başarısız, ekranı kapatmayın.'})
+     persist.then(()=>{if(w===worker)stop('Tarama tamamlandı · '+job.done+'/'+job.total+' adım')})
+     return
+    }
+    job.done=m.done;job.total=m.total
+    for(const e of m.events)job.events.push({...e,chartName:m.chartName,method:m.method})
     const snapshot={...job,events:job.events.slice()}
-    persist=writeCheckpoint(snapshot).then(()=>{storageWarning=''},()=>{storageWarning=' · Kayıt başarısız, ekranı kapatmayın.';state(snapshot.done+'/107 tamamlandı')})
-    controls(true);render();state(job.done+'/107 tamamlandı · %'+Math.floor(job.done*100/107))
+    persist=persist.then(()=>writeCheckpoint(snapshot)).then(()=>{storageWarning=''},()=>{storageWarning=' · Kayıt başarısız, ekranı kapatmayın.';state(snapshot.done+'/'+snapshot.total+' tamamlandı')})
+    render();state(m.done+'/'+m.total+' · '+m.chartName+' · '+m.method+' · '+m.name+' tamamlandı · %'+Math.floor(m.done*100/m.total))
    }
-   w.postMessage({natal,from:job.from,to:job.from+days,start:job.done,targetCount:job.targetCount||2})
+   w.postMessage({plan:job.config,start:job.done})
   }catch(e){stop(e.message)}
  }
  get('pdf').onclick=()=>{
-  try{const data=makeScanPDF({natal,from:job.from,days:job.days,targetCount:job.targetCount||2,done:job.done,dial:+get('dial').value,rows:rows(),birthStatus:status==='Bilinmiyor'?'Saat bilinmiyor; Ay belirsiz':''});const url=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='Astro-Nova-Uranyen-'+iso(job.from).slice(0,10)+'.pdf';dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){state('PDF hatası · '+e.message)}
+  try{
+   const plan=job.config,selected=rows()
+   const data=makeScanPDF({charts:plan.charts,methods:plan.methods,from:plan.from,to:plan.to,targetCount:plan.targetCount,done:job.done,total:job.total,dials:plan.dials,rows:selected,birthStatus:plan.charts.map(c=>c.birthStatus).filter(Boolean).join(' / ')})
+   const url=URL.createObjectURL(new Blob([data],{type:'application/pdf'})),a=document.createElement('a')
+   a.href=url;a.download='Astro-Nova-Toplu-Tarama-'+iso(plan.from).slice(0,10)+'.pdf';dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+  }catch(e){state('PDF hatası · '+e.message)}
  }
  get('print').onclick=()=>{
-  const win=open('','_blank')
-  if(!win)return state('Yazdırma penceresi açılamadı. Tarayıcıda açılır pencereye izin verin.')
-  win.document.title='Uranyen temaslar'
-  const report=win.document.createElement('pre')
+  const win=open('','_blank');if(!win)return state('Yazdırma penceresi açılamadı. Tarayıcıda açılır pencereye izin verin.')
+  win.document.title='Astro Nova Pro · Toplu Tarama'
+  const report=win.document.createElement('pre'),plan=job.config
   report.style.cssText='white-space:pre-wrap;font:12px/1.6 sans-serif'
-  report.textContent=['Astro Nova Pro · '+get('dial').selectedOptions[0].text,get('birth').textContent,'Natal hedefler · '+get('targets').selectedOptions[0].text,stamp(job.from)+' – '+stamp(job.from+job.days),get('count').textContent+(job.done<107?' · KISMİ RAPOR':''),'',...rows().map(line)].join('\n')
+  report.textContent=['Astro Nova Pro · Toplu Tarama','Haritalar · '+plan.charts.map(c=>c.name).join(' / '),'Modüller · '+plan.methods.join(' / '),'Kadranlar · '+plan.dials.map(d=>d+'°').join(', '),'Natal hedef grubu · '+plan.targetCount,stamp(plan.from)+' – '+stamp(plan.to),'Sonuç · '+get('count').textContent+(job.done<job.total?' · KISMİ RAPOR':''),'',...rows().map(line)].join('\n')
   win.document.body.append(report);win.focus();win.print()
  }
+ let oldSaved
+ try{oldSaved=await readCheckpoint();saved=oldSaved||null}catch{state('Önceki tarama kaydı okunamadı. Yeni tarama yapılabilir.')}
+ if(saved?.version===2&&saved.config){
+  const savedKey=saved.configKey
+  if(savedKey===JSON.stringify(getPlan()))job=saved
+  else state('Önceki bir tarama kaydı var. Yeni seçimlerle başlatırsan eski kayıt değiştirilecek.')
+ }
+ planCheck();controls(false);render()
  dialog.showModal()
 }

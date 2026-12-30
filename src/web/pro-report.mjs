@@ -16,9 +16,19 @@ function wrap(text,width=90){
  return result
 }
 export const utcStamp=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19).replace('T',' ')+' UTC'
-export function reportLine(e){return utcStamp(e.t)+' · '+e.name+' > '+e.target+' · '+e.direction+' · '+e.dials.join('° / ')+'°'}
-export function makeScanPDF({natal,from,days,targetCount=2,done,total=107,dial=0,rows,birthStatus='' }){
- const header=['Astro Nova Pro - Uranyen temaslar', 'Natal: '+utcStamp(natal)+(birthStatus?' · '+birthStatus:''), 'Tarama: '+utcStamp(from)+' - '+utcStamp(from+days), 'Natal hedefler: '+targetCount+' · Kadran: '+(dial?dial+'°':'Tümü'), rows.length+' temas · '+done+'/'+total+' gösterge'+(done<total?' · KISMİ RAPOR':''), 'Tropikal · Gerçek düğüm · Swiss Ephemeris']
+export function reportLine(e){return [e.chartName,e.method,utcStamp(e.t),e.name+' > '+e.target,e.direction,e.dials.join('° / ')+'°'].filter(Boolean).join(' · ')}
+export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,done=0,total=0,dials=[],rows,birthStatus=''}){
+ const end=Number.isFinite(to)?to:Number.isFinite(from)&&Number.isFinite(days)?from+days:from
+ const header=[
+  'Astro Nova Pro - Toplu Tarama',
+  'Haritalar: '+charts.map(c=>c.name).join(' / '),
+  'Modüller: '+methods.join(' / '),
+  'Tarama: '+utcStamp(from)+' - '+utcStamp(end),
+  'Natal hedef grubu: '+targetCount+' · Kadranlar: '+dials.map(d=>d+'°').join(', '),
+  rows.length+' temas · '+done+'/'+total+' tarama adımı'+(done<total?' · KISMİ RAPOR':''),
+  'Swiss Ephemeris · UTC · Başlangıç dahil, bitiş hariç'
+ ]
+ if(birthStatus)header.push('Doğum saati notu: '+birthStatus)
  const lines=rows.flatMap(e=>wrap(reportLine(e)))
  if(!lines.length)lines.push('Bu kapsamda temas bulunmadı.')
  const pages=[];for(let start=0;start<lines.length;start+=42)pages.push(lines.slice(start,start+42))
