@@ -7,7 +7,7 @@ try{
  const chart={id:'runtime-chart',name:'Gerçek efemeris test haritası',natal:2451545,
   p:{date:'01.01.2000',time:'12:00:00',zone:'+00:00',lat:'38.4',lon:'27.1',place:'İzmir'}};
  const profile=chart.p,from=2460000,to=2460001;
- for(const id of ['planet:0','planet:6','node:north:true','point:chiron','point:lilith:mean','point:lilith:osculating','point:vertex','axis:asc','axis:mc','house:1','house:10']){
+ for(const id of ['planet:0','planet:6','node:north:true','asteroid:2060','point:lilith:mean','point:lilith:osculating','point:vertex','axis:asc','axis:mc','house:1','house:10']){
   const v=api.readPoint(id,from,profile);
   assert.ok(v&&Number.isFinite(v[0])&&Number.isFinite(v[1]),'Finite Swiss vector '+id);
  }
