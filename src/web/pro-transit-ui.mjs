@@ -258,5 +258,5 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  for(const input of dialog.querySelectorAll('#scanSetup [data-chart],#scanSetup #from,#scanSetup #to'))input.addEventListener('change',changed);
  view.onchange=render;anchor.onchange=render;
  render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
- return Object.freeze({start,stop:stopWorker});
+ return Object.freeze({start,stop:()=>{clearTimeout(autoTimer);stopWorker();}});
 }
