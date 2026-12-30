@@ -31,11 +31,16 @@ assert.equal(bodies.filter(x=>x.kind==='hypothetical').length,8)
 assert.equal(bodies.filter(x=>x.mpc).length,88)
 assert.deepEqual(dials,[360,180,90,45,22.5,11.25])
 assert.deepEqual(targetScopes,[2,10,14,22,110])
-for(const file of ['pro-lessons.mjs','pro-worker.mjs','pro-view.mjs','pro-storage.mjs','pro-report.mjs','pro-book.mjs','education/Einstein-140-Ders.pdf','api/pro-scan.mjs','api/pro-scan-profile.mjs']){
+for(const file of ['pro-lessons.mjs','pro-worker.mjs','pro-view.mjs','pro-storage.mjs','pro-report.mjs','pro-book.mjs','pro-transit-ui.mjs','pro-transit-worker.mjs','education/Einstein-140-Ders.pdf','api/pro-scan.mjs','api/pro-scan-profile.mjs','api/multi-transit.mjs','api/pro-transit.mjs','api/event-search-core.mjs']){
  assert.ok(readFileSync('www/sw.js','utf8').includes(file))
  assert.ok(readFileSync('www/'+file).equals(readFileSync('native-www/'+file)))
 }
 assert.match(readFileSync('www/pro-view.mjs','utf8'),/from '\.\/api\/pro-scan-profile\.mjs'/)
+assert.match(readFileSync('www/pro-view.mjs','utf8'),/mountMultiTransitPanel/)
+assert.match(readFileSync('www/pro-transit-ui.mjs','utf8'),/Gelişmiş Çoklu Harita ve Transit Analizi/)
+assert.match(readFileSync('www/pro-transit-worker.mjs','utf8'),/scanAspectPassesBatch/)
+assert.match(readFileSync('www/api/multi-transit.mjs','utf8'),/transitAspects/)
+assert.match(readFileSync('www/api/pro-transit.mjs','utf8'),/buildContexts/)
 import {createEngineLifecycle} from '../src/api/civil-engine.mjs'
 import {swissProvider} from '../src/api/swiss-provider.mjs'
 const life=createEngineLifecycle(swissProvider)
