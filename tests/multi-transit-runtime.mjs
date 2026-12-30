@@ -12,6 +12,10 @@ try{
   const v=api.readPoint(id,from,profile);
   assert.ok(v&&Number.isFinite(v[0])&&Number.isFinite(v[1]),'Finite Swiss vector '+id);
  }
+ const asc=api.readPoint('axis:asc',from,profile)[0],dsc=api.readPoint('axis:dsc',from,profile)[0];
+ const mc=api.readPoint('axis:mc',from,profile)[0],ic=api.readPoint('axis:ic',from,profile)[0];
+ assert.ok(Math.abs(((dsc-asc-180+540)%360)-180)<1e-8);
+ assert.ok(Math.abs(((ic-mc-180+540)%360)-180)<1e-8);
  const natal=api.buildContexts(chart,'natal',from,to,['planet:0','planet:1','axis:asc']);
  assert.equal(natal.length,1);
  assert.ok(Number.isFinite(natal[0].readTarget('planet:0',from)[0]));
