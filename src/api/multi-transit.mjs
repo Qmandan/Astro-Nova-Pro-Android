@@ -136,6 +136,7 @@ export function validateMultiTransitPlan(plan,{moverIds,targetIds}={}){
  check(plan.targetIds,targetIds,'Transit alan hedef');
  const aspects=new Set(transitAspects.map(x=>x.id));
  check(plan.aspectIds,aspects,'Transit açı');
+ if(plan.orbs!==undefined&&(!plan.orbs||typeof plan.orbs!=='object'||Array.isArray(plan.orbs)))throw Error('Orb tablosu geçersiz.');
  for(const id of plan.aspectIds){
   const value=plan.orbs?.[id]??1;
   if(!Number.isFinite(value)||value<0||value>15)throw Error('Orb değeri 0–15° arasında olmalı: '+id);
