@@ -93,7 +93,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  viewRow.append(view,anchor,save,load);
  const actionRow=document.createElement('div');actionRow.className='scanActions';controlCard.append(actionRow);
  const run=makeButton('Transit analizini başlat',start);run.className='primary';
- const clear=makeButton('Sonuçları temizle',()=>{stopWorker();rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
+ const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
  const more=makeButton('Daha fazla sonuç',()=>{limit+=500;render();});more.hidden=true;
  actionRow.append(run,clear,more);
  const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
