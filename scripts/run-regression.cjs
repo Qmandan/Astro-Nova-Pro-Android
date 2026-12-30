@@ -1,6 +1,7 @@
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const tests=[
+  "tests/pwa-update.cjs",
   "tests/pro-module.mjs",
   "tests/pro-worker.mjs",
   "tests/solar-year.mjs",
