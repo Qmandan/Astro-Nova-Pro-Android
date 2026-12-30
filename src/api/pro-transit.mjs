@@ -2,23 +2,9 @@ import {createEngineLifecycle} from './civil-engine.mjs';
 import {swissProvider} from './swiss-provider.mjs';
 import {createEphemerisService} from './ephemeris-core.mjs';
 import {chartEngine} from './chart-engine.mjs';
-import {bodies} from './pro-scan-profile.mjs';
+import {bodies,transitMovers,transitMoverExtras,transitTargetExtras} from './pro-scan-profile.mjs';
 import {crossings} from '../web/app/calc/event-search.mjs';
-
-export const transitMoverExtras=Object.freeze([
- Object.freeze({id:'point:chiron',name:'Kiron',group:'Diğer noktalar'}),
- Object.freeze({id:'point:lilith:mean',name:'Lilith · Ortalama',group:'Diğer noktalar'}),
- Object.freeze({id:'point:lilith:osculating',name:'Lilith · Osilasyonel',group:'Diğer noktalar'}),
- Object.freeze({id:'point:vertex',name:'Vertex',group:'Diğer noktalar'})
-]);
-export const transitTargetExtras=Object.freeze([
- ...transitMoverExtras,
- Object.freeze({id:'axis:asc',name:'ASC',group:'Akslar'}),
- Object.freeze({id:'axis:mc',name:'MC',group:'Akslar'}),
- Object.freeze({id:'axis:vertex',name:'Vertex',group:'Akslar'}),
- ...Array.from({length:12},(_,i)=>Object.freeze({id:'house:'+(i+1),name:(i+1)+'. ev girişi',group:'Ev girişleri'}))
-]);
-export const transitMovers=Object.freeze([...bodies,...transitMoverExtras]);
+export {transitMovers,transitMoverExtras,transitTargetExtras};
 
 const norm=x=>((x%360)+360)%360;
 const jdDate=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10);
