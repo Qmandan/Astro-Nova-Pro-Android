@@ -13,7 +13,7 @@ function settingsOf(profile={}){
  const z=profile.z||profile.zodiac||'Tropikal';
  const node=profile.node||profile.nodeMode||'Gerçek';
  const h=profile.h||profile.houseSystem||'Placidus';
- const lat=Number(profile.lat),lon=Number(profile.lon);
+ const lat=profile.lat==null?NaN:Number(profile.lat),lon=profile.lon==null?NaN:Number(profile.lon);
  return {z,node,h,lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null};
 }
 
