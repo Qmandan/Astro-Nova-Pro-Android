@@ -301,12 +301,12 @@ export async function show(natal,transit,status,availableCharts=[]){
    syncTargetPreset()
    changed()
   }
-  mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp})
+  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp})
   get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
  for(const d of dials)get('dial').add(new Option(d+'°',String(d)))
  get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan tarama adımından devam edebilirsin.')
  get('exit').onclick=()=>dialog.close()
- dialog.onclose=()=>{worker?.terminate();dialog.remove()}
+ dialog.onclose=()=>{worker?.terminate();multiTransitUi.stop();dialog.remove()}
  get('saveProfile').onclick=()=>{
   const checked=planCheck();if(!checked)return
   try{localStorage.setItem(profileKey,JSON.stringify(checked.plan));state('Tarama ayarları bu cihazda kaydedildi.')}
