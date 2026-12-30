@@ -152,7 +152,7 @@ export function validateMultiTransitPlan(plan,{moverIds,targetIds}={}){
 
 export function multiTransitTaskCount(contextCount,plan){
  if(!Number.isSafeInteger(contextCount)||contextCount<1)throw Error('Hedef harita bağlamı bulunamadı.');
- const count=contextCount*plan.moverIds.length*plan.targetIds.length*plan.aspectIds.length;
+ const count=contextCount*plan.moverIds.length*plan.targetIds.length;
  if(!Number.isSafeInteger(count)||count>250000)throw Error('Tarama iş yükü 250.000 adımı aşıyor. Filtreleri daraltın veya tarih aralığını bölün.');
  return count;
 }
