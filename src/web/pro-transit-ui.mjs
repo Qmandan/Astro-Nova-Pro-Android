@@ -229,7 +229,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
     if(m.batch){rows.push(...m.batch);}
     if(m.progress){
      progress.max=Math.max(1,m.progress.total);progress.value=m.progress.done;
-     status(m.progress.done+'/'+m.progress.total+' · '+m.progress.chartName+' · '+m.progress.moverName+' → '+m.progress.targetName+' · '+m.progress.aspectName);
+     status(m.progress.done+'/'+m.progress.total+' · %'+Math.floor(m.progress.done*100/m.progress.total)+' · '+m.progress.chartName+' · '+m.progress.moverName+' → '+m.progress.targetName+' · '+m.progress.aspectName);
      if(m.progress.done%20===0)render();
     }
     if(m.complete){worker=null;render();status('Transit analizi tamamlandı · '+rows.length+' sonuç · '+m.total+' hesap adımı.');}
