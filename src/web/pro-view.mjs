@@ -9,6 +9,7 @@ export async function show(natal,transit,status){
  if(document.getElementById('proDialog'))return
  const dialog=document.createElement('dialog')
  dialog.id='proDialog'
+ dialog.setAttribute('aria-labelledby','proTitle')
  dialog.innerHTML=`<style>
  #proDialog{width:min(94vw,760px);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:16px;border:1px solid #7898aa;border-radius:18px;background:Canvas;color:CanvasText;color-scheme:light dark;font:16px/1.5 system-ui}
  #proDialog :is(button,select,input){max-width:100%;box-sizing:border-box;font:inherit;border-radius:9px;border:1px solid #7795a4;padding:9px;margin:3px 0;background:Canvas;color:CanvasText}
@@ -17,8 +18,8 @@ export async function show(natal,transit,status){
  #proDialog li{padding:8px 0;border-bottom:1px solid #8996a866}
  #proDialog [hidden]{display:none!important} #proDialog details{padding:9px 0}
  </style>
- <button id="exit" style="float:right">Kapat</button><h2>Uranyen çalışma alanı</h2>
- <details open><summary>140 ders · adım adım</summary>
+ <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2>
+ <details><summary>140 ders · adım adım</summary>
  <select aria-label="Ders" id="lesson"></select><div id="text"></div>
  <button id="prev">← Önceki</button> <button id="next">Sonraki →</button>
  <p><a id="book" target="_blank" rel="noopener">Ayrıntılı dersi ve haritaları aç (PDF)</a> · <a id="bookDownload" download="Einstein-140-Ders.pdf">Tam kitabı indir (11,7 MB)</a></p>

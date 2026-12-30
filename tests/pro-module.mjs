@@ -2,6 +2,23 @@ import assert from 'node:assert/strict'
 import lessons from '../src/web/pro-lessons.mjs'
 import {openScan,bodies,dials,targetScopes} from '../src/api/pro-scan.mjs'
 import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+const groups=JSON.parse(runInNewContext(readFileSync('src/web/catalog.js','utf8')+'\nJSON.stringify(groups)'))
+assert.equal(groups.filter(g=>g[0]==='Toplu Tarama').length,1)
+assert.equal(groups.find(g=>g[0]==='Toplu Tarama')[2][0][1],'Toplu Tarama')
+assert.ok(groups.find(g=>g[0]==='Uranyen')[2].every(row=>row[1]!=='Toplu Tarama'))
+const design=readFileSync('src/web/design.js','utf8')
+const selectScreen=design.match(/function selectScreen\(n\)\{[^\n]+\}/)[0]
+let opened=[]
+runInNewContext(selectScreen+"\nselectScreen('Toplu Tarama')",{safe:fn=>fn(),openModule:n=>opened.push(n)})
+assert.deepEqual(opened,['Toplu Tarama'])
+assert.match(design,/if\(title==='Toplu Tarama'\)return import\('\.\/pro-view\.mjs'\)/)
+assert.ok(!design.includes('140 ders · Toplu tarama'))
+for(const folder of ['www','native-www']){
+ assert.match(readFileSync(folder+'/index.html','utf8'),/data-screen="Toplu Tarama"/)
+ assert.match(readFileSync(folder+'/pro-view.mjs','utf8'),/<h2 id="proTitle">Toplu Tarama<\/h2>/)
+}
+console.log('Toplu Tarama: bağımsız ana menü, mobil kısayol ve modül bağlantısı doğrulandı')
 assert.equal(lessons.length,140)
 assert.ok(lessons.every(row=>row.length===7&&row.every(x=>x.trim().length)))
 assert.equal(new Set(bodies.map(x=>x.id)).size,107)

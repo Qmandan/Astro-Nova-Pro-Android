@@ -7,7 +7,7 @@ Kullanıcının `Astro-Nova-Pro-Guncel.tar.gz` arşivinin SHA-256 değeri:
 
 ## Kullanım
 
-Uranyen → kadran → **140 ders · Toplu tarama**.
+Ana menü veya mobil alt menü → **Toplu Tarama**. Uranyen kadranını açmak gerekmez. 140 ders bölümünü açarak eğitime ulaşabilirsiniz.
 Ders listesinde 1–140 arasında ilerle, mini sorunun yanıtını aç.
 Her dersin ayrıntıları ve örnek haritaları, kullanıcının 1106 sayfalık Sade Eğitim
 PDF'sinin fiziksel sayfasından açılır. Tam kitap indirilebilir ve çevrimdışı

@@ -142,7 +142,7 @@ function returnToCatalog(saved){
  tile?.focus({preventScroll:true});
 }
 function home(){catalogReturn=null;visualZoom=1;panX=panY=0;closeInline();$('catalog').hidden=true;document.body.classList.remove('catalog-open');$('workspace').hidden=false;if(apiReady){api().home();refreshChart();renderAnalysis()}}
-function selectScreen(n){if(n==='Ana Sayfa')safe(()=>{if(apiReady)api().choose(0);home()});else if(n==='Kişiler')safe(openPeople);else showCatalog(n==='Modüller'?'':n)}
+function selectScreen(n){if(n==='Ana Sayfa')safe(()=>{if(apiReady)api().choose(0);home()});else if(n==='Kişiler')safe(openPeople);else if(n==='Toplu Tarama')safe(()=>openModule(n));else showCatalog(n==='Modüller'?'':n)}
 document.querySelectorAll('.mobile-nav [data-screen]').forEach(b=>b.onclick=()=>selectScreen(b.dataset.screen));$('more').onclick=()=>showCatalog();$('backChart').onclick=home;
 $('moduleSearch').oninput=e=>{exactGroup='';renderModules(e.target.value);$('catalog').scrollTop=0};
 function clearModuleSearch(){const input=$('moduleSearch');input.value='';renderModules('',exactGroup);$('catalog').scrollTop=0;input.focus()}
@@ -784,7 +784,6 @@ function renderStudyToolbar(force=false){
  if(currentPage===66)tools.append(el('p','Dört ayrı gerçek harita ve ortak konum tablosu.','workNotice'));
  if(currentPage===17){
   const row=el('div',null,'tabs uranianScaleBar');row.setAttribute('aria-label','Kadran ölçeği');for(const n of [360,90,45,22.5]){const b=button(n+'°',()=>safe(()=>{api().dial(n);renderStudio();renderStudyToolbar(true);if(/^\d+(?:\.\d+)?° Kadran$/.test(currentModule))$('studioYBody').scrollTop=0}));b.dataset.dialScale=n;b.classList.toggle('active',state.dial===n);b.setAttribute('aria-pressed',String(state.dial===n));row.append(b)}tools.append(row)
-  tools.append(button("140 ders · Toplu tarama",()=>import("./pro-view.mjs").then(m=>m.show(...api().proTimes())).catch(e=>alert(e.message)),"workApply"))
  }
  if((timedPages.has(currentPage)||currentPage===-1||(currentPage===75&&medicalPanelIndex===0))&&!relationshipPending){const d=el('details');d.id='studioTransitDetails';d.append(el('summary','Hedef / transit · '+p.transit+' '+p.tt+' UTC'+p.tz),transitForm(()=>{renderStudyToolbar(true);renderStudio()}));controls.push(d)}
  if(currentPage===-1){
@@ -902,6 +901,7 @@ function renderStudio(){
  }
 }
 function openModule(title){
+ if(title==='Toplu Tarama')return import('./pro-view.mjs').then(m=>m.show(...api().proTimes())).catch(fail);
  if(title==='Kişi Kütüphanesi')return openPeople();
  if(title==='Kişi İçe/Dışa Aktar')return openTransfer();
  if(title==='Analiz Arşivi'){archiveSignature='';archiveQuery='';currentModule=title;currentPage=-2;api().home();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudyArchive();showStudio();return}
