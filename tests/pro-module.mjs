@@ -3,6 +3,7 @@ import lessons from '../src/web/pro-lessons.mjs'
 import {openScan,bodies,dials,targetScopes} from '../src/api/pro-scan.mjs'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {spawnSync} from 'node:child_process'
 const groups=JSON.parse(runInNewContext(readFileSync('src/web/catalog.js','utf8')+'\nJSON.stringify(groups)'))
 assert.equal(groups.filter(g=>g[0]==='Toplu Tarama').length,1)
 assert.equal(groups.find(g=>g[0]==='Toplu Tarama')[2][0][1],'Toplu Tarama')
@@ -41,6 +42,10 @@ assert.match(readFileSync('www/pro-transit-ui.mjs','utf8'),/Gelişmiş Çoklu Ha
 assert.match(readFileSync('www/pro-transit-worker.mjs','utf8'),/scanAspectPassesBatch/)
 assert.match(readFileSync('www/api/multi-transit.mjs','utf8'),/transitAspects/)
 assert.match(readFileSync('www/api/pro-transit.mjs','utf8'),/buildContexts/)
+for(const file of ['src/web/pro-transit-ui.mjs','src/web/pro-transit-worker.mjs','src/web/pro-view.mjs','src/api/multi-transit.mjs','src/api/pro-transit.mjs']){
+ const check=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});
+ assert.equal(check.status,0,'Syntax check '+file+'\\n'+check.stderr);
+}
 import {createEngineLifecycle} from '../src/api/civil-engine.mjs'
 import {swissProvider} from '../src/api/swiss-provider.mjs'
 const life=createEngineLifecycle(swissProvider)
