@@ -14,6 +14,7 @@ try{
  const natal=api.buildContexts(chart,'natal',from,to,['planet:0','planet:1','axis:asc']);
  assert.equal(natal.length,1);
  assert.ok(Number.isFinite(natal[0].readTarget('planet:0',from)[0]));
+ assert.throws(()=>api.buildContexts({...chart,birthStatus:'Belirsiz'},'natal',from,to,['axis:asc']),/doğum saatinin doğrulanması/i);
  const arc=api.buildContexts(chart,'solar-arc',from,to,['planet:0','planet:1']);
  assert.ok(Number.isFinite(arc[0].readTarget('planet:1',from)[0]));
  const prof=api.buildContexts(chart,'profection',from,to,['planet:0','planet:1']);
