@@ -27,10 +27,12 @@ self.onmessage=async({data:{plan,resume=0}})=>{
   const bodyName=id=>transitMovers.find(x=>x.id===id)?.name||transitTargetExtras.find(x=>x.id===id)?.name||id;
   for(const context of contexts){
    const chunks=chunksByContext.get(context.key);
+   let lastMover;
+   const positions=new Map();
    for(const moverId of plan.moverIds)for(const targetId of plan.targetIds){
     if(pair++<resume){done+=chunks.length;continue;}
     const chart=plan.charts.find(c=>c.id===context.chartId);
-    const positions=new Map();
+    if(lastMover!==moverId){positions.clear();lastMover=moverId;}
     const moverReader=t=>{
      let value=positions.get(t);
      if(value===undefined){
@@ -39,10 +41,13 @@ self.onmessage=async({data:{plan,resume=0}})=>{
      }
      return value;
     };
-    const targetReader=t=>context.readTarget(targetId,t);
+    // Solar Arc targets move. Other targets are fixed within their chart period.
+    const fixed=['natal','solar-return','lunar-return','profection'].includes(context.chartType)
+     ?context.readTarget(targetId,context.from):null;
+    const targetReader=t=>fixed||context.readTarget(targetId,t);
     const collected=new Map(plan.aspectIds.map(id=>[id,[]]));
     for(const {from,to} of chunks){
-     positions.clear();
+     if(chunks.length>1||positions.size>90000)positions.clear();
      const configs=plan.aspectIds.map(id=>{
       const aspect=transitAspects.find(x=>x.id===id);
       return {...aspect,orb:plan.moverOrbs?.[moverId]?.[id]??plan.orbs?.[id]??1};
