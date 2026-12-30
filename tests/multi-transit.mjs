@@ -31,6 +31,8 @@ assert.equal(square.length,1);
 assert.ok(Math.abs(square[0].exactTimes[0]-.5)<1e-5);
 assert.ok(Math.abs(square[0].orbEntry)<1e-5);
 assert.ok(Math.abs(square[0].orbExit-1)<1e-5);
+assert.equal(square[0].startsAtRangeStart,true);
+assert.equal(square[0].endsAtRangeEnd,false);
 
 const zero=scanAspectPasses({readMover:direct,readTarget:stationary,from:-1,to:1,angle:0,orb:0,step:.25});
 assert.equal(zero.length,1);
