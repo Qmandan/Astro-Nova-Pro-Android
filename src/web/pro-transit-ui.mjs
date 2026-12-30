@@ -125,8 +125,8 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  function makePlan(){
   const base=getPlan();
   const plan={charts:base.charts,from:base.from,to:base.to,
-   chartTypes:selected('[data-mtChartType]'),moverIds:selected('[data-mtMover]'),
-   targetIds:selected('[data-mtTarget]'),aspectIds:selected('[data-mtAspect]'),
+   chartTypes:selected('[data-mt-chart-type]'),moverIds:selected('[data-mt-mover]'),
+   targetIds:selected('[data-mt-target]'),aspectIds:selected('[data-mt-aspect]'),
    orbs:Object.fromEntries([...orbInputs].map(([id,input])=>[id,Number(input.value)])),
    moverOrbs:JSON.parse(JSON.stringify(moverOrbs))};
   const moverSet=new Set(moverEntries.map(x=>x.id)),targetSet=new Set(targetEntries.map(x=>x.id));
@@ -276,7 +276,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
    if(Number.isFinite(p.from))dialog.querySelector('#from').value=iso(p.from);
    if(Number.isFinite(p.to))dialog.querySelector('#to').value=iso(p.to-1/86400);
    const apply=(selector,values)=>{const set=new Set(values||[]);for(const input of panel.querySelectorAll(selector))input.checked=set.has(input.value);};
-   apply('[data-mtChartType]',p.chartTypes);apply('[data-mtMover]',p.moverIds);apply('[data-mtTarget]',p.targetIds);apply('[data-mtAspect]',p.aspectIds);
+   apply('[data-mt-chart-type]',p.chartTypes);apply('[data-mt-mover]',p.moverIds);apply('[data-mt-target]',p.targetIds);apply('[data-mt-aspect]',p.aspectIds);
    for(const [id,input] of orbInputs)input.value=String(p.orbs?.[id]??1);
    moverOrbs=p.moverOrbs||{};profileName.value=name;renderCustomOrbs();changed();status('“'+name+'” filtresi yüklendi.');
   }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
