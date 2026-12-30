@@ -251,7 +251,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
      if(saved && !window.confirm('Yeni analiz önceki transit kaydının yerini alacak. Devam edilsin mi?')){
       hasRun=false;status('Önceki kayıt korundu.');return;
      }
-     await forgetTransit();saved=null;
+     saved=null; // Replace atomically only after the first pair succeeds.
     }
    }catch(err){status('Tarama kaydı açılamadı · '+err.message);return;}
    if(token!==generation)return;
@@ -259,6 +259,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
     if(saved?.key!==key){status('Bu seçimlere ait kayıt bulunamadı.');return;}
     rows=saved.rows;render();
    }
+   let pending=Promise.resolve(),writeFailed=false;
    const w=worker=new Worker(new URL('./pro-transit-worker.mjs',import.meta.url),{type:'module'});
    w.onerror=e=>{if(w===worker){worker=null;render();status('Transit işçisi hata verdi · '+(e.message||'bilinmeyen hata')+' · görünen kayıtlar kısmi olabilir.');}};
    w.onmessage=({data:m})=>{
@@ -267,14 +268,24 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
     if(m.stage){status('Harita dönemleri hazırlanıyor · '+m.stage.done+'/'+m.stage.total+' · '+m.stage.chartName+' · '+m.stage.type);return;}
     if(m.batch){
      for(const row of m.batch)rows.push(row);
-     saveTransit(key,m.pair,m.batch).catch(()=>{if(token===generation)status('Devam kaydı yazılamadı.');});
+     pending=saveTransit(key,m.pair,m.batch,!saved&&m.pair===1).catch(()=>{
+      writeFailed=true;
+      if(token===generation)status('Devam kaydı yazılamadı.');
+     });
     }
     if(m.progress){
      progress.max=Math.max(1,m.progress.total);progress.value=m.progress.done;
      status(m.progress.done+'/'+m.progress.total+' · %'+Math.floor(m.progress.done*100/m.progress.total)+' · '+m.progress.chartName+' · '+m.progress.moverName+' → '+m.progress.targetName+' · '+m.progress.aspectName);
      if(m.progress.done%100===0)render();
     }
-    if(m.complete){worker=null;render();status('Transit analizi tamamlandı · '+rows.length+' sonuç · '+m.total+' hesap adımı.');}
+    if(m.complete){
+     pending.then(()=>{
+      if(token!==generation)return;
+      worker=null;progress.max=m.total;progress.value=m.total;render();
+      status('Transit analizi tamamlandı · '+rows.length+' sonuç · '+m.total+' hesap adımı.'+
+       (writeFailed?' Devam kaydı eksik. Sonuçlar yalnızca ekranda olabilir.':''));
+     });
+    }
    };
    w.postMessage({plan,resume:saved?.pair||0});
   }catch(e){worker=null;status('İşçi başlatılamadı · '+e.message);}
