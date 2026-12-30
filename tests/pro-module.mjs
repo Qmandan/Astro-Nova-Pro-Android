@@ -39,11 +39,9 @@ import {createEngineLifecycle} from '../src/api/civil-engine.mjs'
 import {swissProvider} from '../src/api/swiss-provider.mjs'
 const life=createEngineLifecycle(swissProvider)
 const backend=await life.start()
-const mainAsteroidProbe=[17,18,19,20,15,16].map(id=>{
- try{return {id,name:backend.swe_get_planet_name(id),vector:backend.swe_calc_ut(2451815, id, 258)}}
- catch(error){return {id,error:String(error.message||error)}}
-})
-console.log('MAIN_ASTEROID_DIAGNOSTIC',JSON.stringify(mainAsteroidProbe))
+const mainAsteroidProbe=[17,18,19,20,15,16].map(id=>({id,name:backend.swe_get_planet_name(id),vector:backend.swe_calc_ut(2451815,id,258)}))
+assert.ok(mainAsteroidProbe.every(x=>x.name&&x.vector?.length>=4&&Number.isFinite(x.vector[0])&&Number.isFinite(x.vector[3])&&(x.vector[6]&7)===2&&(x.vector[6]&256)))
+console.log('Ceres, Pallas, Juno, Vesta, Chiron ve Pholus efemeris PASS')
 life.close()
 const api=await openScan()
 try{
