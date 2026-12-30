@@ -38,8 +38,8 @@ self.onmessage=async({data:{plan}})=>{
       const base={chartId:context.chartId,chartKey:context.key,chartName:context.chartName,chartType:context.chartType,
        moverId,moverName:bodyName(moverId),targetId,targetName:bodyName(targetId),
        angle:aspect.angle,aspectId:aspect.id,aspectName:aspect.name,orb:configs.find(x=>x.id===aspect.id).orb,
-       orbEntry:pass.orbEntry,orbExit:pass.orbExit,repeated:details.length>1,exactCount:details.length,passIndex:p+1};
-      if(details.length)for(const detail of details)rows.push({...base,exactTime:detail.time,exactIndex:detail.index,
+       orbEntry:pass.orbEntry,orbExit:pass.orbExit,repeated:pass.repeated??details.length>1,exactCount:pass.exactCount??details.length,passIndex:p+1};
+      if(details.length)for(const detail of details)rows.push({...base,exactTime:detail.time,exactIndex:pass.exactIndex??detail.index,
        phase:detail.phase,motion:detail.motion,relativeSpeed:detail.relativeSpeed});
       else rows.push({...base,exactTime:null,exactIndex:0,phase:pass.phase,motion:pass.motion,relativeSpeed:null});
      }
