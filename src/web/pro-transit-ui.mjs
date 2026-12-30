@@ -254,7 +254,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
    moverOrbs=p.moverOrbs||{};renderCustomOrbs();changed();status('Transit filtreleri yüklendi.');
   }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
  }
- for(const input of panel.querySelectorAll('input,select'))if(input!==view&&input!==anchor)input.addEventListener('change',changed);
+ for(const input of panel.querySelectorAll('input,select'))if(![view,anchor,moverSearch,targetSearch,customMover,customAspect,customOrb].includes(input))input.addEventListener('change',changed);
  for(const input of dialog.querySelectorAll('#scanSetup [data-chart],#scanSetup #from,#scanSetup #to'))input.addEventListener('change',changed);
  view.onchange=render;anchor.onchange=render;
  render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
