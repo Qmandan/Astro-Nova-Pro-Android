@@ -18,7 +18,10 @@ export async function openScan(){
    value=svc.point(t,10,0,{...settings,node:body.mode})
    if(value&&body.side==='south')value=[(value[0]+180)%360,value[1]]
   }else if(body.kind==='hypothetical')value=svc.hypothetical(t,body.index,0,settings)
-  else if(body.kind==='asteroid')value=svc.minor(t,body.mpc,settings)
+  else if(body.kind==='asteroid'){
+   const special=body.mpc<=4?10+body.mpc:body.mpc===2060?15:body.mpc===5145?16:null
+   value=Number.isInteger(special)?svc.point(t,special,0,settings):svc.minor(t,body.mpc,settings)
+  }
   if(!value||!Number.isFinite(value[0])||!Number.isFinite(value[1]))throw Error('Efemeris eksik · '+body.name)
   if(body.kind==='hypothetical'&&Math.abs(value[1])<0.001){
    const x=t*1440,k=Math.floor(x),a=svc.hypothetical(k/1440,body.index,0,settings),b=svc.hypothetical((k+1)/1440,body.index,0,settings)
