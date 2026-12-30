@@ -901,7 +901,7 @@ function renderStudio(){
  }
 }
 function openModule(title){
- if(title==='Toplu Tarama')return safe(()=>{const [natal,transit,birthStatus]=api().proTimes(),active=api().presentationState(),same=r=>r.name===active.name&&['date','time','zone','lat','lon','place'].every(k=>String(r.p?.[k]??'')===String(active.p?.[k]??'')),charts=[{id:'active:'+natal,name:active.name||'Aktif harita',p:active.p,natal,birthStatus},...api().list().filter(r=>!same(r)).map(r=>({id:'person:'+r.personId,name:r.name,p:r.p,birthStatus:r.p?.birthTimeStatus||''}))];return import('./pro-view.mjs').then(m=>m.show(natal,transit,birthStatus,charts)).catch(fail)});
+ if(title==='Toplu Tarama')return safe(()=>{const [natal,transit,birthStatus]=api().proTimes(),active=api().presentationState(),form=nativeDoc().getElementById('f'),settings={z:form?.elements?.z?.value||'Tropikal',h:form?.elements?.h?.value||'Placidus',node:form?.elements?.node?.value||'Gerçek'},same=r=>r.name===active.name&&['date','time','zone','lat','lon','place'].every(k=>String(r.p?.[k]??'')===String(active.p?.[k]??'')),charts=[{id:'active:'+natal,name:active.name||'Aktif harita',p:{...active.p,...settings},natal,birthStatus},...api().list().filter(r=>!same(r)).map(r=>({id:'person:'+r.personId,name:r.name,p:{...r.p,...settings},birthStatus:r.p?.birthTimeStatus||''}))];return import('./pro-view.mjs').then(m=>m.show(natal,transit,birthStatus,charts)).catch(fail)});
  if(title==='Kişi Kütüphanesi')return openPeople();
  if(title==='Kişi İçe/Dışa Aktar')return openTransfer();
  if(title==='Analiz Arşivi'){archiveSignature='';archiveQuery='';currentModule=title;currentPage=-2;api().home();$('studioYTitle').textContent=title;renderStudyToolbar(true);renderStudyArchive();showStudio();return}
