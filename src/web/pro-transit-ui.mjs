@@ -197,10 +197,10 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
    const tr=document.createElement('tr');
    const entryLabel=e.orb>0&&e.startsAtContextStart?(Math.abs(e.contextFrom-e.rangeFrom)<1e-9?'Aralık başında zaten orb içinde':'Harita dönemi başında orb içinde'):dateLabel(e.orbEntry);
    const exitLabel=e.orb>0&&e.endsAtContextEnd?(Math.abs(e.contextTo-e.rangeTo)<1e-9?'Aralık sonunda hâlâ orb içinde':'Harita dönemi sonunda hâlâ orb içinde'):dateLabel(e.orbExit);
-   const vals=[dateLabel(e.exactTime??e.orbEntry),e.moverName,e.chartName,e.targetName,e.aspectName,
+   const vals=[dateLabel(e.exactTime??e.orbEntry),e.moverName,e.chartName,e.targetName,e.aspectName+' '+e.angle+'°',
     entryLabel+' – '+exitLabel+' ('+e.orb+'°)',
-    e.exactTime===null?'Kesinleşmedi':dateLabel(e.exactTime)+(e.repeated?' · '+e.exactIndex+'/'+e.exactCount:''),
-    e.phase,e.motion];
+    e.exactTime===null?'—':dateLabel(e.exactTime)+(e.repeated?' · '+e.exactIndex+'/'+e.exactCount:''),
+    e.exactTime===null?'Kesinleşmedi':'Kesinleşti',e.phase,e.motion];
    for(const value of vals){const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:6px;border-bottom:1px solid #8799a055;vertical-align:top';tr.append(td);}
    body.append(tr);
   }
@@ -267,7 +267,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
  }
  function changed(){
   if(panel.hidden)return;
-  if(!hasRun){active=null;finished=false;rows=[];render();return;}
+  if(!hasRun){active=null;finished=false;rows=[];render();status('Seçimler hazır. Transit analizini başlatın.');return;}
   stopWorker();active=null;finished=false;rows=[];limit=500;progress.value=0;status('Seçimler güncelleniyor…');render();
   clearTimeout(autoTimer);autoTimer=setTimeout(()=>start('auto'),650);
  }
@@ -276,7 +276,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
   stopWorker();
   finished=false;active=null;rows=[];render();let plan;
   try{plan=makePlan();}catch(e){status(e.message);return;}
-  active=plan;anchor.value=iso(plan.from).slice(0,10);rows=[];limit=500;progress.value=0;progress.max=1;render();status('Efemeris başlatılıyor…');hasRun=true;
+  sortKey='exactTime';sortDir=1;active=plan;anchor.value=iso(plan.from).slice(0,10);rows=[];limit=500;progress.value=0;progress.max=1;render();status('Efemeris başlatılıyor…');hasRun=true;
   try{
    const minimum=Math.ceil((plan.to-plan.from)/30)*plan.charts.length*plan.chartTypes.length*plan.moverIds.length*plan.targetIds.length;
    if(minimum>250000){status('En az '+minimum+' adım gerekiyor. Filtreleri daraltın.');return;}

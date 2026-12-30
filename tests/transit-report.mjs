@@ -11,3 +11,11 @@ assert.ok(pdf.startsWith('%PDF-1.4'));
 for(const label of ['2026-12-30','Natal','Solar Return','Lunar Return','Solar Arc','Profection','2023-02-24'])
  assert.ok(pdf.includes(Buffer.from(label).toString('hex').toUpperCase()),label);
 assert.equal(typeof saveReport,'function');
+const both=transitReport(plan,[],new Date('2026-12-30T00:00:00Z'),{
+ config:{...plan,methods:['Transit','Solar Arc']},events:[],done:1,total:1
+});
+for(const method of ['Transit','Solar Arc']){
+ const title='Kadran taraması / '+method;
+ const encoded=Buffer.from(title.replace('ı','ý'),'latin1').toString('hex').toUpperCase();
+ assert.ok(Buffer.from(both).toString().includes(encoded));
+}
