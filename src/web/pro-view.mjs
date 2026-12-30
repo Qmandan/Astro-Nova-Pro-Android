@@ -3,6 +3,7 @@ import {bookPath,lessonPages} from './pro-book.mjs'
 import {makeScanPDF} from './pro-report.mjs'
 import {readCheckpoint,writeCheckpoint,clearCheckpoint} from './pro-storage.mjs'
 import {bodies,dials,scanMethods,targetScopes,buildScanTasks} from './api/pro-scan-profile.mjs'
+import {mountMultiTransitPanel} from './pro-transit-ui.mjs'
 
 const iso=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19)
 const stamp=jd=>iso(jd).replace('T',' ')+' UTC'
@@ -204,7 +205,7 @@ export async function show(natal,transit,status,availableCharts=[]){
  function getPlan(){
   const chosen=selectedValues('[data-chart]').map(id=>uniqueCharts.find(c=>c.id===id)).filter(Boolean)
   return {
-   charts:chosen.map(({id,name,natal,birthStatus})=>({id,name,natal,birthStatus})),
+   charts:chosen.map(({id,name,natal,birthStatus,p})=>({id,name,natal,birthStatus,p:p||{}})),
    methods:selectedValues('[data-method]'),
    dials:selectedValues('[data-dial]').map(Number),
    bodyIds:selectedValues('[data-body]'),
@@ -300,6 +301,7 @@ export async function show(natal,transit,status,availableCharts=[]){
    syncTargetPreset()
    changed()
   }
+  mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp})
   get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
  for(const d of dials)get('dial').add(new Option(d+'°',String(d)))
  get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan tarama adımından devam edebilirsin.')
