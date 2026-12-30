@@ -175,11 +175,16 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   calendar.hidden=false;
   const d=new Date(anchor.value+'T00:00:00Z'),year=d.getUTCFullYear(),month=d.getUTCMonth();
   const counts=new Map();
-  for(const e of rows){const key=dateFromJD(utcDay(e.exactTime??e.orbEntry));counts.set(key,(counts.get(key)||0)+1);}
+  for(const e of rows){
+   const key=dateFromJD(utcDay(e.exactTime??e.orbEntry));
+   if(!counts.has(key))counts.set(key,{count:0,charts:new Set()});
+   const info=counts.get(key);info.count++;info.charts.add(e.chartName);
+  }
   if(view.value==='year'){
    for(let m=0;m<12;m++){
-    const key=year+'-'+String(m+1).padStart(2,'0')+'-01',n=[...counts].filter(([day])=>day.startsWith(year+'-'+String(m+1).padStart(2,'0'))).reduce((a,x)=>a+x[1],0);
-    const b=makeButton(new Date(Date.UTC(year,m,1)).toLocaleDateString('tr-TR',{month:'long',timeZone:'UTC'})+' · '+n,()=>{anchor.value=key;view.value='month';render();});
+    const prefix=year+'-'+String(m+1).padStart(2,'0'),n=[...counts].filter(([day])=>day.startsWith(prefix)).reduce((a,x)=>a+x[1].count,0);
+    const b=makeButton(new Date(Date.UTC(year,m,1)).toLocaleDateString('tr-TR',{month:'long',timeZone:'UTC'})+' · '+n,()=>{anchor.value=prefix+'-01';view.value='month';render();});
+    b.title=[...counts].filter(([day])=>day.startsWith(prefix)).flatMap(([,v])=>[...v.charts]).join(' · ');
     b.style.cssText='min-height:56px;white-space:normal';calendar.append(b);
    }
    return;
@@ -188,9 +193,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   const first=new Date(Date.UTC(year,month,1)),offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(year,month+1,0)).getUTCDate();
   for(let i=0;i<offset;i++)calendar.append(document.createElement('span'));
   for(let day=1;day<=days;day++){
-   const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'),n=counts.get(key)||0;
-   const b=makeButton(day+(n?' · '+n:''),()=>{anchor.value=key;view.value='day';render();});
-   b.style.cssText='min-height:42px;padding:3px;white-space:normal';if(n)b.style.fontWeight='700';calendar.append(b);
+   const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'),info=counts.get(key),labels=info?[...info.charts].map(x=>x.length>14?x.slice(0,14)+'…':x).join(' / '):'';
+   const b=makeButton(day+(info?' · '+info.count+'\n'+labels:''),()=>{anchor.value=key;view.value='day';render();});
+   b.title=labels;b.style.cssText='min-height:48px;padding:3px;white-space:pre-wrap;font-size:11px';if(info)b.style.fontWeight='700';calendar.append(b);
   }
  }
  function renderComparison(data){
