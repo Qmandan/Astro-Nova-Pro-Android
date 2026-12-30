@@ -67,14 +67,17 @@ export async function show(natal,transit,status,availableCharts=[]){
    <input id="scanBodySearch" type="search" placeholder="Gezegen, düğüm veya asteroit ara" aria-label="Gösterge ara">
    <div id="scanBodies"></div><p id="scanBodyCount" class="scanHint"></p>
   </details>
-  <details><summary>5 · Natal hedef grubu</summary>
-   <label>Natal haritada hedef alınacak göstergeler
+  <details open><summary>5 · Natal hedef göstergeleri</summary>
+   <label>Hazır hedef grubu
     <select id="scanTargets">
      <option value="2">Güneş ve Ay (2)</option><option value="10">10 temel gezegen (10)</option>
      <option value="14">Gezegenler ve 4 Ay düğümü (14)</option><option value="22">Temel + hipotetik göstergeler (22)</option>
-     <option value="${bodies.length}">Bütün göstergeler ( ${bodies.length} )</option>
+     <option value="${bodies.length}">Bütün göstergeler (${bodies.length})</option><option value="custom">Özel seçim</option>
     </select>
-   </label><p class="scanHint">Bu seçim natal haritadaki hedef noktaları belirler. Bir üstteki hareketli gösterge seçimi ise zaman içinde ilerleyip bu hedeflere temas arayan cisimleri belirler.</p>
+   </label>
+   <input id="scanTargetSearch" type="search" placeholder="Natal hedef göstergesi ara" aria-label="Natal hedef ara">
+   <div id="scanTargetBodies"></div><p id="scanTargetCount" class="scanHint"></p>
+   <p class="scanHint">Burada natal haritada temas aranacak hedefleri tek tek seçebilirsin. Hareketli göstergeler bölümünde ise zaman içinde ilerleyen gezegen, düğüm ve asteroitleri seçersin.</p>
   </details>
   <details open><summary>6 · Tarih aralığı (UTC)</summary>
    <div class="scanDate"><label>Başlangıç (UTC)<input type="datetime-local" step="1" id="from"></label>
@@ -125,6 +128,7 @@ export async function show(natal,transit,status,availableCharts=[]){
   else if(group==='method')input.dataset.method=id
   else if(group==='dial')input.dataset.dial=id
   else if(group==='body')input.dataset.body=id
+   else if(group==='target')input.dataset.target=id
   const text=document.createElement('span');text.textContent=label
   wrap.append(input,text);parent.append(wrap);return input
  }
@@ -145,12 +149,13 @@ export async function show(natal,transit,status,availableCharts=[]){
  function applyPlan(plan){
   for(const c of plan.charts||[])if(!uniqueCharts.some(x=>x.id===c.id))uniqueCharts.push({...c,meta:'Önceki tarama ayarlarından'})
   drawCharts()
-  const charts=new Set((plan.charts||[]).map(c=>c.id)),methods=new Set(plan.methods||[]),dialSet=new Set((plan.dials||[]).map(String)),bodySet=new Set(plan.bodyIds||[])
+  const charts=new Set((plan.charts||[]).map(c=>c.id)),methods=new Set(plan.methods||[]),dialSet=new Set((plan.dials||[]).map(String)),bodySet=new Set(plan.bodyIds||[]),targetSet=new Set(plan.targetIds||bodies.slice(0,plan.targetCount).map(b=>b.id))
   for(const input of chartBox.querySelectorAll('[data-chart]'))input.checked=charts.has(input.value)
   for(const input of get('scanModules').querySelectorAll('[data-method]'))input.checked=methods.has(input.value)
   for(const input of get('scanDials').querySelectorAll('[data-dial]'))input.checked=dialSet.has(input.value)
   for(const input of bodyRoot.querySelectorAll('[data-body]'))input.checked=bodySet.has(input.value)
-  get('scanTargets').value=String(plan.targetCount)
+  for(const input of targetRoot.querySelectorAll('[data-target]'))input.checked=targetSet.has(input.value)
+  get('scanTargets').value=targetScopes.includes(targetSet.size)?String(targetSet.size):'custom'
   get('from').value=iso(plan.from)
   get('to').value=iso(plan.to-1/86400)
  }
@@ -166,12 +171,26 @@ export async function show(natal,transit,status,availableCharts=[]){
   actions.append(all,none);details.append(actions)
   const list=document.createElement('div');list.className='scanGrid'
   for(const b of entries){
-   const checked=b.kind!=='node'||b.id==='node:north:true'
+   const checked=b.kind==='planet'||(b.kind==='node'&&b.id==='node:north:true')
    choice(list,b.id,b.name,checked,'body')
   }
   all.onclick=()=>{for(const input of list.querySelectorAll('[data-body]'))input.checked=true;changed()}
   none.onclick=()=>{for(const input of list.querySelectorAll('[data-body]'))input.checked=false;changed()}
   details.append(list);bodyRoot.append(details)
+ }
+  const targetRoot=get('scanTargetBodies')
+ for(const group of ['Gezegenler','Ay düğümleri','Hipotetik gezegenler','Asteroitler']){
+  const entries=bodies.filter(b=>b.group===group),details=document.createElement('details');details.open=group!=='Asteroitler'
+  const summary=document.createElement('summary');summary.textContent=group+' · '+entries.length;details.append(summary)
+  const actions=document.createElement('div');actions.className='scanActions'
+  const all=document.createElement('button');all.type='button';all.textContent='Tümünü hedefle'
+  const none=document.createElement('button');none.type='button';none.textContent='Temizle'
+  actions.append(all,none);details.append(actions)
+  const list=document.createElement('div');list.className='scanGrid'
+  for(const b of entries)choice(list,b.id,b.name,b.id==='planet:0'||b.id==='planet:1','target')
+  all.onclick=()=>{for(const input of list.querySelectorAll('[data-target]'))input.checked=true;changed()}
+  none.onclick=()=>{for(const input of list.querySelectorAll('[data-target]'))input.checked=false;changed()}
+  details.append(list);targetRoot.append(details)
  }
  get('from').value=iso(transit)
  get('to').value=iso(transit+365)
@@ -187,7 +206,8 @@ export async function show(natal,transit,status,availableCharts=[]){
    methods:selectedValues('[data-method]'),
    dials:selectedValues('[data-dial]').map(Number),
    bodyIds:selectedValues('[data-body]'),
-   targetCount:Number(get('scanTargets').value),
+   targetIds:selectedValues('[data-target]'),
+   targetCount:targetScopes.includes(selectedValues('[data-target]').length)?selectedValues('[data-target]').length:2,
    from:fromInput(get('from').value),
    to:fromInput(get('to').value)+1/86400
   }
@@ -197,9 +217,10 @@ export async function show(natal,transit,status,availableCharts=[]){
    const plan=getPlan(),tasks=buildScanTasks(plan)
    activePlan=plan
    const parts=(plan.to-plan.from),days=parts.toFixed(1)
-   get('planStatus').textContent=plan.charts.length+' harita · '+plan.methods.length+' modül · '+plan.dials.length+' kadran · '+plan.bodyIds.length+' hareketli gösterge · '+days+' gün · '+tasks.length+' sıralı tarama adımı'
+   get('planStatus').textContent=plan.charts.length+' harita · '+plan.methods.length+' modül · '+plan.dials.length+' kadran · '+plan.bodyIds.length+' hareketli gösterge · '+plan.targetIds.length+' natal hedef · '+days+' gün · '+tasks.length+' sıralı tarama adımı'
    get('scanChartCount').textContent=plan.charts.length+'/3 harita seçildi.'
    get('scanBodyCount').textContent=plan.bodyIds.length+'/'+bodies.length+' hareketli gösterge seçildi.'
+  get('scanTargetCount').textContent=plan.targetIds.length+'/'+bodies.length+' natal hedef seçildi.'
    get('start').disabled=!!worker
    return {plan,tasks}
   }catch(e){
@@ -241,19 +262,27 @@ export async function show(natal,transit,status,availableCharts=[]){
   }
   changed()
  })
- get('scanBodySearch').oninput=()=>{
-  const q=get('scanBodySearch').value.trim().toLocaleLowerCase('tr')
-  for(const group of bodyRoot.querySelectorAll('details')){
-   let visible=0
-   for(const label of group.querySelectorAll('.scanChoice')){
-    const match=!q||label.textContent.toLocaleLowerCase('tr').includes(q)
-    label.hidden=!match;if(match)visible++
+ function filterPicker(root,q){
+   for(const group of root.querySelectorAll('details')){
+    let visible=0
+    for(const label of group.querySelectorAll('.scanChoice')){
+     const match=!q||label.textContent.toLocaleLowerCase('tr').includes(q)
+     label.hidden=!match;if(match)visible++
+    }
+    group.hidden=!!q&&!visible
+    if(q&&visible)group.open=true
    }
-   group.hidden=!!q&&!visible
-   if(q&&visible)group.open=true
   }
- }
- get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
+  get('scanBodySearch').oninput=()=>filterPicker(bodyRoot,get('scanBodySearch').value.trim().toLocaleLowerCase('tr'))
+  get('scanTargetSearch').oninput=()=>filterPicker(targetRoot,get('scanTargetSearch').value.trim().toLocaleLowerCase('tr'))
+  get('scanTargets').onchange=()=>{
+   const count=Number(get('scanTargets').value)
+   if(!Number.isInteger(count))return changed()
+   const ids=new Set(bodies.slice(0,count).map(b=>b.id))
+   for(const input of targetRoot.querySelectorAll('[data-target]'))input.checked=ids.has(input.value)
+   changed()
+  }
+  get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
  for(const d of dials)get('dial').add(new Option(d+'°',String(d)))
  get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan tarama adımından devam edebilirsin.')
  get('exit').onclick=()=>dialog.close()
@@ -310,7 +339,7 @@ export async function show(natal,transit,status,availableCharts=[]){
  get('pdf').onclick=()=>{
   try{
    const plan=job.config,selected=rows()
-   const data=makeScanPDF({charts:plan.charts,methods:plan.methods,from:plan.from,to:plan.to,targetCount:plan.targetCount,done:job.done,total:job.total,dials:plan.dials,rows:selected,birthStatus:plan.charts.map(c=>c.birthStatus).filter(Boolean).join(' / ')})
+   const data=makeScanPDF({charts:plan.charts,methods:plan.methods,from:plan.from,to:plan.to,targetCount:plan.targetIds.length,targetIds:plan.targetIds,targetNames:plan.targetIds.map(id=>bodies.find(b=>b.id===id)?.name||id),done:job.done,total:job.total,dials:plan.dials,rows:selected,birthStatus:plan.charts.map(c=>c.birthStatus).filter(Boolean).join(' / ')})
    const url=URL.createObjectURL(new Blob([data],{type:'application/pdf'})),a=document.createElement('a')
    a.href=url;a.download='Astro-Nova-Toplu-Tarama-'+iso(plan.from).slice(0,10)+'.pdf';dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
   }catch(e){state('PDF hatası · '+e.message)}
@@ -320,7 +349,7 @@ export async function show(natal,transit,status,availableCharts=[]){
   win.document.title='Astro Nova Pro · Toplu Tarama'
   const report=win.document.createElement('pre'),plan=job.config
   report.style.cssText='white-space:pre-wrap;font:12px/1.6 sans-serif'
-  report.textContent=['Astro Nova Pro · Toplu Tarama','Haritalar · '+plan.charts.map(c=>c.name).join(' / '),'Modüller · '+plan.methods.join(' / '),'Kadranlar · '+plan.dials.map(d=>d+'°').join(', '),'Natal hedef grubu · '+plan.targetCount,stamp(plan.from)+' – '+stamp(plan.to),'Sonuç · '+get('count').textContent+(job.done<job.total?' · KISMİ RAPOR':''),'',...rows().map(line)].join('\n')
+  report.textContent=['Astro Nova Pro · Toplu Tarama','Haritalar · '+plan.charts.map(c=>c.name).join(' / '),'Modüller · '+plan.methods.join(' / '),'Kadranlar · '+plan.dials.map(d=>d+'°').join(', '),'Natal hedef göstergeleri · '+plan.targetIds.map(id=>bodies.find(b=>b.id===id)?.name||id).join(', '),stamp(plan.from)+' – '+stamp(plan.to),'Sonuç · '+get('count').textContent+(job.done<job.total?' · KISMİ RAPOR':''),'',...rows().map(line)].join('\n')
   win.document.body.append(report);win.focus();win.print()
  }
  let oldSaved

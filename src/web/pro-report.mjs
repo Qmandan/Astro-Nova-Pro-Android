@@ -17,14 +17,14 @@ function wrap(text,width=90){
 }
 export const utcStamp=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19).replace('T',' ')+' UTC'
 export function reportLine(e){return [e.chartName,e.method,utcStamp(e.t),(e.bodyName||e.name)+' > '+e.target,e.direction,e.dials.join('° / ')+'°'].filter(Boolean).join(' · ')}
-export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,done=0,total=0,dials=[],rows,birthStatus=''}){
+export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,targetIds=[],targetNames=[],done=0,total=0,dials=[],rows,birthStatus=''}){
  const end=Number.isFinite(to)?to:Number.isFinite(from)&&Number.isFinite(days)?from+days:from
  const header=[
   'Astro Nova Pro - Toplu Tarama',
   'Haritalar: '+charts.map(c=>c.name).join(' / '),
   'Modüller: '+methods.join(' / '),
   'Tarama: '+utcStamp(from)+' - '+utcStamp(end),
-  'Natal hedef grubu: '+targetCount+' · Kadranlar: '+dials.map(d=>d+'°').join(', '),
+  'Natal hedef göstergeleri: '+(targetNames.length?targetNames.join(', '):targetIds.length?targetIds.join(', '):targetCount)+' · Kadranlar: '+dials.map(d=>d+'°').join(', '),
   rows.length+' temas · '+done+'/'+total+' tarama adımı'+(done<total?' · KISMİ RAPOR':''),
   'Swiss Ephemeris · UTC · Başlangıç dahil, bitiş hariç'
  ]

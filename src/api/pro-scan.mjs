@@ -33,12 +33,13 @@ export async function openScan(){
   if(cache.size>50000)cache.clear()
   return result
  }
- function scan(bodyId,natal,from,to,{method='Transit',targetCount=2,selectedDials=dials}={}){
+ function scan(bodyId,natal,from,to,{method='Transit',targetCount=2,targetIds,selectedDials=dials}={}){
   const mover=bodies.find(b=>b.id===bodyId)
   if(!mover||!Number.isFinite(natal)||![from,to].every(Number.isFinite)||to<=from||to-from>366.001)throw Error('Geçersiz gösterge veya tarama aralığı')
-  if(!['Transit','Solar Arc','Sekonder progresyon'].includes(method)||!targetScopes.includes(targetCount))throw Error('Geçersiz tarama modülü veya hedef grubu')
+  if(!['Transit','Solar Arc','Sekonder progresyon'].includes(method)||(!Array.isArray(targetIds)&&!targetScopes.includes(targetCount)))throw Error('Geçersiz tarama modülü veya hedef grubu')
+  if(Array.isArray(targetIds)&&(!targetIds.length||targetIds.some(id=>!bodies.some(b=>b.id===id))||new Set(targetIds).size!==targetIds.length))throw Error('Natal hedef göstergeleri geçersiz.')
   if(!Array.isArray(selectedDials)||!selectedDials.length||selectedDials.some(d=>!dials.includes(d)))throw Error('Kadran seçimi geçersiz')
-  const targets=bodies.slice(0,targetCount),targetPositions=targets.map(body=>({body,mid:read(body,natal)[0]}))
+  const targets=Array.isArray(targetIds)?targetIds.map(id=>bodies.find(b=>b.id===id)):bodies.slice(0,targetCount),targetPositions=targets.map(body=>({body,mid:read(body,natal)[0]}))
   const smallest=Math.min(...selectedDials),rows=targetPositions.flatMap(({body,mid})=>
    Array.from({length:Math.round(360/smallest)},(_,k)=>({n:body.id,mid:(mid+k*smallest)%360}))
   )

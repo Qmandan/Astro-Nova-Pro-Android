@@ -27,7 +27,8 @@ export const scanBodyGroups=Object.freeze(['Gezegenler','Ay düğümleri','Hipot
 
 export function buildScanTasks(plan){
   if(!plan||typeof plan!=='object')throw Error('Tarama planı bulunamadı.');
-  const {charts,methods,bodyIds,dials:selectedDials,from,to,targetCount}=plan;
+  const {charts,methods,bodyIds,dials:selectedDials,from,to,targetCount,targetIds}=plan;
+  const selectedTargets=Array.isArray(targetIds)?targetIds:bodies.slice(0,targetCount).map(body=>body.id);
   if(!Array.isArray(charts)||charts.length<1||charts.length>3)throw Error('Bir, iki veya üç harita seçin.');
   const chartIds=new Set();
   for(const chart of charts){
@@ -37,7 +38,8 @@ export function buildScanTasks(plan){
   if(!Array.isArray(methods)||!methods.length||methods.some(x=>!scanMethods.some(m=>m.id===x))||new Set(methods).size!==methods.length)throw Error('En az bir geçerli tarama modülü seçin.');
   if(!Array.isArray(bodyIds)||!bodyIds.length||bodyIds.some(x=>!bodies.some(b=>b.id===x))||new Set(bodyIds).size!==bodyIds.length)throw Error('En az bir geçerli hareketli gösterge seçin.');
   if(!Array.isArray(selectedDials)||!selectedDials.length||selectedDials.some(x=>!dials.includes(x))||new Set(selectedDials).size!==selectedDials.length)throw Error('En az bir geçerli kadran seçin.');
-  if(!targetScopes.includes(targetCount))throw Error('Natal hedef grubu geçersiz.');
+  if(!Array.isArray(targetIds)&&!targetScopes.includes(targetCount))throw Error('Natal hedef grubu geçersiz.');
+  if(!Array.isArray(selectedTargets)||!selectedTargets.length||selectedTargets.some(x=>!bodies.some(b=>b.id===x))||new Set(selectedTargets).size!==selectedTargets.length)throw Error('En az bir geçerli natal hedef göstergesi seçin.');
   if(![from,to].every(Number.isFinite)||to<=from)throw Error('Başlangıç ve bitiş tarihlerini kontrol edin.');
   const tasks=[],chunk=366;
   for(const chart of charts)for(const method of methods)for(const bodyId of bodyIds){

@@ -49,7 +49,7 @@ const api=await openScan()
 try{
  const options={method:'Transit',targetCount:2,selectedDials:dials}
  assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451912,options))
- const first=api.scan(bodies[0].id,2451545,2451545,2451546,options)
+ const first=api.scan(bodies[0].id,2451545,2451545,2451546,{...options,targetIds:['planet:0','planet:1']})
  assert.ok(first.some(e=>e.target==='Güneş'&&e.dials.length===6))
  assert.ok(first.every(e=>e.bodyId===bodies[0].id&&e.method==='Transit'))
  for(const n of targetScopes){
@@ -61,7 +61,7 @@ try{
  assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451546,{...options,selectedDials:[]}))
  assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451546,{...options,method:'unknown'}))
  for(const method of ['Transit','Solar Arc','Sekonder progresyon']){
-  const hits=api.scan(bodies[0].id,2451545,2451545,2451546,{method,targetCount:2,selectedDials:[360]})
+  const hits=api.scan(bodies[0].id,2451545,2451545,2451546,{method,targetCount:2,targetIds:['planet:0'],selectedDials:[360]})
   assert.ok(hits.every(e=>e.method===method))
  }
  for(const body of bodies){

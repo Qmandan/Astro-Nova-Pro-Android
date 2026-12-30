@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {bodies} from '../src/api/pro-scan-profile.mjs'
 import {buildScanTasks} from '../src/api/pro-scan-profile.mjs'
 const url=new URL('../www/pro-worker.mjs',import.meta.url).href
-const plan={charts:[{id:'test-chart',name:'Test haritası',natal:2451545}],methods:['Transit'],bodyIds:bodies.slice(0,3).map(b=>b.id),dials:[360,90],from:2451545,to:2451546,targetCount:2}
+const plan={charts:[{id:'test-chart',name:'Test haritası',natal:2451545}],methods:['Transit'],bodyIds:bodies.slice(0,3).map(b=>b.id),targetIds:['planet:0'],dials:[360,90],from:2451545,to:2451546,targetCount:2}
 const total=buildScanTasks(plan).length
 const harness=`import {parentPort} from 'node:worker_threads';globalThis.onmessage=null;globalThis.postMessage=msg=>parentPort.postMessage(msg);await import(${JSON.stringify(url)});parentPort.on('message',data=>globalThis.onmessage({data}));`
 function run(start,pauseAt){
@@ -22,6 +22,7 @@ function run(start,pauseAt){
     if(Number.isInteger(msg.index)){assert.equal(msg.index,done);active=msg.index;assert.equal(msg.chartName,'Test haritası');assert.equal(msg.method,'Transit');return}
     assert.equal(active,done);assert.equal(msg.done,done+1);assert.equal(msg.total,total)
     assert.equal(msg.name,bodies[done].name)
+    assert.ok(msg.events.every(e=>e.targetId==='planet:0'))
     events.push(...msg.events.map(e=>({...e,moverName:msg.name})));done=msg.done
     if(done===pauseAt)finish()
    }catch(e){finish(e)}

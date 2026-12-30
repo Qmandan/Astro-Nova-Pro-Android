@@ -13,6 +13,11 @@ const base={charts:[{id:'A',name:'Harita A',natal:2451545},{id:'B',name:'Harita 
  methods:['Transit','Solar Arc'],bodyIds:[bodies[0].id,bodies[10].id],dials:[360,90],from:2451545,to:2451547,targetCount:14};
 const tasks=buildScanTasks(base);
 assert.equal(tasks.length,8);
+const customTargets=buildScanTasks({...base,targetIds:['planet:0','asteroid:3']});
+assert.equal(customTargets.length,8);
+assert.throws(()=>buildScanTasks({...base,targetIds:[]}),/natal hedef/i);
+assert.throws(()=>buildScanTasks({...base,targetIds:['not-real']}),/natal hedef/i);
+assert.throws(()=>buildScanTasks({...base,targetIds:['planet:0','planet:0']}),/natal hedef/i);
 assert.deepEqual(tasks.map(x=>[x.chart.id,x.method,x.bodyId]),[
  ['A','Transit',bodies[0].id],['A','Transit',bodies[10].id],
  ['A','Solar Arc',bodies[0].id],['A','Solar Arc',bodies[10].id],

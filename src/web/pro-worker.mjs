@@ -11,7 +11,7 @@ onmessage=async({data:{plan,start=0}})=>{
    const task=tasks[i],body=bodies.find(b=>b.id===task.bodyId)
    if(!body)throw Error('Gösterge kataloğunda bulunamadı: '+task.bodyId)
    postMessage({index:i,total:tasks.length,name:body.name,chartName:task.chart.name,method:task.method,from:task.from,to:task.to})
-   const events=api.scan(body.id,task.chart.natal,task.from,task.to,{method:task.method,targetCount:plan.targetCount,selectedDials:plan.dials})
+   const events=api.scan(body.id,task.chart.natal,task.from,task.to,{method:task.method,targetCount:plan.targetCount,targetIds:plan.targetIds,selectedDials:plan.dials})
    postMessage({done:i+1,total:tasks.length,events,name:body.name,chartName:task.chart.name,method:task.method,from:task.from,to:task.to})
   }
   postMessage({complete:true,total:tasks.length})
