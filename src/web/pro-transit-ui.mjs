@@ -199,9 +199,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   }
  }
  function renderComparison(data){
-  const groups=buildTransitComparison(data),charts=unique(groups.flatMap(g=>Object.keys(g.charts)));
+  const groups=buildTransitComparison(data),charts=unique(groups.flatMap(g=>Object.keys(g.charts))),labels=charts.map(k=>groups.find(g=>g.chartLabels?.[k])?.chartLabels[k]||k);
   const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
-  const head=document.createElement('tr');for(const label of ['Tarih','Transit',...charts]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
+  const head=document.createElement('tr');for(const label of ['Tarih','Transit',...labels]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
   const thead=document.createElement('thead');thead.append(head);table.append(thead);
   const body=document.createElement('tbody');
   for(const g of groups){const tr=document.createElement('tr');const cells=[dateFromJD(g.day),g.moverName,...charts.map(k=>(g.charts[k]||[]).map(x=>x.targetName+' · '+x.aspectName+' ('+x.angle+'°)'+(x.exactTime===null?'':' · '+dateLabel(x.exactTime))).join(', ')||'—')];
