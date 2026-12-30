@@ -36,6 +36,9 @@ const zero=scanAspectPasses({readMover:direct,readTarget:stationary,from:-1,to:1
 assert.equal(zero.length,1);
 assert.equal(zero[0].orbEntry,zero[0].orbExit);
 assert.ok(Math.abs(zero[0].exactTimes[0])<1e-6);
+const zeroRepeats=scanAspectPasses({readMover:retrogradeLoop,readTarget:stationary,from:0,to:1,angle:0,orb:0,step:.25});
+assert.equal(zeroRepeats.length,2);
+assert.ok(zeroRepeats.every(x=>x.repeated&&x.exactCount===2));
 assert.throws(()=>scanAspectPasses({readMover:direct,readTarget:stationary,from:1,to:0,angle:90,orb:1}),/geçersiz/i);
 assert.throws(()=>scanAspectPasses({readMover:direct,readTarget:stationary,from:0,to:1,angle:90,orb:20}),/geçersiz/i);
 
