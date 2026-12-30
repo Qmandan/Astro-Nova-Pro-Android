@@ -222,10 +222,10 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   rows=[];limit=500;progress.value=0;progress.max=1;render();status('Efemeris başlatılıyor…');hasRun=true;
   try{
    const w=worker=new Worker(new URL('./pro-transit-worker.mjs',import.meta.url),{type:'module'});
-   w.onerror=e=>{if(w===worker){worker=null;status(e.message||'Transit işçisi açılamadı.');}};
+   w.onerror=e=>{if(w===worker){worker=null;render();status('Transit işçisi hata verdi · '+(e.message||'bilinmeyen hata')+' · görünen kayıtlar kısmi olabilir.');}};
    w.onmessage=({data:m})=>{
     if(w!==worker)return;
-    if(m.error){worker=null;status('Hesaplama durdu · '+m.error);return;}
+    if(m.error){worker=null;render();status('Hesaplama durdu · '+m.error+' · görünen kayıtlar kısmi olabilir.');return;}
     if(m.batch){rows.push(...m.batch);}
     if(m.progress){
      progress.max=Math.max(1,m.progress.total);progress.value=m.progress.done;
