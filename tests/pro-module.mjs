@@ -35,6 +35,16 @@ for(const file of ['pro-lessons.mjs','pro-worker.mjs','pro-view.mjs','pro-storag
  assert.ok(readFileSync('www/'+file).equals(readFileSync('native-www/'+file)))
 }
 assert.match(readFileSync('www/pro-view.mjs','utf8'),/from '\.\/api\/pro-scan-profile\.mjs'/)
+import {createEngineLifecycle} from '../src/api/civil-engine.mjs'
+import {swissProvider} from '../src/api/swiss-provider.mjs'
+const life=createEngineLifecycle(swissProvider)
+const backend=await life.start()
+const mainAsteroidProbe=[17,18,19,20,15,16].map(id=>{
+ try{return {id,name:backend.swe_get_planet_name(id),vector:backend.swe_calc_ut(2451815, id, 258)}}
+ catch(error){return {id,error:String(error.message||error)}}
+})
+console.log('MAIN_ASTEROID_DIAGNOSTIC',JSON.stringify(mainAsteroidProbe))
+life.close()
 const api=await openScan()
 try{
  const options={method:'Transit',targetCount:2,selectedDials:dials}
