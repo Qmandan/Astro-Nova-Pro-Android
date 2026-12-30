@@ -54,7 +54,6 @@ export function buildScanTasks(plan){
 }
 
 export const transitMoverExtras=Object.freeze([
-  Object.freeze({id:'point:chiron',name:'Kiron',kind:'special',group:'Diğer noktalar'}),
   Object.freeze({id:'point:lilith:mean',name:'Lilith · Ortalama',kind:'special',group:'Diğer noktalar'}),
   Object.freeze({id:'point:lilith:osculating',name:'Lilith · Osilasyonel',kind:'special',group:'Diğer noktalar'}),
   Object.freeze({id:'point:vertex',name:'Vertex',kind:'special',group:'Diğer noktalar'})
