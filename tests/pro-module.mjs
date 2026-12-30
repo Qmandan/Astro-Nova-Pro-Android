@@ -12,39 +12,53 @@ const selectScreen=design.match(/function selectScreen\(n\)\{[^\n]+\}/)[0]
 let opened=[]
 runInNewContext(selectScreen+"\nselectScreen('Toplu Tarama')",{safe:fn=>fn(),openModule:n=>opened.push(n)})
 assert.deepEqual(opened,['Toplu Tarama'])
-assert.match(design,/if\(title==='Toplu Tarama'\)return import\('\.\/pro-view\.mjs'\)/)
+assert.match(design,/if\(title==='Toplu Tarama'\)return safe\(\(\)=>\{/)
 assert.ok(!design.includes('140 ders · Toplu tarama'))
 for(const folder of ['www','native-www']){
  assert.match(readFileSync(folder+'/index.html','utf8'),/data-screen="Toplu Tarama"/)
  assert.match(readFileSync(folder+'/pro-view.mjs','utf8'),/<h2 id="proTitle">Toplu Tarama<\/h2>/)
+ assert.match(readFileSync(folder+'/pro-view.mjs','utf8'),/scanChartSearch/)
 }
-console.log('Toplu Tarama: bağımsız ana menü, mobil kısayol ve modül bağlantısı doğrulandı')
+console.log('Toplu Tarama: bağımsız ana menü, harita seçimi ve hazırlık ekranı doğrulandı')
 assert.equal(lessons.length,140)
 assert.ok(lessons.every(row=>row.length===7&&row.every(x=>x.trim().length)))
-assert.equal(new Set(bodies.map(x=>x.id)).size,107)
+assert.equal(bodies.length,110)
+assert.equal(new Set(bodies.map(x=>x.id)).size,110)
+assert.equal(bodies.filter(x=>x.kind==='planet').length,10)
+assert.equal(bodies.filter(x=>x.kind==='node').length,4)
+assert.equal(bodies.filter(x=>x.kind==='hypothetical').length,8)
 assert.equal(bodies.filter(x=>x.mpc).length,88)
 assert.deepEqual(dials,[360,180,90,45,22.5,11.25])
-for(const file of ['pro-lessons.mjs','pro-worker.mjs','pro-view.mjs','pro-storage.mjs','pro-report.mjs','pro-book.mjs','education/Einstein-140-Ders.pdf','api/pro-scan.mjs']){
+assert.deepEqual(targetScopes,[2,10,14,22,110])
+for(const file of ['pro-lessons.mjs','pro-worker.mjs','pro-view.mjs','pro-storage.mjs','pro-report.mjs','pro-book.mjs','education/Einstein-140-Ders.pdf','api/pro-scan.mjs','api/pro-scan-profile.mjs']){
  assert.ok(readFileSync('www/sw.js','utf8').includes(file))
  assert.ok(readFileSync('www/'+file).equals(readFileSync('native-www/'+file)))
 }
+assert.match(readFileSync('www/pro-view.mjs','utf8'),/from '\.\/api\/pro-scan-profile\.mjs'/)
 const api=await openScan()
 try{
- assert.throws(()=>api.scan(0,2451545,2451545,2451912))
- const first=api.scan(0,2451545,2451545,2451546,true)
+ const options={method:'Transit',targetCount:2,selectedDials:dials}
+ assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451912,options))
+ const first=api.scan(bodies[0].id,2451545,2451545,2451546,options)
  assert.ok(first.some(e=>e.target==='Güneş'&&e.dials.length===6))
- assert.deepEqual(targetScopes,[2,11,19,107])
+ assert.ok(first.every(e=>e.bodyId===bodies[0].id&&e.method==='Transit'))
  for(const n of targetScopes){
-  const hits=api.scan(1,2451545,2451545,2451546,true,n)
-  assert.equal(new Set(hits.map(e=>e.targetId)).size,n)
+  const hits=api.scan(bodies[1].id,2451545,2451545,2451546,{...options,targetCount:n,selectedDials:[360]})
+  assert.ok(hits.every(e=>bodies.slice(0,n).some(b=>b.id===e.targetId)))
  }
- assert.throws(()=>api.scan(107,2451545,2451545,2451546))
- assert.throws(()=>api.scan(0,2451545,2451545,2451546,false,3))
- for(let i=0;i<bodies.length;i++)api.scan(i,2451545,2451815,2451816,true)
- let extended=0;for(let i=0;i<bodies.length;i++)extended+=api.scan(i,2451545,2451545,2451546,true,107).length
- assert.equal(extended,474)
- console.log('107 hareketli × 107 natal · 642 kadran karşılaştırması · 474 temas')
- console.log('140 ders, 107 gösterge, 6 kadran, 1 günlük karşılaştırma')
+ assert.throws(()=>api.scan('unknown-body',2451545,2451545,2451546,options))
+ assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451546,{...options,targetCount:3}))
+ assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451546,{...options,selectedDials:[]}))
+ assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451546,{...options,method:'unknown'}))
+ for(const method of ['Transit','Solar Arc','Sekonder progresyon']){
+  const hits=api.scan(bodies[0].id,2451545,2451545,2451546,{method,targetCount:2,selectedDials:[360]})
+  assert.ok(hits.every(e=>e.method===method))
+ }
+ for(const body of bodies){
+  const hits=api.scan(body.id,2451545,2451815,2451816,{method:'Transit',targetCount:2,selectedDials:[360]})
+  assert.ok(hits.every(e=>e.bodyId===body.id))
+ }
+ console.log('110 hareketli gösterge · 4 düğüm seçeneği · 3 tarama modülü · 6 kadran doğrulandı')
 }finally{api.close()}
 
 await import('fake-indexeddb/auto')
@@ -55,10 +69,10 @@ assert.deepEqual(await readCheckpoint(),checkpoint)
 await pendingWrite
 await clearCheckpoint()
 assert.equal(await readCheckpoint(),undefined)
-console.log('Genişletilmiş natal hedefler ve IndexedDB tarama kaydı PASS')
+console.log('IndexedDB tarama kaydı PASS')
 
 const {makeScanPDF}=await import('../src/web/pro-report.mjs')
-const pdf=makeScanPDF({natal:2451545,from:2451545,days:1,done:3,rows:[{t:2451545,name:'Güneş',target:'Ay',direction:'Direkt',dials:[360,90]}]})
+const pdf=makeScanPDF({charts:[{name:'Harita A'}],methods:['Transit'],from:2451545,to:2451546,targetCount:2,done:3,total:3,dials:[360,90],rows:[{t:2451545,chartName:'Harita A',method:'Transit',name:'Güneş',target:'Ay',direction:'Direkt',dials:[360,90]}]})
 assert.ok(Buffer.from(pdf).toString().startsWith('%PDF-1.4'))
 assert.ok(Buffer.from(pdf).toString().endsWith('%%EOF\n'))
 
@@ -67,4 +81,4 @@ assert.equal(lessonPages.length,140)
 assert.ok(lessonPages.every((n,i)=>Number.isInteger(n)&&n>0&&n<=1106&&(!i||n>lessonPages[i-1])))
 assert.equal(lessonPages[0],25);assert.equal(lessonPages[139],1103)
 assert.ok(readFileSync('www/'+bookPath).subarray(0,5).equals(Buffer.from('%PDF-')))
-console.log('1106 sayfalık tam eğitim kitabı, 140 doğrulanmış sayfa bağlantısı ve çevrimdışı kaynak PASS')
+console.log('1106 sayfalık tam eğitim kitabı, 140 ders ve çoklu harita PDF raporu PASS')
