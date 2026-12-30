@@ -129,17 +129,19 @@ export async function show(natal,transit,status,availableCharts=[]){
   wrap.append(input,text);parent.append(wrap);return input
  }
  function drawCharts(){
-  const q=get('scanChartSearch').value.trim().toLocaleLowerCase('tr');chartBox.replaceChildren()
+  chartBox.replaceChildren()
   for(const c of uniqueCharts){
-   const text=[c.name,c.meta].join(' ').toLocaleLowerCase('tr')
-   if(q&&!text.includes(q))continue
-   const card=document.createElement('div');card.className='scanCard'
+   const search=[c.name,c.meta].join(' ').toLocaleLowerCase('tr')
+   const card=document.createElement('div');card.className='scanCard';card.dataset.search=search
    const label=c.name+(c.meta?' · '+c.meta:'')
    choice(card,c.id,label,c.id==='active','chart');chartBox.append(card)
   }
  }
  drawCharts()
- get('scanChartSearch').oninput=drawCharts
+ get('scanChartSearch').oninput=()=>{
+  const q=get('scanChartSearch').value.trim().toLocaleLowerCase('tr')
+  for(const card of chartBox.children)card.hidden=!!q&&!card.dataset.search.includes(q)
+ }
  for(const m of scanMethods){const card=document.createElement('div');card.className='scanCard';choice(card,m.id,m.name,m.id==='Transit','method');get('scanModules').append(card)}
  for(const d of dials){const card=document.createElement('div');card.className='scanCard';choice(card,String(d),d+'° kadran',true,'dial');get('scanDials').append(card)}
  const bodyRoot=get('scanBodies')
@@ -221,7 +223,12 @@ export async function show(natal,transit,status,availableCharts=[]){
   job=null;limit=100;controls(false);render();state('Tarama ayarları değişti. Yeni plan hazır.')
  }
  function changed(){if(worker)return;resetJob();planCheck()}
- for(const input of get('scanSetup').querySelectorAll('input,select'))input.addEventListener('change',changed)
+ for(const input of get('scanSetup').querySelectorAll('input,select'))input.addEventListener('change',e=>{
+  if(e.target.matches('[data-chart]')&&selectedValues('[data-chart]').length>3){
+   e.target.checked=false;state('Bir taramada en fazla üç harita seçebilirsin.')
+  }
+  changed()
+ })
  get('scanBodySearch').oninput=()=>{
   const q=get('scanBodySearch').value.trim().toLocaleLowerCase('tr')
   for(const group of bodyRoot.querySelectorAll('details')){
