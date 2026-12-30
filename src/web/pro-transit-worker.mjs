@@ -69,7 +69,7 @@ self.onmessage=async({data:{plan}})=>{
       const base={chartId:context.chartId,chartKey:context.key,chartName:context.chartName,chartType:context.chartType,
        moverId,moverName:bodyName(moverId),targetId,targetName:bodyName(targetId),
        angle:aspect.angle,aspectId,aspectName:aspect.name,orb,
-       orbEntry:pass.orbEntry,orbExit:pass.orbExit,startsAtContextStart:!!pass.startsAtContextStart,endsAtContextEnd:!!pass.endsAtContextEnd,repeated:pass.repeated??details.length>1,
+       orbEntry:pass.orbEntry,orbExit:pass.orbExit,contextFrom:context.from,contextTo:context.to,rangeFrom:plan.from,rangeTo:plan.to,startsAtContextStart:!!pass.startsAtContextStart,endsAtContextEnd:!!pass.endsAtContextEnd,repeated:pass.repeated??details.length>1,
        exactCount:pass.exactCount??details.length,passIndex:p+1};
       if(details.length)for(const detail of details)rows.push({...base,exactTime:detail.time,exactIndex:detail.index,
        phase:detail.phase,motion:detail.motion,relativeSpeed:detail.relativeSpeed});
