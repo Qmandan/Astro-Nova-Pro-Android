@@ -235,6 +235,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
    w.onmessage=({data:m})=>{
     if(w!==worker)return;
     if(m.error){worker=null;render();status('Hesaplama durdu · '+m.error+' · görünen kayıtlar kısmi olabilir.');return;}
+    if(m.stage){status('Harita dönemleri hazırlanıyor · '+m.stage.done+'/'+m.stage.total+' · '+m.stage.chartName+' · '+m.stage.type);return;}
     if(m.batch){rows.push(...m.batch);}
     if(m.progress){
      progress.max=Math.max(1,m.progress.total);progress.value=m.progress.done;
