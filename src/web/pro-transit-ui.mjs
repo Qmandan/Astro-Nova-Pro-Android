@@ -153,7 +153,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   const head=document.createElement('thead'),hr=document.createElement('tr');
   for(const [key,label] of [['date','Tarih'],['mover','Transit'],['chart','Harita'],['target','Hedef'],['aspect','Açı'],['orb','Orb giriş / çıkış'],['exact','Kesinleşme'],['phase','Durum'],['motion','Hareket']]){
    const th=document.createElement('th');th.style.cssText='position:sticky;top:0;background:Canvas;padding:6px;border-bottom:1px solid #8799a0;text-align:left';
-   const b=makeButton(label,()=>{sortKey=key==='orb'?'date':key;sortDir=sortKey===key?-sortDir:1;render();});th.append(b);hr.append(th);
+   const b=makeButton(label,()=>{sortDir=sortKey===key?-sortDir:1;sortKey=key;render();});th.append(b);hr.append(th);
   }
   head.append(hr);table.append(head);
   const body=document.createElement('tbody');
