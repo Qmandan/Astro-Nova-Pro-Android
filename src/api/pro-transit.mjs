@@ -3,7 +3,7 @@ import {swissProvider} from './swiss-provider.mjs';
 import {createEphemerisService} from './ephemeris-core.mjs';
 import {chartEngine} from './chart-engine.mjs';
 import {bodies,transitMovers,transitMoverExtras,transitTargetExtras} from './pro-scan-profile.mjs';
-import {crossings} from '../web/app/calc/event-search.mjs';
+import {crossings} from './event-search-core.mjs';
 export {transitMovers,transitMoverExtras,transitTargetExtras};
 
 const norm=x=>((x%360)+360)%360;
