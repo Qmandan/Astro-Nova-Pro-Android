@@ -107,13 +107,13 @@ export function buildTransitComparison(events){
  const groups=new Map();
  for(const event of events||[]){
   const day=Math.floor((event.exactTime??event.orbEntry)+0.5)-0.5;
-  const key=[day,event.moverId,event.angle].join('|');
-  if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,angle:event.angle,charts:{}});
+  const key=[day,event.moverId].join('|');
+  if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,charts:{}});
   const group=groups.get(key),chartKey=event.chartName||event.chartKey;
   if(!group.charts[chartKey])group.charts[chartKey]=[];
-  group.charts[chartKey].push({targetName:event.targetName,orbEntry:event.orbEntry,orbExit:event.orbExit,exactTime:event.exactTime??null});
+  group.charts[chartKey].push({targetName:event.targetName,aspectName:event.aspectName,angle:event.angle,orbEntry:event.orbEntry,orbExit:event.orbExit,exactTime:event.exactTime??null});
  }
- return [...groups.values()].sort((a,b)=>a.day-b.day||a.moverName.localeCompare(b.moverName,'tr')||a.angle-b.angle);
+ return [...groups.values()].sort((a,b)=>a.day-b.day||a.moverName.localeCompare(b.moverName,'tr'));
 }
 
 export function validateMultiTransitPlan(plan,{moverIds,targetIds}={}){
