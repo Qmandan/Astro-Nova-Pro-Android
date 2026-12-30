@@ -81,7 +81,15 @@ self.onmessage=async({data:{plan,resume=0}})=>{
       pass.startsAtContextStart=Math.abs(pass.orbEntry-context.from)<1e-9;
       pass.endsAtContextEnd=Math.abs(pass.orbExit-context.to)<1e-9;
       if(!pass.exactDetails?.length){
-       const sample=api.readPoint(moverId,(pass.orbEntry+pass.orbExit)/2,chart.p);
+       const mid=(pass.orbEntry+pass.orbExit)/2;
+       const sample=api.readPoint(moverId,mid,chart.p);
+       if(!pass.exactTimes.length){
+        const target=targetReader(mid);
+        const relative=((sample[0]-target[0]+540)%360)-180;
+        const rate=Math.sign(relative)*(sample[1]-target[1]);
+        const slope=(Math.abs(relative)-aspect.angle)*rate;
+        pass.phase=Math.abs(slope)<1e-10?'Durağan':slope<0?'Yaklaşan':'Uzaklaşan';
+       }
        pass.motion=sample[1]<-1e-7?'Retrograd':sample[1]>1e-7?'Direkt':'Durağan';
       }
      }

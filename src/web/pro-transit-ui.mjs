@@ -1,3 +1,5 @@
+import {saveReport} from './pro-report.mjs';
+import {transitReport,chartColumns,chartKey,timeOf} from './transit-report.mjs';
 import {readTransit,saveTransit,forgetTransit} from './transit-checkpoint.mjs';
 import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
 import {transitAspects,transitChartTypes,validateMultiTransitPlan,buildTransitComparison} from '../api/multi-transit.mjs';
@@ -9,12 +11,12 @@ const dateFromJD=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10)
 const utcDay=jd=>Math.floor(jd+0.5)-0.5;
 const unique=(xs)=>[...new Set(xs)];
 
-export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
+export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,lesson,getDialJob}){
  const dateLabel=jd=>stamp(jd);
  const panel=document.createElement('details');panel.id='multiTransitPanel';panel.open=true;
  panel.style.cssText='margin-top:14px;border:1px solid #6f9d95;border-radius:12px;padding:10px';
  const summary=document.createElement('summary');summary.textContent='Gelişmiş Çoklu Harita ve Transit Analizi';panel.append(summary);
- const intro=document.createElement('p');intro.className='scanHint';intro.textContent='Aynı transit gökyüzü, seçtiğin her harita türüne bağımsız uygulanır; bu sinastri değildir. Solar/Lunar Return haritaları kesin dönüş anında hesaplanır. Solar Arc hedefleri zamanla ilerler. Profection hedefleri burada açıkça belirtilen 30°/yaş bütün-harita kaydırma konvansiyonuyla üretilir; bu, zaman lordu tablosuyla aynı şey değildir. Kesinleşmeler Swiss Ephemeris konumları üzerinde sayısal kök çözümüyle bulunur; durağanlıklar ayrıca taranır. Sayısal arama örneklemesi 1/256 gündür; bu, alt-adımda kalan bütün olası temaslar için matematiksel tamlık kanıtı değildir. Natal tabanlı haritalarda ev, aks ve Vertex hedeflerinde doğum saatinin belirsiz olması halinde bu hedefler hesaplanmaz; Return haritalarının aksları kesin dönüş anından hesaplanır.';panel.append(intro);
+ const intro=document.createElement('p');intro.className='scanHint';intro.textContent='Aynı transit gökyüzü, seçtiğin her harita türüne bağımsız uygulanır; bu sinastri değildir. Solar/Lunar Return haritaları kesin dönüş anında hesaplanır. Solar Arc hedefleri zamanla ilerler. Profection hedefleri burada açıkça belirtilen 30°/yaş bütün-harita kaydırma konvansiyonuyla üretilir; bu, zaman lordu tablosuyla aynı şey değildir. Kesinleşmeler Swiss Ephemeris konumları üzerinde sayısal kök çözümüyle bulunur; durağanlıklar ayrıca taranır. Sayısal arama örneklemesi 1/1024 gündür; bu, alt-adımda kalan bütün olası temaslar için matematiksel tamlık kanıtı değildir. Natal tabanlı haritalarda ev, aks ve Vertex hedeflerinde doğum saatinin belirsiz olması halinde bu hedefler hesaplanmaz; Return haritalarının aksları kesin dönüş anından hesaplanır.';const notes=document.createElement('details');const heading=document.createElement('summary');heading.textContent='Hesaplama yöntemi ve 140 ders';notes.append(heading,intro);panel.append(notes);
  const grid=document.createElement('div');grid.className='scanGrid';panel.append(grid);
  const makeCard=(title)=>{
   const card=document.createElement('section');card.className='scanCard';
@@ -37,7 +39,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   const entries=[...new Map(catalog.map(x=>[x.id,x])).values()];
   for(const group of groups){
    const list=entries.filter(x=>x.group===group);if(!list.length)continue;
-   const details=document.createElement('details');details.open=group!=='Asteroitler';
+   const details=document.createElement('details');details.open=group==='Gezegenler';
    const head=document.createElement('summary');head.textContent=group+' · '+list.length;details.append(head);
    const actions=document.createElement('div');actions.className='scanActions';
    const all=makeButton(allLabel,()=>{for(const input of details.querySelectorAll('input'))input.checked=true;changed();});
@@ -73,7 +75,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  for(const aspect of transitAspects){
   const label=document.createElement('label');label.className='scanChoice';label.style.display='grid';
   const name=document.createElement('span');name.textContent=aspect.name+' ('+aspect.angle+'°)';
-  const input=makeInput('number','1',0,15,.25);input.setAttribute('aria-label',aspect.name+' orb');label.append(name,input);orbRoot.append(label);orbInputs.set(aspect.id,input);
+  const input=makeInput('number','1',0,15,'any');input.setAttribute('aria-label',aspect.name+' orb');label.append(name,input);orbRoot.append(label);orbInputs.set(aspect.id,input);
  }
  const customTitle=document.createElement('h3');customTitle.textContent='Gezegene özel orb (isteğe bağlı)';orbCard.append(customTitle);
  const customRow=document.createElement('div');customRow.className='scanActions';orbCard.append(customRow);
@@ -81,8 +83,8 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  for(const item of moverEntries)customMover.add(new Option(item.name,item.id));
  const customAspect=document.createElement('select');customAspect.setAttribute('aria-label','Özel orb açısı');
  for(const item of transitAspects)customAspect.add(new Option(item.name,item.id));
- const customOrb=makeInput('number','1',0,15,.25);customOrb.setAttribute('aria-label','Özel orb değeri');
- const customAdd=makeButton('Özel orb ekle',()=>{const mover=customMover.value,aspect=customAspect.value,value=Number(customOrb.value);if(!Number.isFinite(value)||value<0||value>15)return status('Özel orb 0–15° arasında olmalı.');moverOrbs[mover]??={};moverOrbs[mover][aspect]=value;renderCustomOrbs();changed();});
+ const customOrb=makeInput('number','1',0,15,'any');customOrb.setAttribute('aria-label','Özel orb değeri');
+ const customAdd=makeButton('Özel orb ekle',()=>{const mover=customMover.value,aspect=customAspect.value,value=customOrb.valueAsNumber;if(!Number.isFinite(value)||value<0||value>15)return status('Özel orb 0–15° arasında olmalı.');moverOrbs[mover]??={};moverOrbs[mover][aspect]=value;renderCustomOrbs();changed();});
  customRow.append(customMover,customAspect,customOrb,customAdd);
  const customList=document.createElement('div');customList.className='scanHint';orbCard.append(customList);
  const controlCard=makeCard('6 · Tarih görünümü ve kayıtlı filtreler');
@@ -97,18 +99,45 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  viewRow.append(view,anchor,profileName,profileSelect,save,load,remove);
  const actionRow=document.createElement('div');actionRow.className='scanActions';controlCard.append(actionRow);
  const run=makeButton('Transit analizini başlat',start);run.className='primary';
- const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();forgetTransit().catch(()=>status('Kalıcı kayıt silinemedi.'));rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
+ const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();finished=false;active=null;forgetTransit().catch(()=>status('Kalıcı kayıt silinemedi.'));rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
  const more=makeButton('Daha fazla sonuç',()=>{limit+=500;render();});more.hidden=true;
  const pause=makeButton('Duraklat',()=>{
   clearTimeout(autoTimer);stopWorker();hasRun=false;render();status('Duraklatıldı. Aynı filtrelerle devam edebilirsiniz.');
  });
  const resume=makeButton('Kayıttan devam',()=>start(true));
- actionRow.append(run,pause,resume,clear,more);
+ let active=null,finished=false;
+ const pdf=makeButton('Tarihli PDF indir',async()=>{
+  if(!finished||!active)return;
+  try{
+   const filename='Toplu-Tarama-'+new Date().toISOString().slice(0,10)+'-'+iso(active.from).slice(0,10)+'-'+iso(active.to-1/86400).slice(0,10)+'.pdf';
+   await saveReport(transitReport(active,rows,new Date(),getDialJob?.()),filename,panel);
+  }catch(err){status('PDF oluşturulamadı · '+err.message)}
+ });
+ pdf.disabled=true;
+ actionRow.append(run,pause,resume,clear,more,pdf);
+ for(const [title,n] of [['9 · Açılar',8],['29 · Dönüşler',28],['74 · Profeksiyon',73],['129 · Transitler',128],['137 · Döngüler',136]]){
+  notes.append(makeButton(title,()=>{lesson(n);const d=dialog.querySelector('#lesson').closest('details');d.open=true;d.scrollIntoView()}));
+ }
+ const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. PDF tüm seçili haritaları ve tarih aralığını kapsar.';controlCard.append(guide);
  const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
  const statusBox=document.createElement('div');statusBox.className='scanStatus';statusBox.setAttribute('role','status');controlCard.append(statusBox);
  const count=document.createElement('p');count.className='scanHint';controlCard.append(count);
  const calendar=document.createElement('div');calendar.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0';controlCard.append(calendar);
  const resultsCard=makeCard('Transit sonuçları');
+ const graph=document.createElement('div');resultsCard.append(graph);
+ const color=i=>['#008979','#bc6525','#6973cb','#b84f86','#5082a2'][i%5];
+ function drawGraph(data){
+  graph.replaceChildren();if(!active)return;
+  const counts=new Map();
+  for(const e of data)counts.set(chartKey(e),(counts.get(chartKey(e))||0)+1);
+  const max=Math.max(1,...counts.values());
+  chartColumns(active).forEach((c,i)=>{
+   const n=counts.get(c.key)||0,label=document.createElement('div'),bar=document.createElement('div');
+   label.textContent=c.label+' · '+n;label.style.fontSize='12px';
+   bar.style.cssText='height:5px;margin:3px 0 9px;border-radius:4px;background:'+color(i)+';width:'+(100*n/max)+'%';
+   graph.append(label,bar);
+  });
+ }
  const tableWrap=document.createElement('div');tableWrap.style.cssText='overflow:auto;max-height:48vh';resultsCard.append(tableWrap);
  panel.append(makeButton('Üste dön',()=>panel.scrollIntoView({behavior:'smooth',block:'start'})));
  dialog.querySelector('#scanSetup').append(panel);
@@ -133,7 +162,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   const plan={charts:base.charts,from:base.from,to:base.to,
    chartTypes:selected('[data-mt-chart-type]'),moverIds:selected('[data-mt-mover]'),
    targetIds:selected('[data-mt-target]'),aspectIds:selected('[data-mt-aspect]'),
-   orbs:Object.fromEntries([...orbInputs].map(([id,input])=>[id,Number(input.value)])),
+   orbs:Object.fromEntries([...orbInputs].map(([id,input])=>[id,input.valueAsNumber])),
    moverOrbs:JSON.parse(JSON.stringify(moverOrbs))};
   const moverSet=new Set(moverEntries.map(x=>x.id)),targetSet=new Set(targetEntries.map(x=>x.id));
   validateMultiTransitPlan(plan,{moverIds:moverSet,targetIds:targetSet});
@@ -142,7 +171,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  let generation=0;
  function stopWorker(){generation++;if(worker){worker.terminate();worker=null;}}
  function sortRows(list){
-  const get=e=>sortKey==='date'||sortKey==='exact'||sortKey==='exactTime'?(e.exactTime??e.orbEntry):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:sortKey==='orb'?e.orb:sortKey==='phase'?e.phase:sortKey==='motion'?e.motion:(e.exactTime??e.orbEntry);
+  const get=e=>sortKey==='exact'?(e.exactTime??Infinity):sortKey==='confirmed'?Number(e.exactTime!==null):sortKey==='date'||sortKey==='exactTime'?(e.exactTime??e.orbEntry):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:sortKey==='orb'?e.orb:sortKey==='phase'?e.phase:sortKey==='motion'?e.motion:(e.exactTime??e.orbEntry);
   return list.slice().sort((a,b)=>{const x=get(a),y=get(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'tr'))*sortDir;});
  }
  function periodRows(){
@@ -152,13 +181,13 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   if(view.value==='week'){const offset=(d.getUTCDay()+6)%7;from=start-offset;to=from+7;}
   else if(view.value==='month'){from=jdFromDate(value.slice(0,7)+'-01');const n=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));to=jdFromDate(n.toISOString().slice(0,10));}
   else if(view.value==='year'){from=jdFromDate(d.getUTCFullYear()+'-01-01');to=jdFromDate((d.getUTCFullYear()+1)+'-01-01');}
-  if(['day','week','month','year'].includes(view.value))return rows.filter(e=>{const t=e.exactTime??e.orbEntry;return t>=from&&t<to;});
+  if(['day','week','month','year'].includes(view.value))return rows.filter(e=>{return e.orb===0?timeOf(e)>=from&&timeOf(e)<to:e.orbEntry<to&&e.orbExit>from;});
   return rows;
  }
  function makeTable(data){
   const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
   const head=document.createElement('thead'),hr=document.createElement('tr');
-  for(const [key,label] of [['date','Tarih'],['mover','Transit'],['chart','Harita'],['target','Hedef'],['aspect','Açı'],['orb','Orb giriş / çıkış'],['exact','Kesinleşme'],['phase','Durum'],['motion','Hareket']]){
+  for(const [key,label] of [['date','Tarih'],['mover','Transit'],['chart','Harita'],['target','Hedef'],['aspect','Açı'],['orb','Orb giriş / çıkış'],['exact','Kesinleşme'],['confirmed','Kesinleşme durumu'],['phase','Faz'],['motion','Hareket']]){
    const th=document.createElement('th');th.style.cssText='position:sticky;top:0;background:Canvas;padding:6px;border-bottom:1px solid #8799a0;text-align:left';
    const b=makeButton(label,()=>{sortDir=sortKey===key?-sortDir:1;sortKey=key;render();});th.append(b);hr.append(th);
   }
@@ -180,35 +209,45 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  }
  function renderCalendar(){
   calendar.replaceChildren();
-  if(!['month','year'].includes(view.value)){calendar.hidden=true;return;}
+  if(!anchor.value||!['week','month','year'].includes(view.value)){calendar.hidden=true;return;}
   calendar.hidden=false;
   const d=new Date(anchor.value+'T00:00:00Z'),year=d.getUTCFullYear(),month=d.getUTCMonth();
   const counts=new Map();
+  const monday=jdFromDate(anchor.value)-(d.getUTCDay()+6)%7;
   for(const e of rows){
-   const key=dateFromJD(utcDay(e.exactTime??e.orbEntry));
-   if(!counts.has(key))counts.set(key,{count:0,charts:new Set()});
-   const info=counts.get(key);info.count++;info.charts.add(e.chartName);
+   const lo=Math.max(utcDay(e.orbEntry),view.value==='week'?monday:jdFromDate(year+'-01-01'));
+   const hi=Math.min(e.orb?e.orbExit:e.orbEntry+1/86400,view.value==='week'?monday+7:jdFromDate((year+1)+'-01-01'));
+   for(let day=lo;day<hi;day++){
+    const key=dateFromJD(day);
+    if(!counts.has(key))counts.set(key,{count:0,charts:new Set()});
+    const info=counts.get(key);info.count++;info.charts.add(chartKey(e));
+   }
   }
+  const cols=active?chartColumns(active):[];
+  calendar.style.gridTemplateColumns=view.value==='year'?'repeat(3,minmax(0,1fr))':'repeat(7,minmax(0,1fr))';
   if(view.value==='year'){
    for(let m=0;m<12;m++){
     const prefix=year+'-'+String(m+1).padStart(2,'0'),n=[...counts].filter(([day])=>day.startsWith(prefix)).reduce((a,x)=>a+x[1].count,0);
     const b=makeButton(new Date(Date.UTC(year,m,1)).toLocaleDateString('tr-TR',{month:'long',timeZone:'UTC'})+' · '+n,()=>{anchor.value=prefix+'-01';view.value='month';render();});
-    b.title=[...counts].filter(([day])=>day.startsWith(prefix)).flatMap(([,v])=>[...v.charts]).join(' · ');
+    b.title='Günlük kayıt toplamı';
     b.style.cssText='min-height:56px;white-space:normal';calendar.append(b);
    }
    return;
   }
   for(const name of ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz']){const h=document.createElement('span');h.textContent=name;h.style.textAlign='center';calendar.append(h);}
   const first=new Date(Date.UTC(year,month,1)),offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(year,month+1,0)).getUTCDate();
-  for(let i=0;i<offset;i++)calendar.append(document.createElement('span'));
-  for(let day=1;day<=days;day++){
-   const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'),info=counts.get(key),labels=info?[...info.charts].map(x=>x.length>14?x.slice(0,14)+'…':x).join(' / '):'';
-   const b=makeButton(day+(info?' · '+info.count+'\n'+labels:''),()=>{anchor.value=key;view.value='day';render();});
-   b.title=labels;b.style.cssText='min-height:48px;padding:3px;white-space:pre-wrap;font-size:11px';if(info)b.style.fontWeight='700';calendar.append(b);
+  for(let i=0;i<(view.value==='week'?0:offset);i++)calendar.append(document.createElement('span'));
+  for(let day=1;day<=(view.value==='week'?7:days);day++){
+   const key=view.value==='week'?dateFromJD(monday+day-1):year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'),info=counts.get(key),labels=info?[...info.charts].map(x=>x.length>14?x.slice(0,14)+'…':x).join(' / '):'';
+   const b=makeButton(Number(key.slice(-2))+(info?' · '+info.count:''),()=>{anchor.value=key;view.value='day';render();});
+   b.title=cols.filter(c=>info?.charts.has(c.key)).map(c=>c.label).join(' / ');
+   cols.forEach((c,i)=>{if(info?.charts.has(c.key)){const mark=document.createElement('span');mark.style.cssText='display:block;margin:2px;height:4px;background:'+color(i);b.append(mark)}});
+   b.style.cssText='min-height:48px;padding:3px;white-space:pre-wrap;font-size:11px';if(info)b.style.fontWeight='700';if(active)b.disabled=jdFromDate(key)>=active.to||jdFromDate(key)+1<=active.from;calendar.append(b);
   }
  }
  function renderComparison(data){
-  const groups=buildTransitComparison(data),charts=unique(groups.flatMap(g=>Object.keys(g.charts))),labels=charts.map(k=>groups.find(g=>g.chartLabels?.[k])?.chartLabels[k]||k);
+  const cols=active?chartColumns(active):[],charts=cols.map(c=>c.key),labels=cols.map(c=>c.label);
+  const groups=buildTransitComparison(data.map(e=>({...e,chartKey:chartKey(e),targetName:e.targetName+(e.repeated?' '+e.exactIndex+'/'+e.exactCount:'')})));
   const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
   const head=document.createElement('tr');for(const label of ['Tarih','Transit',...labels]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
   const thead=document.createElement('thead');thead.append(head);table.append(thead);
@@ -220,35 +259,36 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  }
  function render(){
   const repeatedGroups=new Map();
-  for(const e of rows)if(e.exactTime!==null){const key=[e.chartKey,e.moverId,e.targetId,e.aspectId].join('|');if(!repeatedGroups.has(key))repeatedGroups.set(key,[]);repeatedGroups.get(key).push(e);}
+  for(const e of rows)if(e.exactTime!==null){const key=[chartKey(e),e.moverId,e.targetId,e.aspectId].join('|');if(!repeatedGroups.has(key))repeatedGroups.set(key,[]);repeatedGroups.get(key).push(e);}
   for(const group of repeatedGroups.values()){group.sort((a,b)=>a.exactTime-b.exactTime);for(let i=0;i<group.length;i++){group[i].exactIndex=i+1;group[i].exactCount=group.length;group[i].repeated=group.length>1;}}
-  const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
-  renderCalendar();
+  pdf.disabled=!finished||!active;const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
+  drawGraph(data);renderCalendar();
   if(view.value==='compare')renderComparison(data);else makeTable(data);
  }
  function changed(){
-  if(!hasRun)return;
-  stopWorker();rows=[];limit=500;progress.value=0;status('Filtre değişti · yeniden başlatın.');render();
-  clearTimeout(autoTimer);hasRun=false;
+  if(panel.hidden)return;
+  if(!hasRun){active=null;finished=false;rows=[];render();return;}
+  stopWorker();active=null;finished=false;rows=[];limit=500;progress.value=0;status('Seçimler güncelleniyor…');render();
+  clearTimeout(autoTimer);autoTimer=setTimeout(()=>start('auto'),650);
  }
  async function start(restore=false){
    clearTimeout(autoTimer);
   stopWorker();
-  let plan;
+  finished=false;active=null;rows=[];render();let plan;
   try{plan=makePlan();}catch(e){status(e.message);return;}
-  rows=[];limit=500;progress.value=0;progress.max=1;render();status('Efemeris başlatılıyor…');hasRun=true;
+  active=plan;anchor.value=iso(plan.from).slice(0,10);rows=[];limit=500;progress.value=0;progress.max=1;render();status('Efemeris başlatılıyor…');hasRun=true;
   try{
    const minimum=Math.ceil((plan.to-plan.from)/30)*plan.charts.length*plan.chartTypes.length*plan.moverIds.length*plan.targetIds.length;
    if(minimum>250000){status('En az '+minimum+' adım gerekiyor. Filtreleri daraltın.');return;}
    status('En az '+minimum+' tarama adımı · kayıt kontrol ediliyor…');
-   const key=JSON.stringify(plan);
+   const key=JSON.stringify({version:2,plan});
    const token=++generation;
    let saved;
    try{
     saved=await readTransit();
     if(token!==generation)return;
     if(restore!==true){
-     if(saved && !window.confirm('Yeni analiz önceki transit kaydının yerini alacak. Devam edilsin mi?')){
+     if(restore!=='auto' && saved && !window.confirm('Yeni analiz önceki transit kaydının yerini alacak. Devam edilsin mi?')){
       hasRun=false;status('Önceki kayıt korundu.');return;
      }
      saved=null; // Replace atomically only after the first pair succeeds.
@@ -281,7 +321,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
     if(m.complete){
      pending.then(()=>{
       if(token!==generation)return;
-      worker=null;progress.max=m.total;progress.value=m.total;render();
+      finished=true;worker=null;progress.max=m.total;progress.value=m.total;render();
       status('Transit analizi tamamlandı · '+rows.length+' sonuç · '+m.total+' hesap adımı.'+
        (writeFailed?' Devam kaydı eksik. Sonuçlar yalnızca ekranda olabilir.':''));
      });
@@ -303,11 +343,11 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   if(selectedName&&profiles[selectedName])profileSelect.value=selectedName;
  }
  function currentProfile(){
-  const plan=makePlan();return {...plan,chartIds:plan.charts.map(c=>c.id)};
+  const {charts,...plan}=makePlan();return {...plan,chartIds:charts.map(c=>c.id)};
  }
  function saveProfile(){
   try{
-   const name=profileName.value.trim();if(!name)throw Error('Kaydetmeden önce filtre kombinasyonuna ad ver.');
+   const name=profileName.value.trim();if(!name||name==='__proto__')throw Error('Kaydetmeden önce filtre kombinasyonuna ad ver.');
    profiles[name]=currentProfile();localStorage.setItem(PROFILE_KEY,JSON.stringify({version:1,profiles}));
    renderProfileOptions(name);status('“'+name+'” filtresi kaydedildi.');
   }catch(e){status('Filtre kaydedilemedi · '+e.message);}
@@ -322,7 +362,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
    const apply=(selector,values)=>{const set=new Set(values||[]);for(const input of panel.querySelectorAll(selector))input.checked=set.has(input.value);};
    apply('[data-mt-chart-type]',p.chartTypes);apply('[data-mt-mover]',p.moverIds);apply('[data-mt-target]',p.targetIds);apply('[data-mt-aspect]',p.aspectIds);
    for(const [id,input] of orbInputs)input.value=String(p.orbs?.[id]??1);
-   moverOrbs=p.moverOrbs||{};profileName.value=name;renderCustomOrbs();changed();status('“'+name+'” filtresi yüklendi.');
+   moverOrbs=structuredClone(p.moverOrbs||{});profileName.value=name;renderCustomOrbs();hasRun=true;changed();status('“'+name+'” filtresi yüklendi.');
   }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
  }
  function deleteProfile(){
@@ -333,9 +373,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   }catch(e){status('Filtre silinemedi · '+e.message);}
  }
  for(const input of panel.querySelectorAll('input,select'))if(![view,anchor,moverSearch,targetSearch,customMover,customAspect,customOrb,profileName,profileSelect].includes(input))input.addEventListener('change',changed);
- for(const input of dialog.querySelectorAll('#scanSetup [data-chart],#scanSetup #from,#scanSetup #to'))input.addEventListener('change',changed);
+ dialog.addEventListener('change',e=>{if(e.target.matches('[data-chart],#from,#to'))changed()});
  view.onchange=render;anchor.onchange=render;
  readProfiles();renderProfileOptions();
  render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
- return Object.freeze({start,stop:()=>{clearTimeout(autoTimer);stopWorker();}});
+ return Object.freeze({start,stop:()=>{clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
 }

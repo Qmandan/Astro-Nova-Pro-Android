@@ -6,6 +6,7 @@ const tests=[
   "tests/clean08-profile-bridge.mjs",
   "tests/transit-checkpoint.mjs",
   "tests/transit-resume.mjs",
+  "tests/transit-report.mjs",
   "tests/pro-annual.mjs",
   "tests/pwa-update.cjs",
   "tests/pro-module.mjs",

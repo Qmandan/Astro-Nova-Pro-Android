@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {transitReport,chartColumns} from '../src/web/transit-report.mjs';
+import {transitChartTypes,transitAspects} from '../src/api/multi-transit.mjs';
+import {saveReport} from '../src/web/pro-report.mjs';
+const plan={charts:[{id:'1',name:'İzmir',natal:2451545}],chartTypes:transitChartTypes.map(x=>x.id),from:2460000,to:2460001,
+ moverIds:['planet:1'],targetIds:['axis:mc'],aspectIds:transitAspects.map(x=>x.id),orbs:Object.fromEntries(transitAspects.map(a=>[a.id,1]))};
+assert.equal(chartColumns(plan).length,5);
+const bytes=transitReport(plan,[],new Date('2026-12-30T00:00:00Z'));
+const pdf=Buffer.from(bytes).toString();
+assert.ok(pdf.startsWith('%PDF-1.4'));
+for(const label of ['2026-12-30','Natal','Solar Return','Lunar Return','Solar Arc','Profection','2023-02-24'])
+ assert.ok(pdf.includes(Buffer.from(label).toString('hex').toUpperCase()),label);
+assert.equal(typeof saveReport,'function');

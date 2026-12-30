@@ -13,7 +13,7 @@ function settingsOf(profile={}){
  const z=profile.z||profile.zodiac||'Tropikal';
  const node=profile.node||profile.nodeMode||'Gerçek';
  const h=profile.h||profile.houseSystem||'Placidus';
- const lat=profile.lat==null?NaN:Number(profile.lat),lon=profile.lon==null?NaN:Number(profile.lon);
+ const lat=String(profile.lat??"").trim()===""?NaN:Number(profile.lat),lon=String(profile.lon??"").trim()===""?NaN:Number(profile.lon);
  return {z,node,h,lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null};
 }
 
@@ -27,6 +27,9 @@ export async function openMultiTransit(){
   if(!Number.isFinite(jd))throw Error('Transit tarihi geçersiz.');
   const settings=settingsOf(profile),key=id+'|'+jd+'|'+settingsKey(settings);
   if(cache.has(key))return cache.get(key);
+  if((id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex')&&
+    (settings.lat===null||settings.lon===null||Math.abs(settings.lat)>=90||Math.abs(settings.lon)>180))
+   throw Error('Evler, akslar ve Vertex için geçerli konum gerekli.');
   let value=null;
   const body=bodies.find(x=>x.id===id);
   if(body?.kind==='planet')value=service.point(jd,body.index,0,settings);
@@ -136,3 +139,4 @@ export async function openMultiTransit(){
  function close(){life.close();}
  return Object.freeze({readPoint,buildContexts,close});
 }
+

@@ -18,3 +18,20 @@ if(platform==='android'){
  const manifest=path.join(root,'android/app/src/main/AndroidManifest.xml');
  fs.writeFileSync(manifest,fs.readFileSync(manifest,'utf8').replace('android:allowBackup="true"','android:allowBackup="false"'));
 }
+if(platform==='android'){
+ const dir=path.join(root,'android/app/src/main/java/com/astronovapro/app');
+ const activity=path.join(dir,'MainActivity.java');
+ const source=fs.readFileSync(activity,'utf8');
+ if(!source.includes('registerPlugin(ScanPdf.class)')){
+  const marker='extends BridgeActivity {';
+  if(!source.includes(marker)||source.includes('void onCreate('))throw Error('Inspect Android MainActivity before registering ScanPdf');
+  fs.writeFileSync(activity,source.replace(marker,marker+`
+    @Override
+    protected void onCreate(android.os.Bundle state) {
+        registerPlugin(ScanPdf.class);
+        super.onCreate(state);
+    }
+`));
+ }
+ fs.copyFileSync(path.join(root,'src/native/ScanPdf.java'),path.join(dir,'ScanPdf.java'));
+}

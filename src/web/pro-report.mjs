@@ -29,8 +29,17 @@ export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,tar
   'Swiss Ephemeris · UTC · Başlangıç dahil, bitiş hariç'
  ]
  if(birthStatus)header.push('Doğum saati notu: '+birthStatus)
- const lines=rows.flatMap(e=>wrap(reportLine(e)))
+ const lines=['Rapor tarihi: '+new Date().toISOString().slice(0,10)]
+ for(const method of methods.length?methods:[null]){
+  const subset=rows.filter(e=>!method||e.method===method).sort((a,b)=>a.t-b.t)
+  lines.push((method||'Tarama')+' · '+subset.length+' temas')
+  for(const e of subset)lines.push(reportLine(e))
+ }
  if(!lines.length)lines.push('Bu kapsamda temas bulunmadı.')
+ return makeTextPDF([header[0],header[3],header[5],header[6]],[header[1],header[2],header[4],...header.slice(7),...lines])
+}
+export function makeTextPDF(header,content){
+ const lines=content.flatMap(line=>wrap(line,69));
  const pages=[];for(let start=0;start<lines.length;start+=42)pages.push(lines.slice(start,start+42))
  const obj=['', '<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [208 /Gbreve 221 /Idotaccent /Scedilla 240 /gbreve 253 /dotlessi /scedilla] >> /ToUnicode 4 0 R >>']
  const entries=Array.from({length:224},(_,i)=>i+32).map(c=>'<'+hex(c,2)+'> <'+hex(map.get(c)??c,4)+'>')
@@ -51,4 +60,24 @@ export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,tar
  const xref=pdf.length
  pdf+='xref\n0 '+obj.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+obj.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n'
  return new TextEncoder().encode(pdf)
+}
+
+export async function saveReport(bytes,filename,parent){
+ const blob=new Blob([bytes],{type:'application/pdf'});
+ const cap=globalThis.Capacitor;
+ if(cap?.getPlatform?.()==='android'){
+  const plugin=cap.Plugins?.ScanPdf||cap.registerPlugin?.('ScanPdf');
+  if(!plugin)throw Error('PDF kayıt bileşeni bulunamadı.');
+  const content=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(reader.result.split(',')[1]);
+   reader.onerror=()=>reject(reader.error);
+   reader.readAsDataURL(blob);
+  });
+  await plugin.save({content,filename});
+  return;
+ }
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;parent.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
