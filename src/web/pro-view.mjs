@@ -20,7 +20,6 @@ function profileNatal(chart){
  return Number.isFinite(value)?value/86400000+2440587.5:null
 }
 const fromInput=value=>Date.parse(value+'Z')/86400000+2440587.5
-const toInput=jd=>iso(jd)
 
 export async function show(natal,transit,status,availableCharts=[]){
  if(document.getElementById('proDialog'))return
@@ -84,6 +83,7 @@ export async function show(natal,transit,status,availableCharts=[]){
   </details>
   <div class="scanStatus" id="planStatus" role="status">Tarama planı hazırlanıyor…</div>
  </section>
+ <div class="scanActions"><button id="saveProfile">Tarama ayarlarını kaydet</button><button id="loadProfile">Kaydedilen ayarları yükle</button></div>
  <div class="scanActions"><button class="primary" id="start">Taramayı başlat</button><button id="pause" disabled>Duraklat</button><button id="clear">Kayıtlı sonucu sil</button></div>
  <progress max="1" value="0" aria-label="Tarama ilerlemesi" id="scanProgress"></progress><div role="status" id="state" class="scanStatus"></div>
  <div class="scanActions"><label>Kadran sonucu <select aria-label="Kadran filtresi" id="dial"><option value="0">Seçilen tüm kadranlar</option></select></label>
@@ -134,13 +134,25 @@ export async function show(natal,transit,status,availableCharts=[]){
    const search=[c.name,c.meta].join(' ').toLocaleLowerCase('tr')
    const card=document.createElement('div');card.className='scanCard';card.dataset.search=search
    const label=c.name+(c.meta?' · '+c.meta:'')
-   choice(card,c.id,label,c.id==='active','chart');chartBox.append(card)
+   choice(card,c.id,label,c.id.startsWith('active:'),'chart');chartBox.append(card)
   }
  }
  drawCharts()
  get('scanChartSearch').oninput=()=>{
   const q=get('scanChartSearch').value.trim().toLocaleLowerCase('tr')
   for(const card of chartBox.children)card.hidden=!!q&&!card.dataset.search.includes(q)
+ }
+ function applyPlan(plan){
+  for(const c of plan.charts||[])if(!uniqueCharts.some(x=>x.id===c.id))uniqueCharts.push({...c,meta:'Önceki tarama ayarlarından'})
+  drawCharts()
+  const charts=new Set((plan.charts||[]).map(c=>c.id)),methods=new Set(plan.methods||[]),dialSet=new Set((plan.dials||[]).map(String)),bodySet=new Set(plan.bodyIds||[])
+  for(const input of chartBox.querySelectorAll('[data-chart]'))input.checked=charts.has(input.value)
+  for(const input of get('scanModules').querySelectorAll('[data-method]'))input.checked=methods.has(input.value)
+  for(const input of get('scanDials').querySelectorAll('[data-dial]'))input.checked=dialSet.has(input.value)
+  for(const input of bodyRoot.querySelectorAll('[data-body]'))input.checked=bodySet.has(input.value)
+  get('scanTargets').value=String(plan.targetCount)
+  get('from').value=iso(plan.from)
+  get('to').value=iso(plan.to-1/86400)
  }
  for(const m of scanMethods){const card=document.createElement('div');card.className='scanCard';choice(card,m.id,m.name,m.id==='Transit','method');get('scanModules').append(card)}
  for(const d of dials){const card=document.createElement('div');card.className='scanCard';choice(card,String(d),d+'° kadran',true,'dial');get('scanDials').append(card)}
@@ -246,6 +258,18 @@ export async function show(natal,transit,status,availableCharts=[]){
  get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan tarama adımından devam edebilirsin.')
  get('exit').onclick=()=>dialog.close()
  dialog.onclose=()=>{worker?.terminate();dialog.remove()}
+ get('saveProfile').onclick=()=>{
+  const checked=planCheck();if(!checked)return
+  try{localStorage.setItem(profileKey,JSON.stringify(checked.plan));state('Tarama ayarları bu cihazda kaydedildi.')}
+  catch{state('Tarama ayarları kaydedilemedi.')}
+ }
+ get('loadProfile').onclick=()=>{
+  try{
+   const profile=JSON.parse(localStorage.getItem(profileKey)||'null')
+   if(!profile)throw Error('Kaydedilmiş tarama profili bulunamadı.')
+   applyPlan(profile);resetJob();planCheck();state('Kaydedilmiş tarama ayarları yüklendi.')
+  }catch(e){state(e.message||'Tarama profili yüklenemedi.')}
+ }
  get('clear').onclick=async()=>{
   controls(true);get('pause').disabled=true
   try{await persist;await clearCheckpoint();saved=null;resetJob();state('Tarama kaydı silindi.')}
@@ -302,9 +326,9 @@ export async function show(natal,transit,status,availableCharts=[]){
  let oldSaved
  try{oldSaved=await readCheckpoint();saved=oldSaved||null}catch{state('Önceki tarama kaydı okunamadı. Yeni tarama yapılabilir.')}
  if(saved?.version===2&&saved.config){
-  const savedKey=saved.configKey
-  if(savedKey===JSON.stringify(getPlan()))job=saved
-  else state('Önceki bir tarama kaydı var. Yeni seçimlerle başlatırsan eski kayıt değiştirilecek.')
+  applyPlan(saved.config)
+  if(saved.configKey===JSON.stringify(getPlan()))job=saved
+  else state('Önceki tarama planı bu cihazdaki harita kayıtlarıyla eşleşmedi.')
  }
  planCheck();controls(false);render()
  dialog.showModal()
