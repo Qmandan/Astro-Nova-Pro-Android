@@ -99,6 +99,8 @@ export function scanAspectPasses({readMover,readTarget,from,to,angle,orb=1,step=
   pass.phase=pass.exactDetails[0]?.phase??'Orb içinde · kesin temas yok';
   pass.repeated=pass.exactTimes.length>1;
   pass.completenessCertified=hits.completenessCertified;
+  pass.startsAtRangeStart=Math.abs(pass.orbEntry-from)<1e-9;
+  pass.endsAtRangeEnd=Math.abs(pass.orbExit-to)<1e-9;
  }
  return passes;
 }
