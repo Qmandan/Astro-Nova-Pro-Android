@@ -116,7 +116,19 @@ function createEphemerisService(backend, restoreSettings) {
       });
     },
     chart(j,engine,settings){return run(j,engine,settings,()=>ephemerisCore.calculate(backend,j,engine,settings));},
-    minor(j,id,settings){return run(j,0,settings,()=>ephemerisCore.minorPoint(backend,j,id,settings));}
+    minor(j,id,settings){return run(j,0,settings,()=>ephemerisCore.minorPoint(backend,j,id,settings));},
+    apogee(j,kind,engine,settings){
+      if(!['mean','osculating'].includes(kind))return null;
+      return run(j,engine,settings,()=>{
+        const id=kind==='mean'?12:13,flag=engine?4:2,sid=ephemerisCore.sid(settings.z);
+        try{
+          const a=backend.swe_calc_ut(j,id,flag+256+sid);
+          if(!a||a.length<7||(a[6]&7)!==flag||!(a[6]&256)||(a[6]&65536)!==sid||
+             !Number.isFinite(a[0])||a[0]<0||a[0]>=360||!Number.isFinite(a[3]))return null;
+          return [a[0],a[3]];
+        }catch{return null;}
+      });
+    }
   });
 }
 
