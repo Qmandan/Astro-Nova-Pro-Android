@@ -8,9 +8,11 @@ self.onmessage=async({data:{plan}})=>{
   const targetIds=new Set([...transitMovers,...transitTargetExtras].map(x=>x.id));
   validateMultiTransitPlan(plan,{moverIds,targetIds});
   api=await openMultiTransit();
-  const contexts=[];
-  for(const chart of plan.charts)for(const type of plan.chartTypes)
+  const contexts=[],contextTotal=plan.charts.length*plan.chartTypes.length;let contextDone=0;
+  for(const chart of plan.charts)for(const type of plan.chartTypes){
    contexts.push(...api.buildContexts(chart,type,plan.from,plan.to,plan.targetIds));
+   self.postMessage({stage:{done:++contextDone,total:contextTotal,chartName:chart.name,type}});
+  }
   if(!contexts.length)throw Error('Seçilen tarih aralığında analiz edilecek harita oluşmadı.');
   const chunksByContext=new Map();let chunkCount=0;
   for(const context of contexts){
