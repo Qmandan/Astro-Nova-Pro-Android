@@ -17,6 +17,9 @@ try{
  assert.throws(()=>api.buildContexts({...chart,birthStatus:'Belirsiz'},'natal',from,to,['axis:asc']),/doğum saatinin doğrulanması/i);
  const uncertainReturn=api.buildContexts({...chart,birthStatus:'Belirsiz'},'solar-return',from,to,['axis:asc']);
  assert.ok(uncertainReturn.length>=1&&Number.isFinite(uncertainReturn[0].readTarget('axis:asc',from)[0]));
+ const noPlace={...chart,birthStatus:'Belirsiz',p:{date:'01.01.2000'}};
+ const planetOnlyProf=api.buildContexts(noPlace,'profection',from,to,['planet:0']);
+ assert.ok(planetOnlyProf.length>=1&&Number.isFinite(planetOnlyProf[0].readTarget('planet:0',from)[0]));
  const arc=api.buildContexts(chart,'solar-arc',from,to,['planet:0','planet:1']);
  assert.ok(Number.isFinite(arc[0].readTarget('planet:1',from)[0]));
  const prof=api.buildContexts(chart,'profection',from,to,['planet:0','planet:1']);
