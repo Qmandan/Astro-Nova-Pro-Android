@@ -85,6 +85,7 @@ export async function show(natal,transit,status,availableCharts=[]){
    <p class="scanHint">Uzun aralıklar otomatik olarak en fazla 366 günlük parçalara bölünür. Her parça sırayla taranır; toplam ilerleme gösterilir.</p>
   </details>
   <div class="scanStatus" id="planStatus" role="status">Tarama planı hazırlanıyor…</div>
+  <details id="scanSummary"><summary>Seçim özetini kontrol et</summary><pre id="scanSummaryText" style="white-space:pre-wrap;font:inherit;margin:8px 0"></pre></details>
  </section>
  <div class="scanActions"><button id="saveProfile">Tarama ayarlarını kaydet</button><button id="loadProfile">Kaydedilen ayarları yükle</button></div>
  <div class="scanActions"><button class="primary" id="start">Taramayı başlat</button><button id="pause" disabled>Duraklat</button><button id="clear">Kayıtlı sonucu sil</button></div>
@@ -189,8 +190,8 @@ export async function show(natal,transit,status,availableCharts=[]){
   actions.append(all,none);details.append(actions)
   const list=document.createElement('div');list.className='scanGrid'
   for(const b of entries)choice(list,b.id,b.name,b.id==='planet:0'||b.id==='planet:1','target')
-  all.onclick=()=>{for(const input of list.querySelectorAll('[data-target]'))input.checked=true;changed()}
-  none.onclick=()=>{for(const input of list.querySelectorAll('[data-target]'))input.checked=false;changed()}
+  all.onclick=()=>{for(const input of list.querySelectorAll('[data-target]'))input.checked=true;syncTargetPreset();changed()}
+  none.onclick=()=>{for(const input of list.querySelectorAll('[data-target]'))input.checked=false;syncTargetPreset();changed()}
   details.append(list);targetRoot.append(details)
  }
  get('from').value=iso(transit)
@@ -208,7 +209,7 @@ export async function show(natal,transit,status,availableCharts=[]){
    dials:selectedValues('[data-dial]').map(Number),
    bodyIds:selectedValues('[data-body]'),
    targetIds:selectedValues('[data-target]'),
-   targetCount:targetScopes.includes(selectedValues('[data-target]').length)?selectedValues('[data-target]').length:2,
+   targetCount:selectedValues('[data-target]').length,
    from:fromInput(get('from').value),
    to:fromInput(get('to').value)+1/86400
   }
@@ -222,6 +223,14 @@ export async function show(natal,transit,status,availableCharts=[]){
    get('scanChartCount').textContent=plan.charts.length+'/3 harita seçildi.'
    get('scanBodyCount').textContent=plan.bodyIds.length+'/'+bodies.length+' hareketli gösterge seçildi.'
   get('scanTargetCount').textContent=plan.targetIds.length+'/'+bodies.length+' natal hedef seçildi.'
+   get('scanSummaryText').textContent=[
+    'Haritalar: '+plan.charts.map(c=>c.name).join(' / '),
+    'Modüller: '+plan.methods.join(' / '),
+    'Kadranlar: '+plan.dials.map(d=>d+'°').join(', '),
+    'Hareketli göstergeler: '+plan.bodyIds.map(id=>bodies.find(b=>b.id===id)?.name||id).join(', '),
+    'Natal hedefler: '+plan.targetIds.map(id=>bodies.find(b=>b.id===id)?.name||id).join(', '),
+    'UTC aralığı: '+stamp(plan.from)+' — '+stamp(plan.to)
+   ].join('\\n')
    get('start').disabled=!!worker
    return {plan,tasks}
   }catch(e){
@@ -256,9 +265,14 @@ export async function show(natal,transit,status,availableCharts=[]){
   if(worker){worker.terminate();worker=null}
   job=null;limit=100;controls(false);render();state('Tarama ayarları değişti. Yeni plan hazır.')
  }
+ function syncTargetPreset(){
+  const ids=selectedValues('[data-target]'),set=new Set(ids)
+  const preset=targetScopes.find(n=>set.size===n&&bodies.slice(0,n).every(b=>set.has(b.id)))
+  get('scanTargets').value=preset?String(preset):'custom'
+ }
  function changed(){if(worker)return;resetJob();planCheck()}
  for(const input of get('scanSetup').querySelectorAll('input,select'))input.addEventListener('change',e=>{
-  if(e.target.matches('[data-target]'))get('scanTargets').value='custom'
+  if(e.target.matches('[data-target]'))syncTargetPreset()
   if(e.target.matches('[data-chart]')&&selectedValues('[data-chart]').length>3){
    e.target.checked=false;state('Bir taramada en fazla üç harita seçebilirsin.')
   }
@@ -282,6 +296,7 @@ export async function show(natal,transit,status,availableCharts=[]){
    if(!Number.isInteger(count))return changed()
    const ids=new Set(bodies.slice(0,count).map(b=>b.id))
    for(const input of targetRoot.querySelectorAll('[data-target]'))input.checked=ids.has(input.value)
+   syncTargetPreset()
    changed()
   }
   get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
