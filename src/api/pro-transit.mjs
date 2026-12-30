@@ -68,7 +68,7 @@ export async function openMultiTransit(){
   const birthStatus=String(chart.birthStatus||profile.birthTimeStatus||'').toLocaleLowerCase('tr');
   const uncertainTime=/(belirsiz|bilinmiyor|yaklaşık|yaklasik|unknown|uncertain|approx)/.test(birthStatus);
   const angleTargets=targetIds.some(id=>id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex');
-  if(uncertainTime&&angleTargets)throw Error(baseName+' · Ev, aks ve Vertex hedefleri için doğum saatinin doğrulanması gerekiyor.');
+  if(uncertainTime&&angleTargets&&['natal','solar-arc','profection'].includes(type))throw Error(baseName+' · Natal tabanlı ev, aks ve Vertex hedefleri için doğum saatinin doğrulanması gerekiyor.');
   if(type==='natal')return [{key:chart.id+':natal',chartId:chart.id,chartName:baseName+' · Natal',chartType:type,from,to,readTarget:id=>staticReader(id,natal,profile)}];
   if(type==='solar-arc'){
    const natalSun=readPoint('planet:0',natal,profile);
