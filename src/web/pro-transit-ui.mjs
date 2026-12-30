@@ -4,7 +4,7 @@ import {transitAspects,transitChartTypes,validateMultiTransitPlan,buildTransitCo
 const PROFILE_KEY='anova.multi-transit.profile.v1';
 const jdFromDate=value=>Date.parse(value+'T00:00:00Z')/86400000+2440587.5;
 const dateFromJD=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10);
-const dateLabel=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+const dateLabel=jd=>stamp(jd);
 const utcDay=jd=>Math.floor(jd+0.5)-0.5;
 const unique=(xs)=>[...new Set(xs)];
 
