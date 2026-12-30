@@ -1,0 +1,115 @@
+import {crossings} from '../web/app/calc/event-search.mjs';
+
+export const transitAspects=Object.freeze([
+ Object.freeze({id:'conjunction',name:'Kavuşum',angle:0}),
+ Object.freeze({id:'opposition',name:'Karşıt',angle:180}),
+ Object.freeze({id:'square',name:'Kare',angle:90}),
+ Object.freeze({id:'trine',name:'Üçgen',angle:120}),
+ Object.freeze({id:'sextile',name:'Altmışlık',angle:60}),
+ Object.freeze({id:'quincunx',name:'Quincunx',angle:150}),
+ Object.freeze({id:'semisquare',name:'Yarı kare',angle:45}),
+ Object.freeze({id:'sesquiquadrate',name:'Sesquiquadrate',angle:135}),
+ Object.freeze({id:'semisextile',name:'Yarı altmışlık',angle:30})
+]);
+export const transitChartTypes=Object.freeze([
+ Object.freeze({id:'natal',name:'Natal'}),
+ Object.freeze({id:'solar-return',name:'Solar Return'}),
+ Object.freeze({id:'lunar-return',name:'Lunar Return'}),
+ Object.freeze({id:'solar-arc',name:'Solar Arc'}),
+ Object.freeze({id:'profection',name:'Yıllık Profection'})
+]);
+
+const norm=x=>((x%360)+360)%360;
+const wrap=x=>{const n=norm(x);return n>=180?n-360:n;};
+const near=(a,b)=>Math.abs(wrap(a-b))<1e-6;
+const uniqueAngles=values=>[...new Set(values.map(norm))];
+
+export function aspectError(relative,angle){
+ if(!Number.isFinite(relative)||!Number.isFinite(angle)||angle<0||angle>180)return Infinity;
+ return Math.abs(Math.abs(wrap(relative))-angle);
+}
+
+function aspectTargets(angle,orb){
+ const exact=angle===0?[0]:angle===180?[180]:[angle,360-angle];
+ if(orb===0)return {exact:uniqueAngles(exact),boundaries:[]};
+ const boundaries=[];
+ for(const sign of angle===0||angle===180?[1]:[1,-1]){
+  boundaries.push(sign*(angle-orb),sign*(angle+orb));
+ }
+ return {exact:uniqueAngles(exact),boundaries:uniqueAngles(boundaries)};
+}
+
+function phaseAt(read,readTarget,t,angle){
+ const dt=1/1440;
+ const before=read(t-dt),targetBefore=readTarget(t-dt),at=read(t),targetAt=readTarget(t);
+ if(!before||!targetBefore||!at||!targetAt)return 'Belirsiz';
+ const residual=wrap(before[0]-targetBefore[0]-(angle===180?180:angle));
+ const speed=at[1]-targetAt[1];
+ if(Math.abs(speed)<1e-9)return 'Durağan';
+ return residual*speed<0?'Yaklaşan':'Uzaklaşan';
+}
+
+export function scanAspectPasses({readMover,readTarget,from,to,angle,orb=1,step=0.25}){
+ if(typeof readMover!=='function'||typeof readTarget!=='function')throw new TypeError('Transit ve hedef konum okuyucuları gerekli.');
+ if(![from,to,angle,orb,step].every(Number.isFinite)||!(from<to)||angle<0||angle>180||orb<0||orb>15||step<=0)
+  throw new RangeError('Tarih, açı, orb veya örnekleme adımı geçersiz.');
+ const sample=t=>{
+  const a=readMover(t),b=readTarget(t);
+  if(!a||!b||!Number.isFinite(a[0])||!Number.isFinite(a[1])||!Number.isFinite(b[0])||!Number.isFinite(b[1]))return null;
+  return [wrap(a[0]-b[0]),a[1]-b[1]];
+ };
+ const {exact,boundaries}=aspectTargets(angle,orb);
+ const hits=crossings(sample,uniqueAngles([...exact,...boundaries]),from,to,step);
+ const exactHits=hits.filter(h=>exact.some(a=>near(h.angle,a))).map(h=>h.t);
+ if(orb===0){
+  return exactHits.map((t,index)=>{
+   const mover=readMover(t),target=readTarget(t);
+   return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,angle,orb:0,
+    phase:phaseAt(readMover,readTarget,t,angle),motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
+    relativeSpeed:mover[1]-target[1],completenessCertified:hits.completenessCertified};
+  });
+ }
+ const edgeHits=hits.filter(h=>boundaries.some(a=>near(h.angle,a))).map(h=>h.t);
+ const cuts=[from,...edgeHits.filter(t=>t>from&&t<to),to].sort((a,b)=>a-b);
+ const uniqueCuts=cuts.filter((t,i)=>!i||Math.abs(t-cuts[i-1])>1e-10);
+ const passes=[];
+ for(let i=0;i<uniqueCuts.length-1;i++){
+  const a=uniqueCuts[i],b=uniqueCuts[i+1];
+  if(!(b>a))continue;
+  const mid=a+(b-a)/2,v=sample(mid);
+  if(!v)throw Error('Orb aralığı sırasında efemeris verisi eksik.');
+  if(aspectError(v[0],angle)>orb+1e-8)continue;
+  const previous=passes.at(-1);
+  if(previous&&Math.abs(previous.orbExit-a)<1e-9)previous.orbExit=b;
+  else passes.push({orbEntry:a,orbExit:b,exactTimes:[],angle,orb});
+ }
+ for(const pass of passes){
+  pass.exactTimes=exactHits.filter(t=>t>=pass.orbEntry-1e-9&&t<=pass.orbExit+1e-9);
+  pass.exactDetails=pass.exactTimes.map((t,index)=>{
+   const mover=readMover(t),target=readTarget(t);
+   return {time:t,index:index+1,phase:phaseAt(readMover,readTarget,t,angle),
+    motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
+    relativeSpeed:mover[1]-target[1]};
+  });
+  const probe=pass.exactTimes[0]??(pass.orbEntry+pass.orbExit)/2;
+  const mover=readMover(probe);
+  pass.motion=mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan';
+  pass.phase=pass.exactDetails[0]?.phase??'Orb içinde · kesin temas yok';
+  pass.repeated=pass.exactTimes.length>1;
+  pass.completenessCertified=hits.completenessCertified;
+ }
+ return passes;
+}
+
+export function buildTransitComparison(events){
+ const groups=new Map();
+ for(const event of events||[]){
+  const day=Math.floor(event.exactTime??event.orbEntry);
+  const key=[day,event.moverId,event.angle].join('|');
+  if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,angle:event.angle,charts:{}});
+  const group=groups.get(key),chartKey=event.chartKey||event.chartName;
+  if(!group.charts[chartKey])group.charts[chartKey]=[];
+  group.charts[chartKey].push({targetName:event.targetName,orbEntry:event.orbEntry,orbExit:event.orbExit,exactTime:event.exactTime??null});
+ }
+ return [...groups.values()].sort((a,b)=>a.day-b.day||a.moverName.localeCompare(b.moverName,'tr')||a.angle-b.angle);
+}
