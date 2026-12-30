@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {openMultiTransit} from '../src/api/pro-transit.mjs';
+import {scanAspectPassesBatch} from '../src/api/multi-transit.mjs';
+
+const api=await openMultiTransit();
+try{
+ const chart={id:'runtime-chart',name:'Gerçek efemeris test haritası',natal:2451545,
+  p:{date:'01.01.2000',time:'12:00:00',zone:'+00:00',lat:'38.4',lon:'27.1',place:'İzmir'}};
+ const profile=chart.p,from=2460000,to=2460001;
+ for(const id of ['planet:0','planet:6','node:north:true','point:chiron','point:lilith:mean','point:lilith:osculating','point:vertex','axis:asc','axis:mc','house:1','house:10']){
+  const v=api.readPoint(id,from,profile);
+  assert.ok(v&&Number.isFinite(v[0])&&Number.isFinite(v[1]),'Finite Swiss vector '+id);
+ }
+ const natal=api.buildContexts(chart,'natal',from,to,['planet:0','planet:1','axis:asc']);
+ assert.equal(natal.length,1);
+ assert.ok(Number.isFinite(natal[0].readTarget('planet:0',from)[0]));
+ const arc=api.buildContexts(chart,'solar-arc',from,to,['planet:0','planet:1']);
+ assert.ok(Number.isFinite(arc[0].readTarget('planet:1',from)[0]));
+ const prof=api.buildContexts(chart,'profection',from,to,['planet:0','planet:1']);
+ assert.ok(prof.length>=1);
+ assert.ok(Number.isFinite(prof[0].readTarget('planet:1',from)[0]));
+ const solar=api.buildContexts(chart,'solar-return',from,to,['planet:0','planet:1']);
+ assert.ok(solar.length>=1);
+ assert.ok(Number.isFinite(solar[0].readTarget('planet:1',from)[0]));
+ const lunar=api.buildContexts(chart,'lunar-return',from,to,['planet:0','planet:1']);
+ assert.ok(lunar.length>=1);
+ assert.ok(Number.isFinite(lunar[0].readTarget('planet:1',from)[0]));
+ const transit=api.readPoint('planet:6',from,profile),target=natal[0].readTarget('planet:1',from);
+ assert.ok(Number.isFinite(transit[0])&&Number.isFinite(target[0]));
+ const result=scanAspectPassesBatch({readMover:t=>api.readPoint('planet:6',t,profile),
+  readTarget:t=>natal[0].readTarget('planet:1',t),from,to,
+  aspects:[{id:'conjunction',angle:0,orb:1},{id:'square',angle:90,orb:1}],step:.25});
+ assert.equal(result.length,2);
+ console.log('Multi-transit Swiss Ephemeris integration PASS · natal/SR/LR/solar arc/profection · points/axes/houses');
+}finally{api.close();}
