@@ -1,4 +1,4 @@
-import {crossings} from '../web/app/calc/event-search.mjs';
+import {crossings} from './event-search-core.mjs';
 
 export const transitAspects=Object.freeze([
  Object.freeze({id:'conjunction',name:'Kavuşum',angle:0}),
