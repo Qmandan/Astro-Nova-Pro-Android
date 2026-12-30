@@ -135,7 +135,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  }
  function stopWorker(){if(worker){worker.terminate();worker=null;}}
  function sortRows(list){
-  const get=e=>sortKey==='date'?(e.exactTime??e.orbEntry):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:(e.exactTime??e.orbEntry);
+  const get=e=>sortKey==='date'||sortKey==='exact'||sortKey==='exactTime'?(e.exactTime??e.orbEntry):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:sortKey==='orb'?e.orb:sortKey==='phase'?e.phase:sortKey==='motion'?e.motion:(e.exactTime??e.orbEntry);
   return list.slice().sort((a,b)=>{const x=get(a),y=get(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'tr'))*sortDir;});
  }
  function periodRows(){
