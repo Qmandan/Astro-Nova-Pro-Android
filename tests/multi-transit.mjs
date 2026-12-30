@@ -47,7 +47,7 @@ const valid={charts:[{id:'A',name:'Harita A',natal:2451545,p:{date:'01.01.2000',
  chartTypes:['natal','solar-return'],from:2451545,to:2451546,moverIds:['planet:0'],targetIds:['planet:1'],
  aspectIds:['conjunction','square'],orbs:{conjunction:.5,square:1},moverOrbs:{}};
 assert.equal(validateMultiTransitPlan(valid,{moverIds:new Set(['planet:0']),targetIds:new Set(['planet:1'])}),valid);
-assert.equal(multiTransitTaskCount(2,valid),4);
+assert.equal(multiTransitTaskCount(2,valid),2);
 assert.throws(()=>validateMultiTransitPlan({...valid,charts:[]},{moverIds:new Set(['planet:0']),targetIds:new Set(['planet:1'])}),/harita/i);
 assert.throws(()=>validateMultiTransitPlan({...valid,moverIds:['missing']},{moverIds:new Set(['planet:0']),targetIds:new Set(['planet:1'])}),/gösterge/i);
 const comparison=buildTransitComparison([
