@@ -108,8 +108,9 @@ export function buildTransitComparison(events){
  for(const event of events||[]){
   const day=Math.floor((event.exactTime??event.orbEntry)+0.5)-0.5;
   const key=[day,event.moverId].join('|');
-  if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,charts:{}});
-  const group=groups.get(key),chartKey=event.chartName||event.chartKey;
+  if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,charts:{},chartLabels:{}});
+  const group=groups.get(key),chartKey=event.chartKey||event.chartName;
+  group.chartLabels[chartKey]=event.chartName||chartKey;
   if(!group.charts[chartKey])group.charts[chartKey]=[];
   group.charts[chartKey].push({targetName:event.targetName,aspectName:event.aspectName,angle:event.angle,orbEntry:event.orbEntry,orbExit:event.orbExit,exactTime:event.exactTime??null});
  }
