@@ -66,7 +66,7 @@ export function scanAspectPasses({readMover,readTarget,from,to,angle,orb=1,step=
  if(orb===0){
   return exactHits.map((t,index)=>{
    const mover=readMover(t),target=readTarget(t);
-   return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,angle,orb:0,
+   return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,exactCount:exactHits.length,repeated:exactHits.length>1,angle,orb:0,
     phase:phaseAt(readMover,readTarget,t,angle),motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
     relativeSpeed:mover[1]-target[1],completenessCertified:hits.completenessCertified};
   });
@@ -184,7 +184,7 @@ export function scanAspectPassesBatch({readMover,readTarget,from,to,aspects,step
   if(config.orb===0){
    const passes=exactHits.map((t,index)=>{
     const mover=readMover(t),target=readTarget(t);
-    return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,angle:config.angle,orb:0,
+    return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,exactCount:exactHits.length,repeated:exactHits.length>1,angle:config.angle,orb:config.orb,
      phase:phaseAt(readMover,readTarget,t,config.angle),
      motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
      relativeSpeed:mover[1]-target[1],completenessCertified:hits.completenessCertified};
