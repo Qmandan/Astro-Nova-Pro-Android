@@ -6,6 +6,7 @@ const tests=[
   "tests/pro-worker.mjs",
   "tests/pro-scan-profile.mjs",
   "tests/multi-transit.mjs",
+  "tests/multi-transit-runtime.mjs",
   "tests/solar-year.mjs",
   "tests/solar-year-view.mjs",
   "tests/uranian-master-02.mjs",
