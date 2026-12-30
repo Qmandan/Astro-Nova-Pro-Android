@@ -229,7 +229,7 @@ export async function show(natal,transit,status,availableCharts=[]){
     'Kadranlar: '+plan.dials.map(d=>d+'°').join(', '),
     'Hareketli göstergeler: '+plan.bodyIds.map(id=>bodies.find(b=>b.id===id)?.name||id).join(', '),
     'Natal hedefler: '+plan.targetIds.map(id=>bodies.find(b=>b.id===id)?.name||id).join(', '),
-    'UTC aralığı: '+stamp(plan.from)+' — '+stamp(plan.to)
+    'UTC aralığı: '+stamp(plan.from)+' — '+stamp(plan.to-1/86400)
    ].join('\\n')
    get('start').disabled=!!worker
    return {plan,tasks}
