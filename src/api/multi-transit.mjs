@@ -43,7 +43,9 @@ function phaseAt(read,readTarget,t,angle){
  const dt=1/1440;
  const before=read(t-dt),targetBefore=readTarget(t-dt),at=read(t),targetAt=readTarget(t);
  if(!before||!targetBefore||!at||!targetAt)return 'Belirsiz';
- const residual=wrap(before[0]-targetBefore[0]-(angle===180?180:angle));
+ const relative=wrap(before[0]-targetBefore[0]);
+ const branch=angle===0?0:angle===180?180:(Math.abs(wrap(relative-angle))<=Math.abs(wrap(relative+angle))?angle:-angle);
+ const residual=wrap(relative-branch);
  const speed=at[1]-targetAt[1];
  if(Math.abs(speed)<1e-9)return 'Durağan';
  return residual*speed<0?'Yaklaşan':'Uzaklaşan';
