@@ -2,7 +2,7 @@ import lessons from './pro-lessons.mjs'
 import {bookPath,lessonPages} from './pro-book.mjs'
 import {makeScanPDF} from './pro-report.mjs'
 import {readCheckpoint,writeCheckpoint,clearCheckpoint} from './pro-storage.mjs'
-import {bodies,dials,scanMethods,targetScopes,buildScanTasks} from '../api/pro-scan-profile.mjs'
+import {bodies,dials,scanMethods,targetScopes,buildScanTasks} from './api/pro-scan-profile.mjs'
 
 const iso=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19)
 const stamp=jd=>iso(jd).replace('T',' ')+' UTC'
