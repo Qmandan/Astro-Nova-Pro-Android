@@ -85,7 +85,8 @@ export async function openMultiTransit(){
   }
   if(type==='profection'){
    const birthDate=String(profile.date||'');
-   const asc=readPoint('axis:asc',natal,profile)[0];
+   const needsNatalAngles=targetIds.some(id=>id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex');
+   const asc=needsNatalAngles?readPoint('axis:asc',natal,profile)[0]:0;
    if(!/^\d{1,2}[./-]\d{1,2}[./-]\d{4}$/.test(birthDate))throw Error('Profection için doğum tarihi biçimi okunamadı.');
    const contexts=[];
    let cursor=from,guard=0;
