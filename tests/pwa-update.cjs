@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../src/web/pwa.js'),'utf8');
 const core=['index.html','runtime.html','design.js','design.css','catalog.js','manifest.webmanifest'];
 
-async function boot({release='build-20261230-dynamic',waiting=false,online=true,complete=true}={}){
+async function boot({release='abcdef1234567890abcd',waiting=false,online=true,complete=true}={}){
   const status={dataset:{},textContent:'',after(node){this.controls=node}};
   const makeElement=()=>({
     dataset:{},style:{},children:[],textContent:'',handlers:{},
@@ -60,7 +60,7 @@ async function boot({release='build-20261230-dynamic',waiting=false,online=true,
 (async()=>{
   const active=await boot();
   assert.equal(active.status.dataset.state,'ready','active cache must be detected without a hard-coded release');
-  assert.equal(active.controls.children[0].textContent,'Sürüm: build-20261230','UI must show the actual active cache release');
+  assert.equal(active.controls.children[0].textContent,'Sürüm: abcdef123456','UI must show the actual active cache release');
   assert.equal(active.controls.children[1].textContent,'Güncellemeleri kontrol et');
 
   const waiting=await boot({waiting:true});
