@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scanAspectPasses,aspectError,transitAspects,transitChartTypes} from '../src/api/multi-transit.mjs';
+import {scanAspectPasses,scanAspectPassesBatch,aspectError,transitAspects,transitChartTypes,validateMultiTransitPlan,multiTransitTaskCount,buildTransitComparison} from '../src/api/multi-transit.mjs';
 
 assert.equal(transitAspects.length,9);
 assert.deepEqual(transitAspects.map(x=>x.angle),[0,180,90,120,60,150,45,135,30]);
@@ -38,4 +38,22 @@ assert.equal(zero[0].orbEntry,zero[0].orbExit);
 assert.ok(Math.abs(zero[0].exactTimes[0])<1e-6);
 assert.throws(()=>scanAspectPasses({readMover:direct,readTarget:stationary,from:1,to:0,angle:90,orb:1}),/geçersiz/i);
 assert.throws(()=>scanAspectPasses({readMover:direct,readTarget:stationary,from:0,to:1,angle:90,orb:20}),/geçersiz/i);
-console.log('Multi-transit exact aspects PASS · 4 scenarios · retrograde repeat, orb ingress/egress, phase');
+
+const batch=scanAspectPassesBatch({readMover:t=>[89+2*t,2],readTarget:stationary,from:0,to:2,
+ aspects:[{id:'square',angle:90,orb:1},{id:'trine',angle:120,orb:1}],step:.25});
+assert.equal(batch.length,2);
+assert.deepEqual(batch[0].passes,scanAspectPasses({readMover:t=>[89+2*t,2],readTarget:stationary,from:0,to:2,angle:90,orb:1,step:.25}));
+const valid={charts:[{id:'A',name:'Harita A',natal:2451545,p:{date:'01.01.2000',lat:'38',lon:'27'}}],
+ chartTypes:['natal','solar-return'],from:2451545,to:2451546,moverIds:['planet:0'],targetIds:['planet:1'],
+ aspectIds:['conjunction','square'],orbs:{conjunction:.5,square:1},moverOrbs:{}};
+assert.equal(validateMultiTransitPlan(valid,{moverIds:new Set(['planet:0']),targetIds:new Set(['planet:1'])}),valid);
+assert.equal(multiTransitTaskCount(2,valid),4);
+assert.throws(()=>validateMultiTransitPlan({...valid,charts:[]},{moverIds:new Set(['planet:0']),targetIds:new Set(['planet:1'])}),/harita/i);
+assert.throws(()=>validateMultiTransitPlan({...valid,moverIds:['missing']},{moverIds:new Set(['planet:0']),targetIds:new Set(['planet:1'])}),/gösterge/i);
+const comparison=buildTransitComparison([
+ {exactTime:2460000.6,orbEntry:2460000.5,moverId:'planet:6',moverName:'Satürn',angle:90,chartName:'Natal',targetName:'Ay'},
+ {exactTime:2460000.7,orbEntry:2460000.5,moverId:'planet:6',moverName:'Satürn',angle:90,chartName:'Solar Return',targetName:'Venüs'}
+]);
+assert.equal(comparison.length,1);
+assert.deepEqual(Object.keys(comparison[0].charts).sort(),['Natal','Solar Return']);
+console.log('Multi-transit exact aspects PASS · orb boundaries, repeated retrograde hits, batch search, plan validation and comparison');
