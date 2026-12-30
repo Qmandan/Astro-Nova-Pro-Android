@@ -106,10 +106,10 @@ export function scanAspectPasses({readMover,readTarget,from,to,angle,orb=1,step=
 export function buildTransitComparison(events){
  const groups=new Map();
  for(const event of events||[]){
-  const day=Math.floor(event.exactTime??event.orbEntry);
+  const day=Math.floor((event.exactTime??event.orbEntry)+0.5)-0.5;
   const key=[day,event.moverId,event.angle].join('|');
   if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,angle:event.angle,charts:{}});
-  const group=groups.get(key),chartKey=event.chartKey||event.chartName;
+  const group=groups.get(key),chartKey=event.chartName||event.chartKey;
   if(!group.charts[chartKey])group.charts[chartKey]=[];
   group.charts[chartKey].push({targetName:event.targetName,orbEntry:event.orbEntry,orbExit:event.orbExit,exactTime:event.exactTime??null});
  }
