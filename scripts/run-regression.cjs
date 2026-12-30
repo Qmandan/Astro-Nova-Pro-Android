@@ -1,6 +1,8 @@
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
 const tests=[
+  "tests/pro-module.mjs",
+  "tests/pro-worker.mjs",
   "tests/solar-year.mjs",
   "tests/solar-year-view.mjs",
   "tests/uranian-master-02.mjs",
@@ -227,11 +229,12 @@ const tests=[
   "tests/adv-aspect-08r03.mjs"
 ];
 const passed=[],failed=[];
-for(const t of tests){
-  console.log('\n=== '+t+' ===');
+for(const [index,t] of tests.entries()){
+  console.log('\n=== ['+(index+1)+'/'+tests.length+'] '+t+' ===');
   const started=Date.now();
   const r=spawnSync(process.execPath,t==='tests/clean-18d04d2c5.mjs'?['--max-old-space-size=2048',t]:[t],{stdio:'inherit',timeout:t==='tests/clean-18d04d2c5.mjs'?1200000:300000});
   (r.status===0?passed:failed).push(t);
+  console.log('PROGRESS', (index+1)+'/'+tests.length, Math.round((index+1)*100/tests.length)+'%', 'PASS', passed.length, 'FAIL', failed.length, 'seconds', ((Date.now()-started)/1000).toFixed(1));
   if(r.status!==0) console.error(
     "TEST_DIAGNOSTIC", t, {
       status:r.status,

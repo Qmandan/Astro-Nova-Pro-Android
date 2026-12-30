@@ -11241,6 +11241,7 @@ if(charts&&!location.hash){
     return titles.map((title,i)=>{const n=i+1,profile=referenceProfile(n);return {page:n,title,partial:partial.includes(n),source:!!profile?.primary?.length,status:profile?.status||"Kaynak profili belirlenmedi",rule:profile?.rule||"",note:progressNotes()[n]||"",references:[...(profile?[summarize(profile)]:[]),...(n===26?referenceProfiles.filter(p=>p.id==="CONTACT").map(p=>summarize(p,true)):[])],evidence:!!profile&&/kısmi (?:sayısal|formül|kaynak|yöntem)|denetimi|testleri geçti|denetim \(koşullu\)|kaynak\/sayısal denetim/i.test(profile.status)&&!/denetim açık|kabulü yok/i.test(profile.status)};});
   }
   window.AstroNative = Object.freeze({
+    proTimes:()=>{requireReady();return [dates[0],dates[1],p.birthTimeStatus]},
     aspectSettingsState:()=>{
      requireReady();
 

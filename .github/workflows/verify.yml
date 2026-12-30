@@ -11,8 +11,8 @@ jobs:
         with:
           node-version: '22'
       - name: Install IndexedDB test dependency
-        run: npm install --no-save --package-lock=false fake-indexeddb@6.0.0
-      - run: npm run build:web
+        run: npm install --no-save --package-lock=false fake-indexeddb@6.2.9
+      - run: npm run build:native
       - name: Complete regression suite
         run: node scripts/run-regression.cjs
       - name: Upload regression report
