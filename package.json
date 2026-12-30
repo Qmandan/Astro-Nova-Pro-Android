@@ -13,15 +13,18 @@
     "verify:annual:independent": "node tests/pro-annual.mjs --independent"
   },
   "dependencies": {
-    "@capacitor/core": "7.0.0",
-    "@capacitor/android": "7.0.0",
-    "@capacitor/ios": "7.0.0"
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.0.0",
+    "@capacitor/cli": "7.6.11",
     "fake-indexeddb": "6.2.9"
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "tar": "8.2.3"
   }
 }

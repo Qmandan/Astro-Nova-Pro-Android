@@ -1,14 +1,16 @@
+import {readTransit,saveTransit,forgetTransit} from './transit-checkpoint.mjs';
 import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
 import {transitAspects,transitChartTypes,validateMultiTransitPlan,buildTransitComparison} from '../api/multi-transit.mjs';
 
 const PROFILE_KEY='anova.multi-transit.profile.v1';
 const jdFromDate=value=>Date.parse(value+'T00:00:00Z')/86400000+2440587.5;
 const dateFromJD=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10);
-const dateLabel=jd=>stamp(jd);
+
 const utcDay=jd=>Math.floor(jd+0.5)-0.5;
 const unique=(xs)=>[...new Set(xs)];
 
 export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
+ const dateLabel=jd=>stamp(jd);
  const panel=document.createElement('details');panel.id='multiTransitPanel';panel.open=true;
  panel.style.cssText='margin-top:14px;border:1px solid #6f9d95;border-radius:12px;padding:10px';
  const summary=document.createElement('summary');summary.textContent='Gelişmiş Çoklu Harita ve Transit Analizi';panel.append(summary);
@@ -95,9 +97,13 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  viewRow.append(view,anchor,profileName,profileSelect,save,load,remove);
  const actionRow=document.createElement('div');actionRow.className='scanActions';controlCard.append(actionRow);
  const run=makeButton('Transit analizini başlat',start);run.className='primary';
- const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
+ const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();forgetTransit().catch(()=>status('Kalıcı kayıt silinemedi.'));rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
  const more=makeButton('Daha fazla sonuç',()=>{limit+=500;render();});more.hidden=true;
- actionRow.append(run,clear,more);
+ const pause=makeButton('Duraklat',()=>{
+  clearTimeout(autoTimer);stopWorker();hasRun=false;render();status('Duraklatıldı. Aynı filtrelerle devam edebilirsiniz.');
+ });
+ const resume=makeButton('Kayıttan devam',()=>start(true));
+ actionRow.append(run,pause,resume,clear,more);
  const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
  const statusBox=document.createElement('div');statusBox.className='scanStatus';statusBox.setAttribute('role','status');controlCard.append(statusBox);
  const count=document.createElement('p');count.className='scanHint';controlCard.append(count);
@@ -133,7 +139,8 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
   validateMultiTransitPlan(plan,{moverIds:moverSet,targetIds:targetSet});
   return plan;
  }
- function stopWorker(){if(worker){worker.terminate();worker=null;}}
+ let generation=0;
+ function stopWorker(){generation++;if(worker){worker.terminate();worker=null;}}
  function sortRows(list){
   const get=e=>sortKey==='date'||sortKey==='exact'||sortKey==='exactTime'?(e.exactTime??e.orbEntry):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:sortKey==='orb'?e.orb:sortKey==='phase'?e.phase:sortKey==='motion'?e.motion:(e.exactTime??e.orbEntry);
   return list.slice().sort((a,b)=>{const x=get(a),y=get(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'tr'))*sortDir;});
@@ -221,30 +228,55 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  }
  function changed(){
   if(!hasRun)return;
-  stopWorker();rows=[];limit=500;progress.value=0;status('Filtre değişti · analiz otomatik yenilenecek…');render();
-  clearTimeout(autoTimer);autoTimer=setTimeout(start,700);
+  stopWorker();rows=[];limit=500;progress.value=0;status('Filtre değişti · yeniden başlatın.');render();
+  clearTimeout(autoTimer);hasRun=false;
  }
- function start(){
+ async function start(restore=false){
+   clearTimeout(autoTimer);
   stopWorker();
   let plan;
   try{plan=makePlan();}catch(e){status(e.message);return;}
   rows=[];limit=500;progress.value=0;progress.max=1;render();status('Efemeris başlatılıyor…');hasRun=true;
   try{
+   const minimum=Math.ceil((plan.to-plan.from)/30)*plan.charts.length*plan.chartTypes.length*plan.moverIds.length*plan.targetIds.length;
+   if(minimum>250000){status('En az '+minimum+' adım gerekiyor. Filtreleri daraltın.');return;}
+   status('En az '+minimum+' tarama adımı · kayıt kontrol ediliyor…');
+   const key=JSON.stringify(plan);
+   const token=++generation;
+   let saved;
+   try{
+    saved=await readTransit();
+    if(token!==generation)return;
+    if(restore!==true){
+     if(saved && !window.confirm('Yeni analiz önceki transit kaydının yerini alacak. Devam edilsin mi?')){
+      hasRun=false;status('Önceki kayıt korundu.');return;
+     }
+     await forgetTransit();saved=null;
+    }
+   }catch(err){status('Tarama kaydı açılamadı · '+err.message);return;}
+   if(token!==generation)return;
+   if(restore===true){
+    if(saved?.key!==key){status('Bu seçimlere ait kayıt bulunamadı.');return;}
+    rows=saved.rows;render();
+   }
    const w=worker=new Worker(new URL('./pro-transit-worker.mjs',import.meta.url),{type:'module'});
    w.onerror=e=>{if(w===worker){worker=null;render();status('Transit işçisi hata verdi · '+(e.message||'bilinmeyen hata')+' · görünen kayıtlar kısmi olabilir.');}};
    w.onmessage=({data:m})=>{
     if(w!==worker)return;
     if(m.error){worker=null;render();status('Hesaplama durdu · '+m.error+' · görünen kayıtlar kısmi olabilir.');return;}
     if(m.stage){status('Harita dönemleri hazırlanıyor · '+m.stage.done+'/'+m.stage.total+' · '+m.stage.chartName+' · '+m.stage.type);return;}
-    if(m.batch){rows.push(...m.batch);}
+    if(m.batch){
+     for(const row of m.batch)rows.push(row);
+     saveTransit(key,m.pair,m.batch).catch(()=>{if(token===generation)status('Devam kaydı yazılamadı.');});
+    }
     if(m.progress){
      progress.max=Math.max(1,m.progress.total);progress.value=m.progress.done;
      status(m.progress.done+'/'+m.progress.total+' · %'+Math.floor(m.progress.done*100/m.progress.total)+' · '+m.progress.chartName+' · '+m.progress.moverName+' → '+m.progress.targetName+' · '+m.progress.aspectName);
-     if(m.progress.done%20===0)render();
+     if(m.progress.done%100===0)render();
     }
     if(m.complete){worker=null;render();status('Transit analizi tamamlandı · '+rows.length+' sonuç · '+m.total+' hesap adımı.');}
    };
-   w.postMessage({plan});
+   w.postMessage({plan,resume:saved?.pair||0});
   }catch(e){worker=null;status('İşçi başlatılamadı · '+e.message);}
  }
  function readProfiles(){

@@ -1,7 +1,7 @@
 import {openMultiTransit,transitMovers,transitTargetExtras} from './api/pro-transit.mjs';
 import {scanAspectPassesBatch,transitAspects,validateMultiTransitPlan,multiTransitTaskCount} from './api/multi-transit.mjs';
 
-self.onmessage=async({data:{plan}})=>{
+self.onmessage=async({data:{plan,resume=0}})=>{
  let api;
  try{
   const moverIds=new Set(transitMovers.map(x=>x.id));
@@ -23,16 +23,26 @@ self.onmessage=async({data:{plan}})=>{
    chunksByContext.set(context.key,chunks);chunkCount+=chunks.length;
   }
   const total=multiTransitTaskCount(chunkCount,plan);
-  let done=0;
+  let done=0,pair=0;
   const bodyName=id=>transitMovers.find(x=>x.id===id)?.name||transitTargetExtras.find(x=>x.id===id)?.name||id;
   for(const context of contexts){
    const chunks=chunksByContext.get(context.key);
    for(const moverId of plan.moverIds)for(const targetId of plan.targetIds){
+    if(pair++<resume){done+=chunks.length;continue;}
     const chart=plan.charts.find(c=>c.id===context.chartId);
-    const moverReader=t=>api.readPoint(moverId,t,chart.p);
+    const positions=new Map();
+    const moverReader=t=>{
+     let value=positions.get(t);
+     if(value===undefined){
+      value=api.readPoint(moverId,t,chart.p);
+      positions.set(t,value);
+     }
+     return value;
+    };
     const targetReader=t=>context.readTarget(targetId,t);
     const collected=new Map(plan.aspectIds.map(id=>[id,[]]));
     for(const {from,to} of chunks){
+     positions.clear();
      const configs=plan.aspectIds.map(id=>{
       const aspect=transitAspects.find(x=>x.id===id);
       return {...aspect,orb:plan.moverOrbs?.[moverId]?.[id]??plan.orbs?.[id]??1};
@@ -82,10 +92,10 @@ self.onmessage=async({data:{plan}})=>{
       else rows.push({...base,exactTime:null,exactIndex:0,phase:pass.phase,motion:pass.motion,relativeSpeed:null});
      }
     }
-    if(rows.length)self.postMessage({batch:rows});
+    self.postMessage({batch:rows,pair,done,total});
    }
   }
   self.postMessage({complete:true,total});
  }catch(e){self.postMessage({error:String(e.message||e)});}
- finally{api?.close();}
+ finally{api?.close();self.close();}
 };

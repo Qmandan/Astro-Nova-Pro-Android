@@ -1,0 +1,12 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert/strict';
+import {readTransit,saveTransit,forgetTransit} from '../src/web/transit-checkpoint.mjs';
+await forgetTransit();
+assert.equal(await readTransit(),null);
+await Promise.all([saveTransit('A',1,[{t:1}]),saveTransit('A',2,[]),saveTransit('A',3,[{t:2}])]);
+assert.deepEqual(await readTransit(),{key:'A',pair:3,rows:[{t:1},{t:2}]});
+await forgetTransit();
+await saveTransit('B',2,[]);
+await assert.rejects(readTransit,/Eksik/);
+await forgetTransit();
+assert.equal(await readTransit(),null);

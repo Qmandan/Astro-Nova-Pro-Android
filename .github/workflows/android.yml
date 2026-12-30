@@ -1,5 +1,7 @@
 name: Android APK and AAB
 on:
+  push:
+    branches: ['fix/astro-priority-110']
   workflow_dispatch:
     inputs:
       signed_release:
@@ -24,7 +26,7 @@ jobs:
         with:
           packages: platform-tools
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-fund
       - run: npm run android:prepare
       - name: Build debug APK and unsigned release AAB
         working-directory: android
