@@ -40,7 +40,10 @@ export async function openMultiTransit(){
   }else if(id==='point:chiron')value=service.point(jd,15,0,settings);
   else if(id==='point:lilith:mean')value=service.apogee(jd,'mean',0,settings);
   else if(id==='point:lilith:osculating')value=service.apogee(jd,'osculating',0,settings);
-  else if(id==='point:vertex'||id==='axis:vertex'){
+  else if(id==='point:vertex'){
+   const axes=service.axes(jd,0,settings),before=service.axes(jd-1/1440,0,settings),after=service.axes(jd+1/1440,0,settings);
+   if(axes&&before&&after)value=[axes[3],((after[3]-before[3]+540)%360-180)/(2/1440)];
+  }else if(id==='axis:vertex'){
    const axes=service.axes(jd,0,settings);
    value=axes?[axes[3],0]:null;
   }
