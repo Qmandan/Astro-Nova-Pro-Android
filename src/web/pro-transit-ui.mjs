@@ -194,10 +194,10 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  function renderComparison(data){
   const groups=buildTransitComparison(data),charts=unique(groups.flatMap(g=>Object.keys(g.charts)));
   const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
-  const head=document.createElement('tr');for(const label of ['Tarih','Transit','Açı',...charts]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
+  const head=document.createElement('tr');for(const label of ['Tarih','Transit',...charts]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
   const thead=document.createElement('thead');thead.append(head);table.append(thead);
   const body=document.createElement('tbody');
-  for(const g of groups){const tr=document.createElement('tr');const cells=[dateFromJD(g.day),g.moverName,(transitAspects.find(a=>a.angle===g.angle)?.name||g.angle)+' · '+g.angle+'°',...charts.map(k=>(g.charts[k]||[]).map(x=>x.targetName+(x.exactTime===null?'':' · '+dateLabel(x.exactTime))).join(', ')||'—')];
+  for(const g of groups){const tr=document.createElement('tr');const cells=[dateFromJD(g.day),g.moverName,...charts.map(k=>(g.charts[k]||[]).map(x=>x.targetName+' · '+x.aspectName+' ('+x.angle+'°)'+(x.exactTime===null?'':' · '+dateLabel(x.exactTime))).join(', ')||'—')];
    for(const value of cells){const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:6px;border-bottom:1px solid #8799a055;vertical-align:top';tr.append(td);}body.append(tr);
   }
   table.append(body);tableWrap.replaceChildren(table);more.hidden=true;
