@@ -38,6 +38,7 @@ async function boot({release='build-20261230-dynamic',waiting=false,online=true,
   };
   const window={
     isSecureContext:true,
+    caches:cacheStorage,
     addEventListener(){},
     confirm(){return true},
     location:{reload(){}}
