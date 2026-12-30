@@ -155,7 +155,8 @@ export async function show(natal,transit,status,availableCharts=[]){
   for(const input of get('scanDials').querySelectorAll('[data-dial]'))input.checked=dialSet.has(input.value)
   for(const input of bodyRoot.querySelectorAll('[data-body]'))input.checked=bodySet.has(input.value)
   for(const input of targetRoot.querySelectorAll('[data-target]'))input.checked=targetSet.has(input.value)
-  get('scanTargets').value=targetScopes.includes(targetSet.size)?String(targetSet.size):'custom'
+  const preset=targetScopes.find(n=>targetSet.size===n&&bodies.slice(0,n).every(b=>targetSet.has(b.id)))
+  get('scanTargets').value=preset?String(preset):'custom'
   get('from').value=iso(plan.from)
   get('to').value=iso(plan.to-1/86400)
  }
@@ -257,6 +258,7 @@ export async function show(natal,transit,status,availableCharts=[]){
  }
  function changed(){if(worker)return;resetJob();planCheck()}
  for(const input of get('scanSetup').querySelectorAll('input,select'))input.addEventListener('change',e=>{
+  if(e.target.matches('[data-target]'))get('scanTargets').value='custom'
   if(e.target.matches('[data-chart]')&&selectedValues('[data-chart]').length>3){
    e.target.checked=false;state('Bir taramada en fazla üç harita seçebilirsin.')
   }
@@ -355,7 +357,9 @@ export async function show(natal,transit,status,availableCharts=[]){
  let oldSaved
  try{oldSaved=await readCheckpoint();saved=oldSaved||null}catch{state('Önceki tarama kaydı okunamadı. Yeni tarama yapılabilir.')}
  if(saved?.version===2&&saved.config){
+  if(!Array.isArray(saved.config.targetIds))saved.config.targetIds=bodies.slice(0,saved.config.targetCount).map(b=>b.id)
   applyPlan(saved.config)
+  saved.configKey=JSON.stringify(saved.config)
   if(saved.configKey===JSON.stringify(getPlan()))job=saved
   else state('Önceki tarama planı bu cihazdaki harita kayıtlarıyla eşleşmedi.')
  }

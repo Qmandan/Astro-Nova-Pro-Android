@@ -50,6 +50,8 @@ try{
  const options={method:'Transit',targetCount:2,selectedDials:dials}
  assert.throws(()=>api.scan(bodies[0].id,2451545,2451545,2451912,options))
  const first=api.scan(bodies[0].id,2451545,2451545,2451546,{...options,targetIds:['planet:0','planet:1']})
+ const customTarget=api.scan(bodies[0].id,2451545,2451545,2451546,{...options,targetIds:['asteroid:1']})
+ assert.ok(customTarget.every(e=>e.targetId==='asteroid:1'))
  assert.ok(first.some(e=>e.target==='Güneş'&&e.dials.length===6))
  assert.ok(first.every(e=>e.bodyId===bodies[0].id&&e.method==='Transit'))
  for(const n of targetScopes){
