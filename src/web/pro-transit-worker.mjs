@@ -21,7 +21,7 @@ self.onmessage=async({data:{plan}})=>{
     chunks.push({context,from,to});from=to;
    }
   }
-  const total=multiTransitTaskCount(chunks.length*plan.moverIds.length, {
+  const total=multiTransitTaskCount(chunks.length, {
    ...plan,targetIds:plan.targetIds,aspectIds:plan.aspectIds
   });
   let done=0;
