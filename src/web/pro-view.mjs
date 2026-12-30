@@ -235,6 +235,7 @@ export async function show(natal,transit,status,availableCharts=[]){
    return {plan,tasks}
   }catch(e){
    activePlan=null;get('planStatus').textContent=e.message
+   get('scanSummaryText').textContent='Seçim geçersiz: '+e.message
    get('start').disabled=!!worker
    return null
   }
