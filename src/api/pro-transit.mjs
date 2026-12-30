@@ -47,9 +47,10 @@ export async function openMultiTransit(){
    const axes=service.axes(jd,0,settings);
    value=axes?[axes[3],0]:null;
   }
-  else if(id==='axis:asc'||id==='axis:mc'){
-   const axes=service.axes(jd,0,settings),index=id==='axis:asc'?0:1;
-   value=axes?[axes[index],0]:null;
+  else if(['axis:asc','axis:dsc','axis:mc','axis:ic'].includes(id)){
+   const axes=service.axes(jd,0,settings);
+   const index=id==='axis:asc'||id==='axis:dsc'?0:1,opposite=id==='axis:dsc'||id==='axis:ic';
+   value=axes?[norm(axes[index]+(opposite?180:0)),0]:null;
   }else if(/^house:(?:[1-9]|1[0-2])$/.test(id)){
    const vector=service.chart(jd,0,settings),index=16+Number(id.slice(6));
    value=vector?.[index]??null;
