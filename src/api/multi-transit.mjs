@@ -216,6 +216,8 @@ export function scanAspectPassesBatch({readMover,readTarget,from,to,aspects,step
    pass.motion=mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan';
    pass.phase=pass.exactDetails[0]?.phase??'Orb içinde · kesin temas yok';
    pass.repeated=pass.exactTimes.length>1;pass.completenessCertified=hits.completenessCertified;
+   pass.startsAtRangeStart=Math.abs(pass.orbEntry-from)<1e-9;
+   pass.endsAtRangeEnd=Math.abs(pass.orbExit-to)<1e-9;
   }
   return {aspectId:config.id,passes};
  });
