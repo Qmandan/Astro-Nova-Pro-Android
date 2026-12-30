@@ -60,12 +60,16 @@ self.onmessage=async({data:{plan}})=>{
     for(const aspectId of plan.aspectIds){
      const aspect=transitAspects.find(x=>x.id===aspectId),passes=collected.get(aspectId),orb=plan.moverOrbs?.[moverId]?.[aspectId]??plan.orbs?.[aspectId]??1;
      if(orb===0)for(let i=0;i<passes.length;i++){passes[i].exactIndex=i+1;passes[i].exactCount=passes.length;passes[i].repeated=passes.length>1;}
+     for(const pass of passes){
+      pass.startsAtContextStart=Math.abs(pass.orbEntry-context.from)<1e-9;
+      pass.endsAtContextEnd=Math.abs(pass.orbExit-context.to)<1e-9;
+     }
      for(let p=0;p<passes.length;p++){
       const pass=passes[p],details=pass.exactDetails||pass.exactTimes.map((time,index)=>({time,index:pass.exactIndex??index+1,phase:pass.phase,motion:pass.motion,relativeSpeed:pass.relativeSpeed}));
       const base={chartId:context.chartId,chartKey:context.key,chartName:context.chartName,chartType:context.chartType,
        moverId,moverName:bodyName(moverId),targetId,targetName:bodyName(targetId),
        angle:aspect.angle,aspectId,aspectName:aspect.name,orb,
-       orbEntry:pass.orbEntry,orbExit:pass.orbExit,repeated:pass.repeated??details.length>1,
+       orbEntry:pass.orbEntry,orbExit:pass.orbExit,startsAtContextStart:!!pass.startsAtContextStart,endsAtContextEnd:!!pass.endsAtContextEnd,repeated:pass.repeated??details.length>1,
        exactCount:pass.exactCount??details.length,passIndex:p+1};
       if(details.length)for(const detail of details)rows.push({...base,exactTime:detail.time,exactIndex:detail.index,
        phase:detail.phase,motion:detail.motion,relativeSpeed:detail.relativeSpeed});
