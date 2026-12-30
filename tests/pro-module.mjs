@@ -18,6 +18,7 @@ for(const folder of ['www','native-www']){
  assert.match(readFileSync(folder+'/index.html','utf8'),/data-screen="Toplu Tarama"/)
  assert.match(readFileSync(folder+'/pro-view.mjs','utf8'),/<h2 id="proTitle">Toplu Tarama<\/h2>/)
  assert.match(readFileSync(folder+'/pro-view.mjs','utf8'),/scanChartSearch/)
+ assert.match(readFileSync(folder+'/pro-view.mjs','utf8'),/scanSummaryText/)
 }
 console.log('Toplu Tarama: bağımsız ana menü, harita seçimi ve hazırlık ekranı doğrulandı')
 assert.equal(lessons.length,140)
