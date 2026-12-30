@@ -55,7 +55,7 @@ assert.throws(()=>validateMultiTransitPlan({...valid,charts:[]},{moverIds:new Se
 assert.throws(()=>validateMultiTransitPlan({...valid,moverIds:['missing']},{moverIds:new Set(['planet:0']),targetIds:new Set(['planet:1'])}),/gösterge/i);
 const comparison=buildTransitComparison([
  {exactTime:2460000.6,orbEntry:2460000.5,moverId:'planet:6',moverName:'Satürn',angle:90,chartName:'Natal',targetName:'Ay'},
- {exactTime:2460000.7,orbEntry:2460000.5,moverId:'planet:6',moverName:'Satürn',angle:90,chartName:'Solar Return',targetName:'Venüs'}
+ {exactTime:2460000.7,orbEntry:2460000.5,moverId:'planet:6',moverName:'Satürn',angle:120,chartName:'Solar Return',targetName:'Venüs'}
 ]);
 assert.equal(comparison.length,1);
 assert.deepEqual(Object.keys(comparison[0].charts).sort(),['Natal','Solar Return']);
