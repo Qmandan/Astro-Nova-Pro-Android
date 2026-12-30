@@ -12,7 +12,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp}){
  const panel=document.createElement('details');panel.id='multiTransitPanel';panel.open=true;
  panel.style.cssText='margin-top:14px;border:1px solid #6f9d95;border-radius:12px;padding:10px';
  const summary=document.createElement('summary');summary.textContent='Gelişmiş Çoklu Harita ve Transit Analizi';panel.append(summary);
- const intro=document.createElement('p');intro.className='scanHint';intro.textContent='Aynı transit gökyüzü, seçtiğin her harita türüne bağımsız uygulanır. Bu işlem sinastri değildir. Harita türlerini, transit yapanları, hedefleri, açıları ve orb değerlerini ayrı ayrı seçebilirsin.';panel.append(intro);
+ const intro=document.createElement('p');intro.className='scanHint';intro.textContent='Aynı transit gökyüzü, seçtiğin her harita türüne bağımsız uygulanır; bu sinastri değildir. Solar/Lunar Return haritaları kesin dönüş anında hesaplanır. Solar Arc hedefleri zamanla ilerler. Profection hedefleri burada açıkça belirtilen 30°/yaş bütün-harita kaydırma konvansiyonuyla üretilir; bu, zaman lordu tablosuyla aynı şey değildir.';panel.append(intro);
  const grid=document.createElement('div');grid.className='scanGrid';panel.append(grid);
  const makeCard=(title)=>{
   const card=document.createElement('section');card.className='scanCard';
