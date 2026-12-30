@@ -115,3 +115,44 @@ export function buildTransitComparison(events){
  }
  return [...groups.values()].sort((a,b)=>a.day-b.day||a.moverName.localeCompare(b.moverName,'tr')||a.angle-b.angle);
 }
+
+export function validateMultiTransitPlan(plan,{moverIds,targetIds}={}){
+ if(!plan||typeof plan!=='object'||Array.isArray(plan))throw Error('Transit planı bulunamadı.');
+ if(!Array.isArray(plan.charts)||plan.charts.length<1||plan.charts.length>3)throw Error('Bir, iki veya üç kayıtlı harita seçin.');
+ const chartKeys=new Set();
+ for(const chart of plan.charts){
+  if(!chart||typeof chart.id!=='string'||!chart.id||chartKeys.has(chart.id)||!Number.isFinite(chart.natal)||!chart.p||typeof chart.p!=='object')
+   throw Error('Harita kaydı eksik veya yinelenmiş.');
+  chartKeys.add(chart.id);
+ }
+ if(!Array.isArray(plan.chartTypes)||!plan.chartTypes.length||plan.chartTypes.some(id=>!transitChartTypes.some(x=>x.id===id))||new Set(plan.chartTypes).size!==plan.chartTypes.length)
+  throw Error('En az bir geçerli hedef harita türü seçin.');
+ if(![plan.from,plan.to].every(Number.isFinite)||plan.to<=plan.from)throw Error('Başlangıç ve bitiş tarihlerini kontrol edin.');
+ const check=(values,allowed,label)=>{
+  if(!Array.isArray(values)||!values.length||values.some(x=>typeof x!=='string'||(allowed&&!allowed.has(x)))||new Set(values).size!==values.length)
+   throw Error(label+' seçimi geçersiz.');
+ };
+ check(plan.moverIds,moverIds,'Transit yapan gösterge');
+ check(plan.targetIds,targetIds,'Transit alan hedef');
+ const aspects=new Set(transitAspects.map(x=>x.id));
+ check(plan.aspectIds,aspects,'Transit açı');
+ for(const id of plan.aspectIds){
+  const value=plan.orbs?.[id]??1;
+  if(!Number.isFinite(value)||value<0||value>15)throw Error('Orb değeri 0–15° arasında olmalı: '+id);
+ }
+ if(plan.moverOrbs!==undefined){
+  if(!plan.moverOrbs||typeof plan.moverOrbs!=='object'||Array.isArray(plan.moverOrbs))throw Error('Gezegen özel orb ayarı geçersiz.');
+  for(const [mover,values] of Object.entries(plan.moverOrbs)){
+   if(!moverIds?.has(mover)||!values||typeof values!=='object'||Array.isArray(values))throw Error('Gezegen özel orb göstergesi geçersiz.');
+   for(const [aspect,value] of Object.entries(values))if(!aspects.has(aspect)||!Number.isFinite(value)||value<0||value>15)throw Error('Gezegen özel orb değeri geçersiz.');
+  }
+ }
+ return plan;
+}
+
+export function multiTransitTaskCount(contextCount,plan){
+ if(!Number.isSafeInteger(contextCount)||contextCount<1)throw Error('Hedef harita bağlamı bulunamadı.');
+ const count=contextCount*plan.moverIds.length*plan.targetIds.length*plan.aspectIds.length;
+ if(!Number.isSafeInteger(count)||count>250000)throw Error('Tarama iş yükü 250.000 adımı aşıyor. Filtreleri daraltın veya tarih aralığını bölün.');
+ return count;
+}
