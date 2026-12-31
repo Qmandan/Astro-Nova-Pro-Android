@@ -45,7 +45,7 @@ export function buildScanTasks(plan){
   for(const chart of charts)for(const method of methods)for(const bodyId of bodyIds){
     for(let a=from;a<to-1e-10;){
       const b=Math.min(to,a+chunk);
-      tasks.push({chart:{id:chart.id,name:chart.name||chart.id,natal:chart.natal,birthStatus:chart.birthStatus||''},method,bodyId,from:a,to:b});
+      tasks.push({chart:{id:chart.id,name:chart.name||chart.id,natal:chart.natal,p:chart.p||{},birthStatus:chart.birthStatus||''},method,bodyId,from:a,to:b});
       a=b;
     }
   }

@@ -1,3 +1,4 @@
+import {settingsOf} from './pro-transit.mjs'
 import {chartEngine} from './chart-engine.mjs'
 import {createEngineLifecycle} from './civil-engine.mjs'
 import {swissProvider} from './swiss-provider.mjs'
@@ -5,8 +6,8 @@ import {createEphemerisService} from './ephemeris-core.mjs'
 import {bodies,dials,targetScopes} from './pro-scan-profile.mjs'
 export {bodies,dials,targetScopes} from './pro-scan-profile.mjs'
 
-export async function openScan(){
- const life=createEngineLifecycle(swissProvider),settings={z:'Tropikal',node:'Gerçek'}
+export async function openScan(profile={}){
+ const life=createEngineLifecycle(swissProvider),settings=settingsOf(profile)
  const svc=createEphemerisService(await life.start(),settings)
  const cache=new Map()
  function read(body,t){

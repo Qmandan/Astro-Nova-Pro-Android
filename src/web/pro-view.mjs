@@ -383,8 +383,8 @@ export async function show(natal,transit,status,availableCharts=[]){
   const {plan,tasks}=checked,key=JSON.stringify(plan)
   if(job&&job.configKey!==key)job=null
   if(!job){
-   if(saved?.done&&saved.configKey!==key&&!confirm('Önceki tarama kaydı farklı ayarlara ait. Yeni planla değiştirilsin mi?'))return
-   job={version:2,config:plan,configKey:key,done:0,total:tasks.length,events:[]}
+   if(saved?.done&&(saved.version!==3||saved.configKey!==key)&&!confirm('Önceki tarama kaydı farklı ayarlara ait. Yeni planla değiştirilsin mi?'))return
+   job={version:3,config:plan,configKey:key,done:0,total:tasks.length,events:[]}
   }
   if(job.done>=job.total)return state('Bu plan zaten tamamlandı.')
   controls(true);state('Efemeris yükleniyor…')
@@ -427,7 +427,7 @@ export async function show(natal,transit,status,availableCharts=[]){
  }
  let oldSaved
  try{oldSaved=await readCheckpoint();saved=oldSaved||null}catch{state('Önceki tarama kaydı okunamadı. Yeni tarama yapılabilir.')}
- if(saved?.version===2&&saved.config){
+ if(saved?.version===3&&saved.config){
   if(!Array.isArray(saved.config.targetIds))saved.config.targetIds=bodies.slice(0,saved.config.targetCount).map(b=>b.id)
   const restore=document.createElement('button')
   restore.textContent='Son kadran taramasını aç'

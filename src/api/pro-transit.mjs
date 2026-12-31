@@ -10,7 +10,7 @@ export {transitMovers,transitMoverExtras,transitTargetExtras};
 const norm=x=>((x%360)+360)%360;
 const jdDate=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10);
 
-function settingsOf(profile={}){
+export function settingsOf(profile={}){
  const z=profile.z||profile.zodiac||'Tropikal';
  const node=profile.node||profile.nodeMode||'Gerçek';
  const h=profile.h||profile.houseSystem||'Placidus';
