@@ -22,7 +22,7 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
   'Hedefler: '+plan.targetIds.map(id=>names.get(id)).join(', '),
   'Açılar: '+transitAspects.filter(a=>plan.aspectIds.includes(a.id)).map(a=>a.name+' '+a.angle+'° (orb '+plan.orbs[a.id]+'°)').join(', '),
   'Tüm saatler UTC olarak gösterilir.',
-  ...(plan.chartTypes.includes('profection')?['Yıllık Profection hesabında her doğum gününde 30° ilerleme uygulanır.']:[]),
+  ...(plan.chartTypes.includes('profection')?['30° Yıllık Yöneltme: Natal göstergeler her tamamlanan yaş için 30° ilerletilir; geleneksel Profection değildir.']:[]),
   'Sürüyor, tarama veya harita dönemi bittiğinde açının hâlâ orb içinde olduğunu belirtir. Kesin saat sütununda Yok yazıyorsa o dönemde tam açı oluşmamıştır.'];
  for(const [id,orbs] of Object.entries(plan.moverOrbs||{}))for(const [a,v] of Object.entries(orbs))
   if(plan.moverIds.includes(id)&&plan.aspectIds.includes(a))settings.push(names.get(id)+' / '+transitAspects.find(x=>x.id===a).name+' özel orb '+v+'°');

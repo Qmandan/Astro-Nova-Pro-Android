@@ -101,7 +101,7 @@ export async function openMultiTransit(){
     if(!prof||!Number.isFinite(prof.end)||prof.end<=cursor)throw Error('Yıllık profection dönemi hesaplanamadı.');
     const start=Math.max(from,prof.start),end=Math.min(to,prof.end),offset=prof.age*30;
     if(end>start)contexts.push({key:chart.id+':profection:'+prof.age,chartId:chart.id,
-     chartName:baseName+' · Profection '+prof.age,chartType:type,age:prof.age,from:start,to:end,
+     chartName:baseName+' · 30° Yıllık Yöneltme · Yaş '+prof.age,chartType:type,age:prof.age,from:start,to:end,
      readTarget:id=>{const v=readPoint(id,natal,profile);return [norm(v[0]+offset),0];}});
     cursor=prof.end;
    }

@@ -16,7 +16,7 @@ export const transitChartTypes=Object.freeze([
  Object.freeze({id:'solar-return',name:'Solar Return'}),
  Object.freeze({id:'lunar-return',name:'Lunar Return'}),
  Object.freeze({id:'solar-arc',name:'Solar Arc'}),
- Object.freeze({id:'profection',name:'Yıllık Profection'})
+ Object.freeze({id:'profection',name:'30° Yıllık Yöneltme'})
 ]);
 
 const norm=x=>((x%360)+360)%360;
