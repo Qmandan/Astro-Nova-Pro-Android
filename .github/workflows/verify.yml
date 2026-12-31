@@ -2,33 +2,71 @@ name: Verify source and build web
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '.github/workflows/android.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+      matrix: ${{ steps.scope.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -eu
+          mode=full
+          matrix='[0,1,2,3]'
+          # Only narrowly scoped report changes after a successful previous revision.
+          if [[ "$EVENT" == push && "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            prior=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml/runs?head_sha=$BEFORE&status=success&event=push" --jq '.total_count' || echo 0)
+            if [[ "$prior" =~ ^[1-9][0-9]*$ ]] && git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q . && ! git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Ev '^(src/web/(report-layout|transit-report|pro-report)\.mjs|tests/transit-report\.mjs)$'; then
+              mode=pdf
+              matrix='[0]'
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Test mode: $mode" >> "$GITHUB_STEP_SUMMARY"
+  verify:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install IndexedDB test dependency
-        run: npm install --no-save --package-lock=false fake-indexeddb@6.2.9
+      - run: npm ci --no-audit --no-fund
       - run: npm run build:native
-      - name: Complete regression suite
+      - name: Regression tests
+        env:
+          TEST_MODE: ${{ needs.plan.outputs.mode }}
+          TEST_SHARD: ${{ matrix.shard }}
+          TEST_SHARDS: ${{ needs.plan.outputs.mode == 'full' && '4' || '1' }}
         run: node scripts/run-regression.cjs
-      - name: Upload regression report
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: regression-report
+          name: regression-report-${{ matrix.shard }}
           path: regression-report.md
       - uses: actions/upload-artifact@v4
+        if: matrix.shard == 0
         with:
           name: astro-nova-web
           path: www/

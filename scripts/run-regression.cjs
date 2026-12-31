@@ -1,6 +1,6 @@
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs');
-const tests=[
+const allTests=[
   "tests/book-scan.mjs",
   "tests/transit-birth-date.mjs",
   "tests/sky-check.mjs",
@@ -241,6 +241,13 @@ const tests=[
   "tests/adv-aspect-08r02.mjs",
   "tests/adv-aspect-08r03.mjs"
 ];
+const mode=process.env.TEST_MODE||'full';
+const shard=Number(process.env.TEST_SHARD||0), shards=Number(process.env.TEST_SHARDS||1);
+if(!['full','pdf'].includes(mode)||!Number.isInteger(shard)||!Number.isInteger(shards)||shards<1||shard<0||shard>=shards)throw Error('Invalid test selection');
+const pdfTests=new Set(['tests/transit-report.mjs','tests/pwa-update.cjs','tests/r183-build.cjs','tests/book-scan.mjs','tests/pro-module.mjs','tests/multi-transit.mjs','tests/transit-birth-date.mjs']);
+const selected=mode==='full'?allTests:allTests.filter(t=>pdfTests.has(t));
+const tests=selected.filter((t,i)=>i%shards===shard);
+console.log('TEST PLAN',mode,shard+1,shards,tests.length);
 const passed=[],failed=[];
 for(const [index,t] of tests.entries()){
   console.log('\n=== ['+(index+1)+'/'+tests.length+'] '+t+' ===');
@@ -257,7 +264,7 @@ for(const [index,t] of tests.entries()){
     });
 }
 const report=['# Regression report','',
-'Total: '+tests.length,
+'Mode: '+mode+' / shard '+(shard+1)+' of '+shards,'Total: '+tests.length,
 'PASS: '+passed.length,
 'FAIL: '+failed.length,'',
 '## Failed',...failed.map(t=>'- '+t),'',
