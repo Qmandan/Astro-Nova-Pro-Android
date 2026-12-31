@@ -133,3 +133,14 @@ console.log('Multi-transit exact aspects PASS · orb boundaries, repeated retrog
  const atStart=scanAspectPasses({readMover:t=>{assert.ok(t>=0);return [t,1]},readTarget:stationary,from:0,to:1,angle:0,orb:0});
  assert.equal(atStart[0].phase,'Yaklaşan');
 }
+
+// Narrow positive orbs must not be classified as additional exact contacts.
+for(const orb of [0,5e-7,1]){
+ const args={readMover:t=>[2*t,2],readTarget:stationary,from:-1,to:1,angle:0,orb,step:.25};
+ const single=scanAspectPasses(args);
+ const batch=scanAspectPassesBatch({...args,aspects:[{id:'single',angle:0,orb}]})[0].passes;
+ assert.deepEqual(single,batch);
+ assert.equal(single.flatMap(p=>p.exactTimes).length,1);
+ assert.ok(Math.abs(single[0].exactTimes[0])<1e-6);
+ if(orb>0){assert.ok(single[0].orbEntry<0);assert.ok(single[0].orbExit>0);}
+}
