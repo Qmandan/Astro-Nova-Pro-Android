@@ -1,0 +1,22 @@
+name: Stage 1 targeted verification
+on:
+  push:
+    branches: [toplu-tarama-asama-1]
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+      - run: node tests/multi-transit.mjs
+      - run: node tests/transit-birth-date.mjs
+      - run: node tests/multi-transit-runtime.mjs
+      - run: node tests/transit-resume.mjs
+      - run: node tests/transit-report.mjs
