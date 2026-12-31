@@ -1,5 +1,5 @@
 import {openMultiTransit,transitMovers,transitTargetExtras} from './api/pro-transit.mjs';
-import {scanAspectPassesBatch,transitAspects,validateMultiTransitPlan,multiTransitTaskCount} from './api/multi-transit.mjs';
+import {orbState,dailyOrbStates,numberExactContacts,scanAspectPassesBatch,transitAspects,validateMultiTransitPlan,multiTransitTaskCount} from './api/multi-transit.mjs';
 
 self.onmessage=async({data:{plan,resume=0}})=>{
  let api;
@@ -46,12 +46,12 @@ self.onmessage=async({data:{plan,resume=0}})=>{
      ?context.readTarget(targetId,context.from):null;
     const targetReader=t=>fixed||context.readTarget(targetId,t);
     const collected=new Map(plan.aspectIds.map(id=>[id,[]]));
+    const configs=plan.aspectIds.map(id=>{
+     const aspect=transitAspects.find(x=>x.id===id);
+     return {...aspect,orb:plan.moverOrbs?.[moverId]?.[id]??plan.orbs?.[id]??1};
+    });
     for(const {from,to} of chunks){
      if(chunks.length>1||positions.size>90000)positions.clear();
-     const configs=plan.aspectIds.map(id=>{
-      const aspect=transitAspects.find(x=>x.id===id);
-      return {...aspect,orb:plan.moverOrbs?.[moverId]?.[id]??plan.orbs?.[id]??1};
-     });
      const groups=scanAspectPassesBatch({readMover:moverReader,readTarget:targetReader,from,to,aspects:configs,step:0.25});
      for(const group of groups){
       const list=collected.get(group.aspectId),orb=configs.find(x=>x.id===group.aspectId).orb;
@@ -80,31 +80,27 @@ self.onmessage=async({data:{plan,resume=0}})=>{
      for(const pass of passes){
       pass.startsAtContextStart=Math.abs(pass.orbEntry-context.from)<1e-9;
       pass.endsAtContextEnd=Math.abs(pass.orbExit-context.to)<1e-9;
-      if(!pass.exactDetails?.length){
-       const mid=(pass.orbEntry+pass.orbExit)/2;
-       const sample=api.readPoint(moverId,mid,chart.p);
+      if(orb>0){
+       pass.dailyStates=dailyOrbStates(pass,moverReader,targetReader,aspect.angle);
        if(!pass.exactTimes.length){
-        const target=targetReader(mid);
-        const relative=((sample[0]-target[0]+540)%360)-180;
-        const rate=Math.sign(relative)*(sample[1]-target[1]);
-        const slope=(Math.abs(relative)-aspect.angle)*rate;
-        pass.phase=Math.abs(slope)<1e-10?'Durağan':slope<0?'Yaklaşan':'Uzaklaşan';
+        const mid=(pass.orbEntry+pass.orbExit)/2;
+        Object.assign(pass,orbState(moverReader,targetReader,mid,aspect.angle));
        }
-       pass.motion=sample[1]<-1e-7?'Retrograd':sample[1]>1e-7?'Direkt':'Durağan';
       }
      }
      for(let p=0;p<passes.length;p++){
       const pass=passes[p],details=pass.exactDetails||pass.exactTimes.map((time,index)=>({time,index:pass.exactIndex??index+1,phase:pass.phase,motion:pass.motion,relativeSpeed:pass.relativeSpeed}));
-      const base={chartId:context.chartId,chartKey:context.key,chartName:context.chartName,chartType:context.chartType,
+      const base={dailyStates:pass.dailyStates,chartId:context.chartId,chartKey:context.key,chartName:context.chartName,chartType:context.chartType,
        moverId,moverName:bodyName(moverId),targetId,targetName:bodyName(targetId),
        angle:aspect.angle,aspectId,aspectName:aspect.name,orb,
        orbEntry:pass.orbEntry,orbExit:pass.orbExit,contextFrom:context.from,contextTo:context.to,rangeFrom:plan.from,rangeTo:plan.to,startsAtContextStart:!!pass.startsAtContextStart,endsAtContextEnd:!!pass.endsAtContextEnd,repeated:pass.repeated??details.length>1,
        exactCount:pass.exactCount??details.length,passIndex:p+1};
       if(details.length)for(const detail of details)rows.push({...base,exactTime:detail.time,exactIndex:detail.index,
        phase:detail.phase,motion:detail.motion,relativeSpeed:detail.relativeSpeed});
-      else rows.push({...base,exactTime:null,exactIndex:0,phase:pass.phase,motion:pass.motion,relativeSpeed:null});
+      else rows.push({...base,exactTime:null,exactIndex:0,phase:pass.phase,motion:pass.motion,sampleTime:pass.sampleTime,relativeSpeed:pass.relativeSpeed});
      }
     }
+    numberExactContacts(rows);
     self.postMessage({batch:rows,pair,done,total});
    }
   }

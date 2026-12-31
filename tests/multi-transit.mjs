@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scanAspectPasses,scanAspectPassesBatch,aspectError,transitAspects,transitChartTypes,validateMultiTransitPlan,multiTransitTaskCount,buildTransitComparison} from '../src/api/multi-transit.mjs';
+import {numberExactContacts,calendarPasses,scanAspectPasses,scanAspectPassesBatch,aspectError,transitAspects,transitChartTypes,validateMultiTransitPlan,multiTransitTaskCount,buildTransitComparison} from '../src/api/multi-transit.mjs';
 
 assert.equal(transitAspects.length,9);
 assert.deepEqual(transitAspects.map(x=>x.angle),[0,180,90,120,60,150,45,135,30]);
@@ -17,6 +17,10 @@ assert.ok(Math.abs(pass[0].exactTimes[0])<1e-6);
 assert.equal(pass[0].exactDetails[0].phase,'Yaklaşan');
 assert.equal(pass[0].exactDetails[0].motion,'Direkt');
 
+const narrow=scanAspectPasses({readMover:direct,readTarget:stationary,from:-1,to:1,angle:0,orb:5e-7});
+assert.equal(narrow.length,1);
+assert.deepEqual(narrow[0].exactTimes,[0]);
+assert.ok(narrow[0].orbEntry<0&&narrow[0].orbExit>0);
 const retrogradeLoop=t=>[2*(t-.5)*(t-.5)-.32,4*(t-.5)];
 const repeats=scanAspectPasses({readMover:retrogradeLoop,readTarget:stationary,from:0,to:1,angle:0,orb:.5,step:.25});
 assert.equal(repeats.length,1);
@@ -61,6 +65,13 @@ const comparison=buildTransitComparison([
 ]);
 assert.equal(comparison.length,1);
 assert.deepEqual(Object.keys(comparison[0].charts).sort(),['Natal','Solar Return']);
+const event={chartId:'a',chartType:'profection',chartKey:'a:profection:1',moverId:'m',targetId:'t',aspectId:'square',orbEntry:1,orbExit:4};
+const contacts=[{...event,exactTime:3},{...event,exactTime:2},
+ {...event,chartKey:'a:profection:2',orbEntry:5,orbExit:7,exactTime:6}];
+numberExactContacts(contacts);
+assert.deepEqual(contacts.map(e=>[e.exactIndex,e.exactCount,e.repeated]),[[2,2,true],[1,2,true],[1,1,false]]);
+assert.equal([...calendarPasses(contacts)].length,2);
+assert.equal([...calendarPasses([1,2].map(t=>({...event,orbEntry:t,orbExit:t,exactTime:t})))].length,2);
 console.log('Multi-transit exact aspects PASS · orb boundaries, repeated retrograde hits, batch search, plan validation and comparison');
 
 {
@@ -82,4 +93,43 @@ console.log('Multi-transit exact aspects PASS · orb boundaries, repeated retrog
  assert.deepEqual(windows.map(w=>[w.from,w.to,Object.values(w.charts).flat().length]),[[2,3,2],[3,4,3],[4,6,2]])
  for(const change of [{chartId:'b'},{moverId:'mars'},{orbEntry:6},{orbExit:2},{chartType:'natal'}])
   assert.equal(simultaneousWindows([a,{...b,...change}]).length,0)
+}
+
+{
+ const {periodContacts}=await import('../src/api/multi-transit.mjs');
+ const start=Date.UTC(2027,0,1)/86400000+2440587.5;
+ const base={...event,orbEntry:start-2,orbExit:start+3,moverName:'Mars'};
+ const rows=[start-1,start+1].map(exactTime=>({...base,exactTime}));
+ const day=periodContacts(rows,start,start+1);
+ assert.equal(day.length,1);
+ assert.equal(day[0].exactTime,null);
+ assert.equal(day[0].displayTime,start);
+ assert.equal(buildTransitComparison(rows,start)[0].charts[base.chartKey][0].exactTime,null);
+ assert.deepEqual(periodContacts(rows,start+1,start+2),[rows[1]]);
+ assert.deepEqual(periodContacts(rows,start-1,start+2),rows);
+ assert.deepEqual(periodContacts(rows,start+3,start+4),[]);
+ assert.equal(rows[0].exactTime,start-1);
+ const instant={...base,orbEntry:start,orbExit:start,exactTime:start,orb:0};
+ assert.deepEqual(periodContacts([instant],start-1,start),[]);
+ assert.deepEqual(periodContacts([instant],start,start+1),[instant]);
+}
+
+{
+ const {orbState,dailyOrbStates,periodContacts}=await import('../src/api/multi-transit.mjs');
+ const row={...event,orbEntry:100.75,orbExit:103.25,exactTime:102,motion:'Direkt'};
+ row.dailyStates=dailyOrbStates(row,t=>[t-102,1],stationary,0);
+ assert.deepEqual(row.dailyStates.map(s=>s.sampleTime),[101.125,102,102.875]);
+ const before=periodContacts([row],100.5,101.5)[0];
+ const after=periodContacts([row],102.5,103.5)[0];
+ assert.equal(before.phase,'Yaklaşan');
+ assert.equal(after.phase,'Uzaklaşan');
+ assert.equal(before.displayTime,101.125);
+ assert.equal(after.displayTime,102.875);
+ assert.equal(periodContacts([row],101.5,102.5)[0].exactTime,102);
+ assert.equal(orbState(()=>[359,-1],stationary,0,0).phase,'Uzaklaşan');
+ assert.equal(orbState(()=>[181,-1],stationary,0,180).phase,'Yaklaşan');
+ assert.equal(orbState(()=>[91,1],()=>[0,2],0,90).phase,'Yaklaşan');
+ assert.equal(orbState(()=>[91,1],()=>[0,1],0,90).phase,'Durağan');
+ const atStart=scanAspectPasses({readMover:t=>{assert.ok(t>=0);return [t,1]},readTarget:stationary,from:0,to:1,angle:0,orb:0});
+ assert.equal(atStart[0].phase,'Yaklaşan');
 }

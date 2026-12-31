@@ -16,12 +16,11 @@ export const transitChartTypes=Object.freeze([
  Object.freeze({id:'solar-return',name:'Solar Return'}),
  Object.freeze({id:'lunar-return',name:'Lunar Return'}),
  Object.freeze({id:'solar-arc',name:'Solar Arc'}),
- Object.freeze({id:'profection',name:'Yıllık Profection'})
+ Object.freeze({id:'profection',name:'30° Yıllık Yöneltme'})
 ]);
 
 const norm=x=>((x%360)+360)%360;
 const wrap=x=>{const n=norm(x);return n>=180?n-360:n;};
-const near=(a,b)=>Math.abs(wrap(a-b))<1e-6;
 const uniqueAngles=values=>[...new Set(values.map(norm))];
 
 export function aspectError(relative,angle){
@@ -39,89 +38,52 @@ function aspectTargets(angle,orb){
  return {exact:uniqueAngles(exact),boundaries:uniqueAngles(boundaries)};
 }
 
-function phaseAt(read,readTarget,t,angle){
- const dt=1/1440;
- const before=read(t-dt),targetBefore=readTarget(t-dt),at=read(t),targetAt=readTarget(t);
- if(!before||!targetBefore||!at||!targetAt)return 'Belirsiz';
- const relative=wrap(before[0]-targetBefore[0]);
- const branch=angle===0?0:angle===180?180:(Math.abs(wrap(relative-angle))<=Math.abs(wrap(relative+angle))?angle:-angle);
- const residual=wrap(relative-branch);
- const speed=at[1]-targetAt[1];
- if(Math.abs(speed)<1e-9)return 'Durağan';
- return residual*speed<0?'Yaklaşan':'Uzaklaşan';
+// At an exact crossing report the incoming phase. Sampling a fixed minute
+// earlier can cross a nearby station or leave the chart's validity period.
+function incomingPhase(mover,target){
+ return Math.abs(mover[1]-target[1])<1e-9?'Durağan':'Yaklaşan';
+}
+
+export function orbState(readMover,readTarget,time,angle){
+ const mover=readMover(time),target=readTarget(time);
+ const relative=wrap(mover[0]-target[0]),relativeSpeed=mover[1]-target[1];
+ const slope=(Math.abs(relative)-angle)*Math.sign(relative)*relativeSpeed;
+ return {sampleTime:time,relativeSpeed,
+  phase:Math.abs(relativeSpeed)<1e-9?'Durağan':slope<0?'Yaklaşan':slope>0?'Uzaklaşan':'Kesin',
+  motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan'};
+}
+
+// One sample per active UTC day. Partial days use only the in-orb interval.
+export function dailyOrbStates(pass,readMover,readTarget,angle){
+ const states=[];
+ for(let day=Math.floor(pass.orbEntry+.5)-.5;day<pass.orbExit;day++){
+  const mid=(Math.max(day,pass.orbEntry)+Math.min(day+1,pass.orbExit))/2;
+  states.push(orbState(readMover,readTarget,mid,angle));
+ }
+ return states;
 }
 
 export function scanAspectPasses({readMover,readTarget,from,to,angle,orb=1,step=0.25}){
  if(typeof readMover!=='function'||typeof readTarget!=='function')throw new TypeError('Transit ve hedef konum okuyucuları gerekli.');
  if(![from,to,angle,orb,step].every(Number.isFinite)||!(from<to)||angle<0||angle>180||orb<0||orb>15||step<=0)
   throw new RangeError('Tarih, açı, orb veya örnekleme adımı geçersiz.');
- const sample=t=>{
-  const a=readMover(t),b=readTarget(t);
-  if(!a||!b||!Number.isFinite(a[0])||!Number.isFinite(a[1])||!Number.isFinite(b[0])||!Number.isFinite(b[1]))return null;
-  return [wrap(a[0]-b[0]),a[1]-b[1]];
- };
- const {exact,boundaries}=aspectTargets(angle,orb);
- const hits=crossings(sample,uniqueAngles([...exact,...boundaries]),from,to,step);
- const exactHits=hits.filter(h=>exact.some(a=>near(h.angle,a))).map(h=>h.t);
- if(orb===0){
-  return exactHits.map((t,index)=>{
-   const mover=readMover(t),target=readTarget(t);
-   return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,exactCount:exactHits.length,repeated:exactHits.length>1,angle,orb:0,
-    phase:phaseAt(readMover,readTarget,t,angle),motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
-    relativeSpeed:mover[1]-target[1],completenessCertified:hits.completenessCertified};
-  });
- }
- const edgeHits=hits.filter(h=>boundaries.some(a=>near(h.angle,a))).map(h=>h.t);
- const cuts=[from,...edgeHits.filter(t=>t>from&&t<to),to].sort((a,b)=>a-b);
- const uniqueCuts=cuts.filter((t,i)=>!i||Math.abs(t-cuts[i-1])>1e-10);
- const passes=[];
- for(let i=0;i<uniqueCuts.length-1;i++){
-  const a=uniqueCuts[i],b=uniqueCuts[i+1];
-  if(!(b>a))continue;
-  const mid=a+(b-a)/2,v=sample(mid);
-  if(!v)throw Error('Orb aralığı sırasında efemeris verisi eksik.');
-  if(aspectError(v[0],angle)>orb+1e-8)continue;
-  const previous=passes.at(-1);
-  if(previous&&Math.abs(previous.orbExit-a)<1e-9)previous.orbExit=b;
-  else passes.push({orbEntry:a,orbExit:b,exactTimes:[],angle,orb});
- }
- for(const pass of passes){
-  pass.exactTimes=exactHits.filter(t=>t>=pass.orbEntry-1e-9&&t<=pass.orbExit+1e-9);
-  pass.exactDetails=pass.exactTimes.map((t,index)=>{
-   const mover=readMover(t),target=readTarget(t);
-   return {time:t,index:index+1,phase:phaseAt(readMover,readTarget,t,angle),
-    motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
-    relativeSpeed:mover[1]-target[1]};
-  });
-  const probe=pass.exactTimes[0]??(pass.orbEntry+pass.orbExit)/2;
-  const mover=readMover(probe);
-  pass.motion=mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan';
-  pass.phase=pass.exactDetails[0]?.phase??'Orb içinde · kesin temas yok';
-  pass.repeated=pass.exactTimes.length>1;
-  pass.completenessCertified=hits.completenessCertified;
-  pass.startsAtRangeStart=Math.abs(pass.orbEntry-from)<1e-9;
-  pass.endsAtRangeEnd=Math.abs(pass.orbExit-to)<1e-9;
- }
- return passes;
+ return scanAspectPassesBatch({readMover,readTarget,from,to,step,aspects:[{id:'single',angle,orb}]})[0].passes;
 }
 
-export function buildTransitComparison(events,selectedDay=null){
+export function buildTransitComparison(events,selectedDay=null,columnKey=e=>e.chartKey||e.chartName,filtered=false){
  const groups=new Map();
- for(const event of events||[]){
-  if(selectedDay!==null){
-   const overlaps=event.orbEntry===event.orbExit?
-    event.orbEntry>=selectedDay&&event.orbEntry<selectedDay+1:
-    event.orbEntry<selectedDay+1&&event.orbExit>selectedDay;
-   if(!overlaps)continue;
-  }
+ const visible=filtered||selectedDay===null?events||[]:periodContacts(events||[],selectedDay,selectedDay+1);
+ for(const event of visible){
   const day=selectedDay??Math.floor((event.exactTime??event.orbEntry)+0.5)-0.5;
   const key=[day,event.moverId].join('|');
   if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,charts:{},chartLabels:{}});
-  const group=groups.get(key),chartKey=event.chartKey||event.chartName;
+  const group=groups.get(key),chartKey=columnKey(event);
   group.chartLabels[chartKey]=event.chartName||chartKey;
   if(!group.charts[chartKey])group.charts[chartKey]=[];
-  group.charts[chartKey].push({targetName:event.targetName,aspectName:event.aspectName,angle:event.angle,orbEntry:event.orbEntry,orbExit:event.orbExit,exactTime:event.exactTime??null});
+  group.charts[chartKey].push({exactIndex:event.exactIndex,exactCount:event.exactCount,targetName:event.targetName,aspectName:event.aspectName,angle:event.angle,orbEntry:event.orbEntry,orbExit:event.orbExit,exactTime:event.exactTime??null});
  }
+ for(const group of groups.values())for(const items of Object.values(group.charts))
+  items.sort((a,b)=>(a.exactTime??a.orbEntry)-(b.exactTime??b.orbEntry));
  return [...groups.values()].sort((a,b)=>a.day-b.day||a.moverName.localeCompare(b.moverName,'tr'));
 }
 
@@ -195,7 +157,7 @@ export function scanAspectPassesBatch({readMover,readTarget,from,to,aspects,step
    const passes=exactHits.map((t,index)=>{
     const mover=readMover(t),target=readTarget(t);
     return {orbEntry:t,orbExit:t,exactTimes:[t],exactIndex:index+1,exactCount:exactHits.length,repeated:exactHits.length>1,angle:config.angle,orb:config.orb,
-     phase:phaseAt(readMover,readTarget,t,config.angle),
+     phase:incomingPhase(mover,target),
      motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
      relativeSpeed:mover[1]-target[1],completenessCertified:hits.completenessCertified};
    });
@@ -216,7 +178,7 @@ export function scanAspectPassesBatch({readMover,readTarget,from,to,aspects,step
    pass.exactTimes=exactHits.filter(t=>t>=pass.orbEntry-1e-9&&t<=pass.orbExit+1e-9);
    pass.exactDetails=pass.exactTimes.map((t,index)=>{
     const mover=readMover(t),target=readTarget(t);
-    return {time:t,index:index+1,phase:phaseAt(readMover,readTarget,t,config.angle),
+    return {time:t,index:index+1,phase:incomingPhase(mover,target),
      motion:mover[1]<-1e-7?'Retrograd':mover[1]>1e-7?'Direkt':'Durağan',
      relativeSpeed:mover[1]-target[1]};
    });
@@ -264,4 +226,64 @@ export function simultaneousWindows(rows){
   }
  }
  return windows.sort((a,b)=>a.from-b.from||a.to-b.to)
+}
+
+
+// Return charts and annual directions each have their own validity period.
+const passKey=e=>seriesKey(e)+'|'+e.orbEntry+'|'+e.orbExit;
+const seriesKey=e=>JSON.stringify([e.chartId,e.chartType,e.chartKey,e.contextFrom,e.moverId,e.targetId,e.aspectId]);
+
+export function numberExactContacts(rows){
+ const groups=new Map();
+ for(const e of rows){
+  if(e.exactTime==null)continue;
+  const key=seriesKey(e);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(e);
+ }
+ for(const group of groups.values()){
+  group.sort((a,b)=>a.exactTime-b.exactTime);
+  group.forEach((e,i)=>{
+   e.exactIndex=i+1;
+   e.exactCount=group.length;
+   e.repeated=group.length>1;
+  });
+ }
+}
+
+// A single active orb can contain several separate exact contacts.
+export function* calendarPasses(rows){
+ const seen=new Set();
+ for(const e of rows){
+  const key=passKey(e);
+  if(seen.has(key))continue;
+  seen.add(key);
+  yield e;
+ }
+}
+
+// Keep every exact hit inside [from,to), otherwise show one active interval.
+// Never change the underlying rows used by the full report.
+export function periodContacts(rows,from,to){
+ const hits=[],active=new Map(),confirmed=new Set();
+ for(const e of rows){
+  if(e.orbEntry>=to || (e.orbEntry===e.orbExit?e.orbEntry<from:e.orbExit<=from))continue;
+  const key=passKey(e);
+  if(e.exactTime!=null&&e.exactTime>=from&&e.exactTime<to){
+   hits.push(e);
+   confirmed.add(key);
+  }else if(!active.has(key))active.set(key,e);
+ }
+ for(const [key,e] of active){
+  if(confirmed.has(key))continue;
+  const start=Math.max(from,e.orbEntry),end=Math.min(to,e.orbExit);
+  const midpoint=(start+end)/2;
+  const index=Math.floor(midpoint+.5)-Math.floor(e.orbEntry+.5);
+  const state=e.dailyStates?.[index];
+  const sample=state&&state.sampleTime>=start&&state.sampleTime<end?state:
+   {phase:'Orb içinde',motion:'—',relativeSpeed:null,sampleTime:null};
+  hits.push({...e,...sample,displayTime:sample.sampleTime??start,exactTime:null,
+   exactCount:0,exactIndex:0,repeated:false});
+ }
+ return hits;
 }

@@ -3,7 +3,7 @@ import {saveReport} from './pro-report.mjs';
 import {sameScope,transitReport,chartColumns,chartKey,timeOf} from './transit-report.mjs';
 import {readTransit,saveTransit,forgetTransit} from './transit-checkpoint.mjs';
 import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
-import {transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
+import {periodContacts,numberExactContacts,calendarPasses,transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
 
 const PROFILE_KEY='anova.multi-transit.profile.v1';
 const jdFromDate=value=>Date.parse(value+'T00:00:00Z')/86400000+2440587.5;
@@ -17,7 +17,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const panel=document.createElement('section');panel.id='multiTransitPanel';
  panel.style.marginTop='10px';
  panel.setAttribute('aria-label','Gelişmiş Çoklu Harita ve Transit Analizi');
- const intro=document.createElement('p');intro.className='scanHint';intro.textContent='Aynı transit gökyüzü, seçtiğin her harita türüne bağımsız uygulanır; bu sinastri değildir. Solar/Lunar Return haritaları kesin dönüş anında hesaplanır. Solar Arc hedefleri zamanla ilerler. Profection hedefleri burada açıkça belirtilen 30°/yaş bütün-harita kaydırma konvansiyonuyla üretilir; bu, zaman lordu tablosuyla aynı şey değildir. Kesinleşmeler Swiss Ephemeris konumları üzerinde sayısal kök çözümüyle bulunur; durağanlıklar ayrıca taranır. Sayısal arama örneklemesi 1/1024 gündür; bu, alt-adımda kalan bütün olası temaslar için matematiksel tamlık kanıtı değildir. Natal tabanlı haritalarda ev, aks ve Vertex hedeflerinde doğum saatinin belirsiz olması halinde bu hedefler hesaplanmaz; Return haritalarının aksları kesin dönüş anından hesaplanır.';const notes=document.createElement('details');const heading=document.createElement('summary');heading.textContent='Hesaplama yöntemi';notes.append(heading,intro);panel.append(notes);
+ const intro=document.createElement('p');intro.className='scanHint';intro.textContent='Aynı transit gökyüzü, seçtiğin her harita türüne bağımsız uygulanır; bu sinastri değildir. Solar/Lunar Return haritaları kesin dönüş anında hesaplanır. Solar Arc hedefleri zamanla ilerler. 30° Yıllık Yöneltme, natal göstergeleri tamamlanan yaş başına 30° kaydırır. Geleneksel Profection için Zaman Lordları bölümünü kullanın. Kesin temasta faz, temastan hemen önceki durumu gösterir. Diğer satırlarda faz ve hareket belirtilen örnek saatine aittir. Kesinleşmeler Swiss Ephemeris konumları üzerinde sayısal kök çözümüyle bulunur; durağanlıklar ayrıca taranır. Sayısal arama örneklemesi 1/1024 gündür; bu, alt-adımda kalan bütün olası temaslar için matematiksel tamlık kanıtı değildir. Doğum saati belirsizse Return, Solar Arc veya ev, aks ve Vertex hedeflerinden biri seçildiğinde tarama durur. Diğer sonuçlar yaklaşık kabul edilmelidir.';const notes=document.createElement('details');const heading=document.createElement('summary');heading.textContent='Hesaplama yöntemi';notes.append(heading,intro);panel.append(notes);
  const grid=document.createElement('div');grid.className='scanGrid';panel.append(grid);
  const makeCard=(title)=>{
   const card=document.createElement('section');card.className='scanCard';
@@ -188,7 +188,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const calendar=document.createElement('div');calendar.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0';controlCard.append(calendar);
  const resultsCard=makeCard('Transit sonuçları');resultsCard.append(viewRow,calendar,count);panel.append(notes);
  const graph=document.createElement('div');resultsCard.append(graph);
- const color=i=>['#008979','#bc6525','#6973cb','#b84f86','#5082a2'][i%5];
+
  function drawGraph(data){
   graph.replaceChildren();if(!active)return;
   const counts=new Map();
@@ -237,7 +237,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  let generation=0;
  function stopWorker(){generation++;if(worker){worker.terminate();worker=null;}}
  function sortRows(list){
-  const get=e=>sortKey==='exact'?(e.exactTime??Infinity):sortKey==='confirmed'?Number(e.exactTime!==null):sortKey==='date'||sortKey==='exactTime'?(e.exactTime??e.orbEntry):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:sortKey==='orb'?e.orb:sortKey==='phase'?e.phase:sortKey==='motion'?e.motion:(e.exactTime??e.orbEntry);
+  const get=e=>sortKey==='exact'?(e.exactTime??Infinity):sortKey==='confirmed'?Number(e.exactTime!==null):sortKey==='date'||sortKey==='exactTime'?(e.displayTime??timeOf(e)):sortKey==='chart'?e.chartName:sortKey==='mover'?e.moverName:sortKey==='aspect'?e.angle:sortKey==='target'?e.targetName:sortKey==='orb'?e.orb:sortKey==='phase'?e.phase:sortKey==='motion'?e.motion:(e.displayTime??timeOf(e));
   return list.slice().sort((a,b)=>{const x=get(a),y=get(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'tr'))*sortDir;});
  }
  function periodRows(){
@@ -247,7 +247,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   if(view.value==='week'){const offset=(d.getUTCDay()+6)%7;from=start-offset;to=from+7;}
   else if(view.value==='month'){from=jdFromDate(value.slice(0,7)+'-01');const n=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));to=jdFromDate(n.toISOString().slice(0,10));}
   else if(view.value==='year'){from=jdFromDate(d.getUTCFullYear()+'-01-01');to=jdFromDate((d.getUTCFullYear()+1)+'-01-01');}
-  if(['day','activeDay','week','month','year'].includes(view.value))return rows.filter(e=>{return e.orb===0?timeOf(e)>=from&&timeOf(e)<to:e.orbEntry<to&&e.orbExit>from;});
+  if(['day','activeDay','week','month','year'].includes(view.value))return periodContacts(rows,from,to);
   return rows;
  }
  function makeTable(data){
@@ -265,10 +265,10 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    const tr=document.createElement('tr');
    const entryLabel=e.orb>0&&e.startsAtContextStart?(Math.abs(e.contextFrom-e.rangeFrom)<1e-9?'Aralık başında zaten orb içinde':'Harita dönemi başında orb içinde'):dateLabel(e.orbEntry);
    const exitLabel=e.orb>0&&e.endsAtContextEnd?(Math.abs(e.contextTo-e.rangeTo)<1e-9?'Aralık sonunda hâlâ orb içinde':'Harita dönemi sonunda hâlâ orb içinde'):dateLabel(e.orbExit);
-   const vals=[dateLabel(e.exactTime??e.orbEntry),e.moverName,e.chartName,e.targetName,e.aspectName+' '+e.angle+'°',
+   const vals=[dateLabel(e.displayTime??timeOf(e)),e.moverName,e.chartName,e.targetName,e.aspectName+' '+e.angle+'°',
     entryLabel+' – '+exitLabel+' ('+e.orb+'°)',
     e.exactTime===null?'Bu aralıkta yok':dateLabel(e.exactTime)+(e.repeated?' · '+e.exactIndex+'/'+e.exactCount:''),
-    e.exactTime===null?'Kesinleşmedi':'Kesinleşti',e.phase,e.motion];
+    e.exactTime===null?'Orb içinde':'Kesinleşti',e.sampleTime!=null?e.phase+' · '+dateLabel(e.sampleTime):e.phase,e.motion];
    for(const value of vals){const td=document.createElement('td');td.dataset.label=titles[tr.childElementCount];td.textContent=value;td.style.cssText='padding:6px;border-bottom:1px solid #8799a055;vertical-align:top';tr.append(td);}
    body.append(tr);
   }
@@ -282,9 +282,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   const d=new Date(anchor.value+'T00:00:00Z'),year=d.getUTCFullYear(),month=d.getUTCMonth();
   const counts=new Map();
   const monday=jdFromDate(anchor.value)-(d.getUTCDay()+6)%7;
-  for(const e of rows){
+  for(const e of calendarPasses(rows)){
    const lo=Math.max(utcDay(e.orbEntry),view.value==='week'?monday:jdFromDate(year+'-01-01'));
-   const hi=Math.min(e.orb?e.orbExit:e.orbEntry+1/86400,view.value==='week'?monday+7:jdFromDate((year+1)+'-01-01'));
+   const hi=Math.min(e.orb?e.orbExit:utcDay(e.orbEntry)+1,view.value==='week'?monday+7:jdFromDate((year+1)+'-01-01'));
    for(let day=lo;day<hi;day++){
     const key=dateFromJD(day);
     if(!counts.has(key))counts.set(key,{count:0,charts:new Set()});
@@ -297,7 +297,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    for(let m=0;m<12;m++){
     const prefix=year+'-'+String(m+1).padStart(2,'0'),n=[...counts].filter(([day])=>day.startsWith(prefix)).reduce((a,x)=>a+x[1].count,0);
     const b=makeButton(new Date(Date.UTC(year,m,1)).toLocaleDateString('tr-TR',{month:'long',timeZone:'UTC'})+' · '+n,()=>{anchor.value=prefix+'-01';view.value='month';render();});
-    b.title='Günlük kayıt toplamı';
+    b.title='Günlük etkin orb aralığı ve sıfır orblu temas toplamı';
     b.style.cssText='min-height:56px;white-space:normal';calendar.append(b);
    }
    return;
@@ -314,19 +314,16 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   }
  }
  function renderComparison(data){
-  const cols=active?chartColumns(active):[],charts=cols.map(c=>c.key),labels=cols.map(c=>c.label);
-  const selectedDay=view.value==="activeDay"&&anchor.value?jdFromDate(anchor.value):null;
+  const selectedDay=view.value==='activeDay'&&anchor.value?jdFromDate(anchor.value):null;
   const overlap=view.value==='overlap';
-  const groups=overlap?simultaneousWindows(data):buildTransitComparison(data.map(e=>({...e,chartKey:chartKey(e),targetName:e.targetName+(e.repeated?' '+e.exactIndex+'/'+e.exactCount:'')})),selectedDay);
-  const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
-  const head=document.createElement('tr');for(const label of [overlap?'Ortak aralık (UTC)':'Tarih','Transit',...labels]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
-  const thead=document.createElement('thead');thead.append(head);table.append(thead);
-  const body=document.createElement('tbody');
-  if(overlap)count.textContent=groups.length+' ortak aralık · Aynı kişi ve transit için en az iki haritada süresi olan orb kesişimleri. Sıfır orb dahil değildir.';
-  for(const g of groups.slice(0,limit)){const tr=document.createElement('tr');const cells=[overlap?dateLabel(g.from)+' – '+dateLabel(Math.min(g.to,active.to-1/86400)):dateFromJD(g.day),g.moverName,...charts.map(k=>(g.charts[k]||[]).map(x=>x.targetName+' · '+x.aspectName+' ('+x.angle+'°)'+(overlap?'':x.exactTime===null?' · orb içinde':' · kesin '+dateLabel(x.exactTime))).join(', ')||'—')];
-   for(const value of cells){const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:6px;border-bottom:1px solid #8799a055;vertical-align:top';tr.append(td);}body.append(tr);
+  const {table,total}=comparisonTable(active,data,selectedDay,overlap,limit,dateLabel,true);
+  if(!total){
+   tableWrap.replaceChildren();
+   count.textContent=overlap?overlapMessage(active):'Seçili günde orb içinde transit bulunamadı.';
+   return;
   }
-  table.append(body);tableWrap.replaceChildren(table);more.hidden=groups.length<=limit;
+  if(overlap)count.textContent=total+' ortak aralık · Aynı kişi ve transit için en az iki haritada süresi olan orb kesişimleri. Sıfır orb dahil değildir.';
+  tableWrap.replaceChildren(table);more.hidden=total<=limit;
  }
  function render(){
   syncChoices()
@@ -338,12 +335,16 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   pdf.hidden=!finished
   more.hidden=true
 
-  const repeatedGroups=new Map();
-  for(const e of rows)if(e.exactTime!==null){const key=[chartKey(e),e.moverId,e.targetId,e.aspectId].join('|');if(!repeatedGroups.has(key))repeatedGroups.set(key,[]);repeatedGroups.get(key).push(e);}
-  for(const group of repeatedGroups.values()){group.sort((a,b)=>a.exactTime-b.exactTime);for(let i=0;i<group.length;i++){group[i].exactIndex=i+1;group[i].exactCount=group.length;group[i].repeated=group.length>1;}}
   pdf.disabled=!finished||!active;const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
   if(!rows.length){tableWrap.replaceChildren();return;}
-  drawGraph(data);renderCalendar();
+  renderCalendar();
+  graph.replaceChildren();
+  if(!data.length){
+   tableWrap.replaceChildren();
+   count.textContent='Bu dönemde transit bulunamadı. Tarihi veya görünümü değiştirin.';
+   return;
+  }
+  if(view.value!=='overlap')drawGraph(data);
   if(['compare','activeDay','overlap'].includes(view.value))renderComparison(data);else makeTable(data);
  }
  function syncReturnVisibility(){
@@ -395,7 +396,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
      if(JSON.stringify({version:2,plan:makePlan()})!==saved.key){status('Kişi bilgileri değişmiş. Yeni bir tarama başlatın.');return}
      return start(true)
     }
-    rows=saved.rows;render();
+    rows=saved.rows;numberExactContacts(rows);render();
    }
    if(include.checked)personal.start();
    let pending=Promise.resolve(),writeFailed=false;
@@ -486,4 +487,41 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const personal=mountBook(panel,dialog,getPlan,stamp,savedCard);
  syncReturnVisibility();render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
  return Object.freeze({start,stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
+}
+
+const color=i=>['#008979','#bc6525','#6973cb','#b84f86','#5082a2'][i%5];
+export function overlapMessage(plan){
+ if(plan.chartTypes.length<2)return 'Ortak aralıkları görmek için aynı kişiye en az iki harita türü seçin.';
+ const zero=plan.moverIds.every(id=>plan.aspectIds.every(a=>(plan.moverOrbs?.[id]?.[a]??plan.orbs?.[a]??1)===0));
+ return zero?'Tüm orblar 0°. Kesin temasları çoklu harita karşılaştırmasında görebilirsiniz.':'Seçili dönemde aynı transit iki haritada eş zamanlı olarak orb içinde kalmadı.';
+}
+
+export function comparisonTable(plan,data,selectedDay,overlap,limit,dateLabel,filtered=false){
+ const cols=plan?chartColumns(plan):[];
+ const groups=overlap?simultaneousWindows(data):buildTransitComparison(data,selectedDay,chartKey,filtered);
+ const table=document.createElement('table');
+ table.className='transitCompare';
+ const head=table.createTHead().insertRow(),body=table.createTBody();
+ const labels=[overlap?'Ortak aralık (UTC)':'Tarih (UTC)','Transit',...cols.map(c=>c.label)];
+ for(const label of labels){
+  const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
+ }
+ for(const g of groups.slice(0,limit)){
+  const tr=body.insertRow();
+  tr.insertCell().textContent=overlap?dateLabel(g.from)+' – '+dateLabel(Math.min(g.to,plan.to-1/86400)):dateFromJD(g.day)+' UTC';
+  tr.insertCell().textContent=g.moverName;
+  cols.forEach((col,i)=>{
+   const td=tr.insertCell(),items=g.charts[col.key]||[];
+   td.dataset.label=col.label;
+   td.style.setProperty('--chart-color',color(i));
+   if(!items.length){td.dataset.empty='';td.textContent='—';return;}
+   td.textContent=items.map(x=>{
+    const label=x.targetName+' · '+x.aspectName+' ('+x.angle+'°)';
+    if(overlap)return label;
+    const sequence=x.exactCount>1?' · '+x.exactIndex+'/'+x.exactCount:'';
+    return label+(x.exactTime==null?' · orb içinde':' · '+dateLabel(x.exactTime).slice(11,19)+sequence);
+   }).join('\n');
+  });
+ }
+ return {table,total:groups.length};
 }

@@ -22,7 +22,8 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
   'Hedefler: '+plan.targetIds.map(id=>names.get(id)).join(', '),
   'Açılar: '+transitAspects.filter(a=>plan.aspectIds.includes(a.id)).map(a=>a.name+' '+a.angle+'° (orb '+plan.orbs[a.id]+'°)').join(', '),
   'Tüm saatler UTC olarak gösterilir.',
-  ...(plan.chartTypes.includes('profection')?['Yıllık Profection hesabında her doğum gününde 30° ilerleme uygulanır.']:[]),
+  'Kesin temasta faz, temastan hemen önceki durumu gösterir. Kesinleşmeyen açılarda faz ve hareket, orb aralığının ortasında ölçülür. Ölçüm saati son sütundadır.',
+  ...(plan.chartTypes.includes('profection')?['30° Yıllık Yöneltme her yaşta natal göstergeleri 30° ilerletir. Geleneksel Profection için Zaman Lordları bölümünü kullanın.']:[]),
   'Sürüyor, tarama veya harita dönemi bittiğinde açının hâlâ orb içinde olduğunu belirtir. Kesin saat sütununda Yok yazıyorsa o dönemde tam açı oluşmamıştır.'];
  for(const [id,orbs] of Object.entries(plan.moverOrbs||{}))for(const [a,v] of Object.entries(orbs))
   if(plan.moverIds.includes(id)&&plan.aspectIds.includes(a))settings.push(names.get(id)+' / '+transitAspects.find(x=>x.id===a).name+' özel orb '+v+'°');
@@ -36,7 +37,7 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
  const end=t=>when(Math.min(t,plan.to-1/86400))
  const lines=[{title:single?'Günün transitleri':'Dönem özeti'},plan.charts.map(c=>c.name).join('  /  '),
   {metrics:[['Transit kaydı',rows.length],['Kesinleşme',exact.length],['Harita',cols.length],['Ortak aralık',windows.length]]}]
- function table(title,names,widths,newPage=false){lines.push({title,names,widths,newPage})}
+ function table(title,names,widths,newPage=false,keepRows=1){lines.push({title,names,widths,newPage,keepRows})}
  const grouped=new Map(cols.map(c=>[c.key,[]]))
  for(const e of ordered)grouped.get(chartKey(e)).push(e)
  const first=exact[0]
@@ -44,11 +45,34 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
   lines.push('Seçilen dönemde '+rows.length+' kayıt bulundu. Bunların '+exact.length+' tanesinde açı tam dereceye ulaştı. Kalan '+(rows.length-exact.length)+' kayıtta açı yalnızca seçilen tolerans (orb) içindeydi.')
   if(first)lines.push('İlk kesin temas '+when(first.exactTime)+' UTC. Transit '+first.moverName+' ile '+labels.get(chartKey(first))+' haritasındaki '+first.targetName+' arasında '+first.angle+'° açı oluştu.')
  }
- if(exact.length){
+ if(exact.length&&plan.chartTypes.length>1){
+  const types=plan.chartTypes;
+  const headings=types.map(id=>id==='profection'?'30° / yıl':transitChartTypes.find(t=>t.id===id).name);
+  const width=Math.floor(400/types.length);
+  const widths=[75,529-75-width*types.length,...types.map(()=>width)];
+  lines.push('Her satır aynı UTC gününde kesinleşen açıları gösterir. Saatler farklı olabilir. Çizgi, o gün bu haritada kesin temas olmadığını belirtir.');
+  for(const person of plan.charts){
+   const groups=new Map();
+   for(const e of exact){
+    if(e.chartId!==person.id)continue;
+    const stamp=utcStamp(e.exactTime),day=stamp.slice(0,10);
+    const key=JSON.stringify([day,e.moverId]);
+    if(!groups.has(key))groups.set(key,{day,mover:e.moverName,cells:types.map(()=>[])});
+    const cell=groups.get(key).cells[types.indexOf(e.chartType)];
+    const sequence=e.exactCount>1?' ('+e.exactIndex+'/'+e.exactCount+')':'';
+    cell.push(e.targetName+' · '+e.angle+'°\n'+stamp.slice(11,19)+sequence);
+   }
+   if(!groups.size)continue;
+   table('Günlük kesinleşmeler · '+person.name,['Gün (UTC)','Transit',...headings],widths);
+   for(const group of groups.values()){
+    lines.push({cells:[group.day,group.mover,...group.cells.map(c=>c.join('\n')||'-')],highlight:1});
+   }
+  }
+ }else if(exact.length){
   table('Kesinleşen açılar · UTC',['Zaman','Transit gezegeni','Hedef harita','Hedef nokta','Açı'],[90,105,135,95,104])
   for(const e of exact)lines.push({cells:[when(e.exactTime),e.moverName,labels.get(chartKey(e)),e.targetName,e.aspectName+' '+e.angle+'°'],highlight:0})
  }
- table('Haritalara göre dağılım',['Harita','Kayıt','Kesin','Retrograd','Pay'],[206,77,75,93,78])
+ table('Haritalara göre dağılım',['Harita','Kayıt','Kesin','Retrograd','Pay'],[206,77,75,93,78],false,cols.length)
  const max=Math.max(1,...Array.from(grouped.values(),v=>v.length))
  for(const col of cols){
   const list=grouped.get(col.key)
@@ -65,7 +89,9 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
  lines.push({title:'Tarama ayarları',newPage:true},...settings)
  if(rows.length)comparison('Kronolojik karşılaştırma',ordered,false)
  else lines.push('Seçili aralıkta temas yok.')
- if(plan.chartTypes.length>1){
+ if(plan.chartTypes.length>1&&!windows.length){
+  lines.push({title:'Eş zamanlı orb aralıkları'},'Seçili dönemde aynı kişinin iki veya daha fazla haritasında ortak orb aralığı bulunmadı. Sıfır orblu temaslar bu karşılaştırmaya katılmaz.')
+ }else if(plan.chartTypes.length>1){
   table('Eş zamanlı orb aralıkları',['Başlangıç','Bitiş','Transit','Harita ve temaslar'],[80,80,86,283],true)
   for(const w of windows){
    const matches=Object.entries(w.charts).map(([key,items])=>labels.get(key)+' / '+items.map(x=>x.targetName+' '+x.aspectName).join(', '))
@@ -73,19 +99,19 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
   }
   lines.push('Zamanlar saniyeye yuvarlanır. Aynı saniyede başlayan ve biten aralıklar bir saniyeden kısadır.','Aynı transitin aynı kişiye ait en az iki haritada orb içinde kaldığı süreler. Sıfır orb dahil edilmez.')
  }
- for(const [index,col] of cols.entries()){
+ for(const col of cols){
   const items=grouped.get(col.key)
   let period
   if(!items.length){lines.push({title:col.label},'Seçilen aralıkta temas yok.');continue}
   for(const e of items){
    if(!period||period!==e.chartName){
     period=e.chartName||col.label
-    table(period,['Transit','Hedef','Açı / Orb','Giriş','Kesin saat','Çıkış','Faz / Hareket'],[69,68,83,73,77,73,86],index===0&&e===items[0])
+    table(period,['Transit','Hedef','Açı / Orb','Giriş','Kesin saat','Çıkış','Faz / Hareket'],[69,68,83,73,77,73,86],false)
    }
    lines.push({cells:[e.moverName,e.targetName,e.aspectName+' '+e.angle+'°\n'+e.orb+'°',
     e.startsAtContextStart&&e.orb?'Devam':when(e.orbEntry),
     e.exactTime==null?'Yok':when(e.exactTime)+(e.exactCount>1?'\n'+e.exactIndex+'/'+e.exactCount:''),
-    e.endsAtContextEnd&&e.orb?'Sürüyor':end(e.orbExit),e.phase+'\n'+e.motion],highlight:4})
+    e.endsAtContextEnd&&e.orb?'Sürüyor':end(e.orbExit),e.phase+'\n'+e.motion+(e.sampleTime!=null?'\n'+when(e.sampleTime):'')],highlight:4})
   }
  }
  const cfg=dialJob?.config;

@@ -93,19 +93,19 @@ export async function openMultiTransit(){
    const needsNatalAngles=targetIds.some(id=>id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex');
    const asc=needsNatalAngles?readPoint('axis:asc',natal,profile)[0]:0;
    if(!birthDate)throw Error(baseName+' için doğum tarihi eksik veya geçersiz. Kişiler menüsünde gün, ay ve yılı kontrol edin.');
-   if(from<natal)throw Error(baseName+' için yıllık profeksiyon doğumdan önce hesaplanamaz.');
+   if(from<natal)throw Error(baseName+' için 30° yıllık yöneltme doğumdan önce hesaplanamaz.');
    const contexts=[];
    let cursor=from,guard=0;
    while(cursor<to&&guard++<701){
     const prof=chartEngine.tlProfections(natal,cursor,birthDate,asc);
-    if(!prof||!Number.isFinite(prof.end)||prof.end<=cursor)throw Error('Yıllık profection dönemi hesaplanamadı.');
+    if(!prof||!Number.isFinite(prof.end)||prof.end<=cursor)throw Error('30° yıllık yöneltme dönemi hesaplanamadı.');
     const start=Math.max(from,prof.start),end=Math.min(to,prof.end),offset=prof.age*30;
     if(end>start)contexts.push({key:chart.id+':profection:'+prof.age,chartId:chart.id,
-     chartName:baseName+' · Profection '+prof.age,chartType:type,age:prof.age,from:start,to:end,
+     chartName:baseName+' · 30° Yıllık Yöneltme · Yaş '+prof.age,chartType:type,age:prof.age,from:start,to:end,
      readTarget:id=>{const v=readPoint(id,natal,profile);return [norm(v[0]+offset),0];}});
     cursor=prof.end;
    }
-   if(cursor<to)throw Error('Profection tarih aralığı tamamlanamadı.');
+   if(cursor<to)throw Error('30° yıllık yöneltme tarih aralığı tamamlanamadı.');
    return contexts;
   }
   if(type==='solar-return'||type==='lunar-return'){

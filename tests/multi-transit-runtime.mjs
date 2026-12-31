@@ -31,6 +31,14 @@ try{
  const arc=api.buildContexts(chart,'solar-arc',from,to,['planet:0','planet:1']);
  const arcMoon=arc[0].readTarget('planet:1',from)[0],progressedSun=api.readPoint('planet:0',chart.natal+(from-chart.natal)/365.2422,profile)[0];
  assert.ok(Math.abs(wrap(arcMoon-norm(api.readPoint('planet:1',chart.natal,profile)[0]+wrap(progressedSun-natalSun))))<1e-5);
+ for(const [date,natal,birthday] of [['01.01.2000',2451545,2451911],['29.02.2000',2451604,2451970]]){
+  const person={...chart,natal,p:{...profile,date}};
+  const dt=1/86400;
+  const periods=api.buildContexts(person,'profection',birthday-dt,birthday+dt,['planet:0']);
+  assert.deepEqual(periods.map(x=>[x.age,x.from,x.to]),[[0,birthday-dt,birthday],[1,birthday,birthday+dt]]);
+  assert.equal(api.buildContexts(person,'profection',birthday,birthday+dt,['planet:0'])[0].age,1);
+  assert.throws(()=>api.buildContexts(person,'profection',natal-dt,natal+dt,['planet:0']),/doğumdan önce/);
+ }
  const prof=api.buildContexts(chart,'profection',from,to,['planet:0','planet:1']);
  assert.ok(prof.length>=1);
  const profMoon=prof[0].readTarget('planet:1',from)[0];

@@ -48,25 +48,44 @@ export function layout(header,content,encode){
   if(table)columns()
  }
  start()
- for(const item of content){
+ const rowLines=(item,table)=>item.cells.map((v,i)=>split(v,table.widths[i]-12,9))
+ const lineCount=lines=>Math.max(1,...lines.map(a=>a.length))
+ for(const [position,item] of content.entries()){
   if(item?.title){
    section=item.title;table=null
-   if((item.newPage&&y>93)||y+100>790)start()
+   let firstHeight=0
+   if(item.widths){
+    firstHeight=21
+    for(let n=1;n<=(item.keepRows||1);n++){
+     const next=content[position+n]
+     if(!next?.cells)break
+     firstHeight+=lineCount(rowLines(next,item))*11+7
+    }
+   }
+   const need=13+split(section,525,14).length*19+5+firstHeight
+   if(y>93&&(item.newPage||y+Math.max(100,need)>790))start()
    else if(y>93)y+=13
    title(section)
    if(item.widths){table=item;columns()}
   }else if(item?.cells){
-   const lines=item.cells.map((v,i)=>split(v,table.widths[i]-12,9))
-   const height=Math.max(1,...lines.map(a=>a.length))*11+7
-   space(height)
-   if(index++%2===0)rect(33,y,529,height,'0.955 0.972 0.978')
-   let x=39
-   lines.forEach((list,i)=>{
-    list.forEach((s,j)=>text(x,y+12+j*11,s,9,i===item.highlight?teal:ink,i===item.highlight))
-    x+=table.widths[i]
-   })
-   if(item.bar!=null)rect(39,y+height-3,Math.round(item.bar*128),2,teal)
-   y+=height
+   const lines=rowLines(item,table),count=lineCount(lines)
+   // Keep regular rows together. Split oversized cells only at line boundaries.
+   if(index>0)space(count*11+7)
+   for(let offset=0;offset<count;){
+    const capacity=Math.floor((790-y-7)/11)
+    if(capacity<1)throw Error('PDF başlığı tablo için yeterli alan bırakmıyor.')
+    const take=Math.min(count-offset,capacity),height=take*11+7
+    if(index++%2===0)rect(33,y,529,height,'0.955 0.972 0.978')
+    let x=39
+    lines.forEach((list,i)=>{
+     list.slice(offset,offset+take).forEach((s,j)=>text(x,y+12+j*11,s,9,i===item.highlight?teal:ink,i===item.highlight))
+     x+=table.widths[i]
+    })
+    offset+=take
+    if(item.bar!=null&&offset===count)rect(39,y+height-3,Math.round(item.bar*128),2,teal)
+    y+=height
+    if(offset<count)space(18)
+   }
   }else if(item?.metrics){
    space(58)
    item.metrics.forEach(([label,v],i)=>{

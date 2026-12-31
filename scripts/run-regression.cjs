@@ -9,6 +9,7 @@ const allTests=[
   "tests/transit-checkpoint.mjs",
   "tests/transit-resume.mjs",
   "tests/transit-report.mjs",
+  "tests/transit-comparison-ui.mjs",
   "tests/pro-annual.mjs",
   "tests/pwa-update.cjs",
   "tests/pro-module.mjs",

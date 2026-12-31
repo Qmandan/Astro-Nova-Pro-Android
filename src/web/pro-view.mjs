@@ -39,7 +39,20 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  #proDialog #multiTransitPanel .scanCard{padding:8px;min-width:0}
  #proDialog .scanCard summary{font-size:14px}
  #proDialog .scanCard summary small{display:block;font-weight:400;opacity:.75;padding-left:14px}
+ #proDialog .transitCompare{width:100%;border-spacing:0;font-size:13px;text-align:left}
+ #proDialog .transitCompare th{position:sticky;top:0;background:Canvas;padding:8px;min-width:105px}
+ #proDialog .transitCompare td{padding:8px;vertical-align:top;white-space:pre-line;border-bottom:1px solid #84959555;overflow-wrap:anywhere}
  @media(max-width:650px){
+ #proDialog .transitCompare,#proDialog .transitCompare tbody{display:block}
+ #proDialog .transitCompare thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #proDialog .transitCompare tr{display:block;border:1px solid #84959566;border-radius:12px;margin:8px 0;overflow:hidden}
+ #proDialog .transitCompare td{display:block}
+ #proDialog .transitCompare td:nth-child(-n+2){background:#00897918;font-weight:600;border:0;padding:5px 10px}
+ #proDialog .transitCompare td:nth-child(n+3){border-left:4px solid var(--chart-color)}
+ #proDialog .transitCompare td:nth-child(n+3):before{display:block;content:attr(data-label);font-weight:650;margin-bottom:3px}
+ #proDialog .transitCompare td[data-empty]{display:none}
+ #proDialog .transitCompare td:last-child{border-bottom:0}
+
  #proDialog .transitList{display:block}
  #proDialog .transitList :is(thead,tbody){display:block}
  #proDialog .transitList thead tr{display:flex;overflow:auto}
