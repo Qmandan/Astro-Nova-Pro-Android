@@ -4,7 +4,7 @@ export function layout(header,content,encode){
  const pages=[]
  let page,y,section='',table,index=0
  const rect=(x,t,w,h,c)=>page.push(c+' rg '+x+' '+(842-t-h)+' '+w+' '+h+' re f')
- const text=(x,t,s,size=10,c=ink,bold=false)=>page.push('BT /F'+(bold?2:1)+' '+size+' Tf '+c+' rg '+x+' '+(842-t)+' Td <'+encode(String(s))+'> Tj ET')
+ const text=(x,t,s,size=10,c=ink,bold=false)=>page.push('BT /F'+(bold?2:1)+' '+size+' Tf '+c+' rg '+x+' '+(842-t)+' Td <'+encode(String(s),bold)+'> Tj ET')
  function split(value,width,size){
   const parts=[]
   for(let line of String(value).split('\n')){
