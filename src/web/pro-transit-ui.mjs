@@ -1,8 +1,9 @@
+import {mountBook} from './book-panel.mjs'
 import {saveReport} from './pro-report.mjs';
-import {transitReport,chartColumns,chartKey,timeOf} from './transit-report.mjs';
+import {sameScope,transitReport,chartColumns,chartKey,timeOf} from './transit-report.mjs';
 import {readTransit,saveTransit,forgetTransit} from './transit-checkpoint.mjs';
 import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
-import {transitAspects,transitChartTypes,validateMultiTransitPlan,buildTransitComparison} from '../api/multi-transit.mjs';
+import {transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
 
 const PROFILE_KEY='anova.multi-transit.profile.v1';
 const jdFromDate=value=>Date.parse(value+'T00:00:00Z')/86400000+2440587.5;
@@ -90,7 +91,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
  const controlCard=makeCard('6 · Tarih görünümü ve kayıtlı filtreler');
  const viewRow=document.createElement('div');viewRow.className='scanActions';controlCard.append(viewRow);
  const view=document.createElement('select');view.setAttribute('aria-label','Transit görünümü');
- for(const [v,label] of [['list','Kronolojik liste'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması']])view.add(new Option(label,v));
+ for(const [v,label] of [['list','Kronolojik liste'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması'],['overlap','Eş zamanlı orb aralıkları'],['activeDay','Seçili gün · orb içindeki haritalar']])view.add(new Option(label,v));
  const anchor=makeInput('date',(dialog.querySelector('#from')?.value||'2000-01-01').slice(0,10));
  anchor.setAttribute('aria-label','Takvim tarihi');
  const profileName=makeInput('text','');profileName.placeholder='Filtre kombinasyonuna ad ver';profileName.maxLength=60;
@@ -99,7 +100,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
  viewRow.append(view,anchor,profileName,profileSelect,save,load,remove);
  const actionRow=document.createElement('div');actionRow.className='scanActions';controlCard.append(actionRow);
  const run=makeButton('Transit analizini başlat',start);run.className='primary';
- const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();finished=false;active=null;forgetTransit().catch(()=>status('Kalıcı kayıt silinemedi.'));rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
+ const clear=makeButton('Sonuçları temizle',()=>{clearTimeout(autoTimer);stopWorker();personal.reset();finished=false;active=null;forgetTransit().catch(()=>status('Kalıcı kayıt silinemedi.'));rows=[];hasRun=false;render();status('Transit sonuçları temizlendi.');});
  const more=makeButton('Daha fazla sonuç',()=>{limit+=500;render();});more.hidden=true;
  const pause=makeButton('Duraklat',()=>{
   clearTimeout(autoTimer);stopWorker();hasRun=false;render();status('Duraklatıldı. Aynı filtrelerle devam edebilirsiniz.');
@@ -109,16 +110,20 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
  const pdf=makeButton('Tarihli PDF indir',async()=>{
   if(!finished||!active)return;
   try{
+   const extra=include.checked?personal.report():null;
+   if(!sameScope(active,getPlan()))throw Error('Kişi veya tarih değişti. Taramayı yenileyin.');
+   if(include.checked&&!sameScope(active,extra?.config))throw Error('Kişisel analiz tamamlanmadı. Günlük saat ve doğum verilerini kontrol edin.');
    const filename='Toplu-Tarama-'+new Date().toISOString().slice(0,10)+'-'+iso(active.from).slice(0,10)+'-'+iso(active.to-1/86400).slice(0,10)+'.pdf';
-   await saveReport(transitReport(active,rows,new Date(),getDialJob?.()),filename,panel);
+   await saveReport(transitReport(active,rows,new Date(),getDialJob?.(),extra),filename,panel);
   }catch(err){status('PDF oluşturulamadı · '+err.message)}
  });
  pdf.disabled=true;
+ const include=makeChoice(controlCard,'personal','Kişisel orta nokta analizini çalıştır ve PDF’ye ekle',false,'mtPersonal');
  actionRow.append(run,pause,resume,clear,more,pdf);
  for(const [title,n] of [['9 · Açılar',8],['29 · Dönüşler',28],['74 · Profeksiyon',73],['129 · Transitler',128],['137 · Döngüler',136]]){
   notes.append(makeButton(title,()=>{lesson(n);const d=dialog.querySelector('#lesson').closest('details');d.open=true;d.scrollIntoView()}));
  }
- const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. PDF tüm seçili haritaları ve tarih aralığını kapsar.';controlCard.append(guide);
+ const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. Tek PDF seçili haritaları, aynı kişiler ve dönem için tamamlanan kişisel analiz ile kadran taramasını içerir. Kişisel analizin günlük saati ve orbu üst bölümden ayarlanır.';controlCard.append(guide);
  const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
  const statusBox=document.createElement('div');statusBox.className='scanStatus';statusBox.setAttribute('role','status');controlCard.append(statusBox);
  const count=document.createElement('p');count.className='scanHint';controlCard.append(count);
@@ -181,7 +186,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
   if(view.value==='week'){const offset=(d.getUTCDay()+6)%7;from=start-offset;to=from+7;}
   else if(view.value==='month'){from=jdFromDate(value.slice(0,7)+'-01');const n=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));to=jdFromDate(n.toISOString().slice(0,10));}
   else if(view.value==='year'){from=jdFromDate(d.getUTCFullYear()+'-01-01');to=jdFromDate((d.getUTCFullYear()+1)+'-01-01');}
-  if(['day','week','month','year'].includes(view.value))return rows.filter(e=>{return e.orb===0?timeOf(e)>=from&&timeOf(e)<to:e.orbEntry<to&&e.orbExit>from;});
+  if(['day','activeDay','week','month','year'].includes(view.value))return rows.filter(e=>{return e.orb===0?timeOf(e)>=from&&timeOf(e)<to:e.orbEntry<to&&e.orbExit>from;});
   return rows;
  }
  function makeTable(data){
@@ -247,15 +252,18 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
  }
  function renderComparison(data){
   const cols=active?chartColumns(active):[],charts=cols.map(c=>c.key),labels=cols.map(c=>c.label);
-  const groups=buildTransitComparison(data.map(e=>({...e,chartKey:chartKey(e),targetName:e.targetName+(e.repeated?' '+e.exactIndex+'/'+e.exactCount:'')})));
+  const selectedDay=view.value==="activeDay"&&anchor.value?jdFromDate(anchor.value):null;
+  const overlap=view.value==='overlap';
+  const groups=overlap?simultaneousWindows(data):buildTransitComparison(data.map(e=>({...e,chartKey:chartKey(e),targetName:e.targetName+(e.repeated?' '+e.exactIndex+'/'+e.exactCount:'')})),selectedDay);
   const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
-  const head=document.createElement('tr');for(const label of ['Tarih','Transit',...labels]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
+  const head=document.createElement('tr');for(const label of [overlap?'Ortak aralık (UTC)':'Tarih','Transit',...labels]){const th=document.createElement('th');th.textContent=label;th.style.padding='6px';head.append(th);}
   const thead=document.createElement('thead');thead.append(head);table.append(thead);
   const body=document.createElement('tbody');
-  for(const g of groups){const tr=document.createElement('tr');const cells=[dateFromJD(g.day),g.moverName,...charts.map(k=>(g.charts[k]||[]).map(x=>x.targetName+' · '+x.aspectName+' ('+x.angle+'°)'+(x.exactTime===null?'':' · '+dateLabel(x.exactTime))).join(', ')||'—')];
+  if(overlap)count.textContent=groups.length+' ortak aralık · Aynı kişi ve transit için en az iki haritada süresi olan orb kesişimleri. Sıfır orb dahil değildir.';
+  for(const g of groups.slice(0,limit)){const tr=document.createElement('tr');const cells=[overlap?dateLabel(g.from)+' – '+dateLabel(Math.min(g.to,active.to-1/86400)):dateFromJD(g.day),g.moverName,...charts.map(k=>(g.charts[k]||[]).map(x=>x.targetName+' · '+x.aspectName+' ('+x.angle+'°)'+(overlap?'':x.exactTime===null?' · orb içinde':' · kesin '+dateLabel(x.exactTime))).join(', ')||'—')];
    for(const value of cells){const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:6px;border-bottom:1px solid #8799a055;vertical-align:top';tr.append(td);}body.append(tr);
   }
-  table.append(body);tableWrap.replaceChildren(table);more.hidden=true;
+  table.append(body);tableWrap.replaceChildren(table);more.hidden=groups.length<=limit;
  }
  function render(){
   const repeatedGroups=new Map();
@@ -263,7 +271,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
   for(const group of repeatedGroups.values()){group.sort((a,b)=>a.exactTime-b.exactTime);for(let i=0;i<group.length;i++){group[i].exactIndex=i+1;group[i].exactCount=group.length;group[i].repeated=group.length>1;}}
   pdf.disabled=!finished||!active;const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
   drawGraph(data);renderCalendar();
-  if(view.value==='compare')renderComparison(data);else makeTable(data);
+  if(['compare','activeDay','overlap'].includes(view.value))renderComparison(data);else makeTable(data);
  }
  function changed(){
   if(panel.hidden)return;
@@ -299,6 +307,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
     if(saved?.key!==key){status('Bu seçimlere ait kayıt bulunamadı.');return;}
     rows=saved.rows;render();
    }
+   if(include.checked)personal.start();
    let pending=Promise.resolve(),writeFailed=false;
    const w=worker=new Worker(new URL('./pro-transit-worker.mjs',import.meta.url),{type:'module'});
    w.onerror=e=>{if(w===worker){worker=null;render();status('Transit işçisi hata verdi · '+(e.message||'bilinmeyen hata')+' · görünen kayıtlar kısmi olabilir.');}};
@@ -343,7 +352,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
   if(selectedName&&profiles[selectedName])profileSelect.value=selectedName;
  }
  function currentProfile(){
-  const {charts,...plan}=makePlan();return {...plan,chartIds:charts.map(c=>c.id)};
+  const {charts,...plan}=makePlan();return {...plan,personal:personal.settings(),include:include.checked,chartIds:charts.map(c=>c.id)};
  }
  function saveProfile(){
   try{
@@ -356,12 +365,15 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
   try{
    const name=profileSelect.value,p=profiles[name];if(!p)throw Error('Yüklenecek kayıtlı filtre seç.');
    const charts=new Set(p.chartIds||p.charts?.map(c=>c.id)||[]);
+   const available=new Set([...dialog.querySelectorAll('[data-chart]')].map(el=>el.value));
+   if(!charts.size||[...charts].some(id=>!available.has(id)))throw Error('Kayıtlı kişilerin tamamı açık değil. Mevcut seçimler korundu.');
    for(const input of dialog.querySelectorAll('[data-chart]'))input.checked=charts.has(input.value);
    if(Number.isFinite(p.from))dialog.querySelector('#from').value=iso(p.from);
    if(Number.isFinite(p.to))dialog.querySelector('#to').value=iso(p.to-1/86400);
    const apply=(selector,values)=>{const set=new Set(values||[]);for(const input of panel.querySelectorAll(selector))input.checked=set.has(input.value);};
    apply('[data-mt-chart-type]',p.chartTypes);apply('[data-mt-mover]',p.moverIds);apply('[data-mt-target]',p.targetIds);apply('[data-mt-aspect]',p.aspectIds);
    for(const [id,input] of orbInputs)input.value=String(p.orbs?.[id]??1);
+   personal.restore(p.personal);include.checked=!!p.include;
    moverOrbs=structuredClone(p.moverOrbs||{});profileName.value=name;renderCustomOrbs();hasRun=true;changed();status('“'+name+'” filtresi yüklendi.');
   }catch(e){status(e.message||'Transit filtresi yüklenemedi.');}
  }
@@ -376,6 +388,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,le
  dialog.addEventListener('change',e=>{if(e.target.matches('[data-chart],#from,#to'))changed()});
  view.onchange=render;anchor.onchange=render;
  readProfiles();renderProfileOptions();
+ const personal=mountBook(panel,dialog,getPlan,stamp);
  render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
- return Object.freeze({start,stop:()=>{clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
+ return Object.freeze({start,stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
 }

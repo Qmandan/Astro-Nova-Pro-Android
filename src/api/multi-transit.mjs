@@ -105,10 +105,16 @@ export function scanAspectPasses({readMover,readTarget,from,to,angle,orb=1,step=
  return passes;
 }
 
-export function buildTransitComparison(events){
+export function buildTransitComparison(events,selectedDay=null){
  const groups=new Map();
  for(const event of events||[]){
-  const day=Math.floor((event.exactTime??event.orbEntry)+0.5)-0.5;
+  if(selectedDay!==null){
+   const overlaps=event.orbEntry===event.orbExit?
+    event.orbEntry>=selectedDay&&event.orbEntry<selectedDay+1:
+    event.orbEntry<selectedDay+1&&event.orbExit>selectedDay;
+   if(!overlaps)continue;
+  }
+  const day=selectedDay??Math.floor((event.exactTime??event.orbEntry)+0.5)-0.5;
   const key=[day,event.moverId].join('|');
   if(!groups.has(key))groups.set(key,{day,moverId:event.moverId,moverName:event.moverName,charts:{},chartLabels:{}});
   const group=groups.get(key),chartKey=event.chartKey||event.chartName;
@@ -223,4 +229,39 @@ export function scanAspectPassesBatch({readMover,readTarget,from,to,aspects,step
   }
   return {aspectId:config.id,passes};
  });
+}
+
+
+// Each sweep belongs to one birth record and one moving body.
+// A repeated exact hit inside one uninterrupted orb contributes one interval.
+export function simultaneousWindows(rows){
+ const buckets=new Map(),windows=[]
+ for(const r of rows){
+  if(!(r.orbExit>r.orbEntry))continue
+  const key=JSON.stringify([r.chartId,r.moverId])
+  if(!buckets.has(key))buckets.set(key,new Map())
+  const id=JSON.stringify([r.chartType,r.targetId,r.aspectId,r.orbEntry,r.orbExit])
+  buckets.get(key).set(id,r)
+ }
+ for(const unique of buckets.values()){
+  const edges=[]
+  for(const r of unique.values())edges.push([r.orbEntry,true,r],[r.orbExit,false,r])
+  edges.sort((a,b)=>a[0]-b[0])
+  const current=new Set()
+  let prev
+  for(const [time,enter,r] of edges){
+   if(time>prev&&current.size>1){
+    const charts={}
+    for(const item of current){
+     const id=JSON.stringify([item.chartId,item.chartType])
+     ;(charts[id]??=[]).push(item)
+    }
+    if(Object.keys(charts).length>1)windows.push({from:prev,to:time,moverName:r.moverName,charts})
+   }
+   if(enter)current.add(r)
+   else current.delete(r)
+   prev=time
+  }
+ }
+ return windows.sort((a,b)=>a.from-b.from||a.to-b.to)
 }

@@ -19,3 +19,9 @@ for(const method of ['Transit','Solar Arc']){
  const encoded=Buffer.from(title.replace('ı','ý'),'latin1').toString('hex').toUpperCase();
  assert.ok(Buffer.from(both).toString().includes(encoded));
 }
+const extra={config:plan,lines:['PERSONAL_TEST']}
+const hasExtra=cfg=>Buffer.from(transitReport(plan,[],new Date(),null,{...extra,config:cfg})).toString().includes(Buffer.from('PERSONAL_TEST').toString('hex').toUpperCase())
+assert.ok(hasExtra(plan))
+assert.ok(!hasExtra({...plan,to:plan.to+1}))
+assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],p:{lat:40,lon:27}}]}))
+assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))

@@ -62,3 +62,24 @@ const comparison=buildTransitComparison([
 assert.equal(comparison.length,1);
 assert.deepEqual(Object.keys(comparison[0].charts).sort(),['Natal','Solar Return']);
 console.log('Multi-transit exact aspects PASS · orb boundaries, repeated retrograde hits, batch search, plan validation and comparison');
+
+{
+ const {buildTransitComparison}=await import('../src/api/multi-transit.mjs')
+ const event={moverId:'planet:6',moverName:'Satürn',chartKey:'natal',orbEntry:100.5,orbExit:104.5,exactTime:103.2}
+ const second={...event,chartKey:'solar',exactTime:101.4}
+ const day=buildTransitComparison([event,second],102.5)
+ assert.equal(day.length,1)
+ assert.deepEqual(Object.keys(day[0].charts),['natal','solar'])
+ assert.equal(buildTransitComparison([event],104.5).length,0)
+ assert.equal(buildTransitComparison([event,second]).length,2)
+}
+{
+ const {simultaneousWindows}=await import('../src/api/multi-transit.mjs')
+ const a={chartId:'a',chartType:'natal',moverId:'sun',targetId:'venus',orbEntry:0,orbExit:6}
+ const b={...a,chartType:'solar-return',orbEntry:2,orbExit:7}
+ const c={...a,chartType:'solar-arc',orbEntry:3,orbExit:4}
+ const windows=simultaneousWindows([a,b,c,{...a,exactTime:5}])
+ assert.deepEqual(windows.map(w=>[w.from,w.to,Object.values(w.charts).flat().length]),[[2,3,2],[3,4,3],[4,6,2]])
+ for(const change of [{chartId:'b'},{moverId:'mars'},{orbEntry:6},{orbExit:2},{chartType:'natal'}])
+  assert.equal(simultaneousWindows([a,{...b,...change}]).length,0)
+}

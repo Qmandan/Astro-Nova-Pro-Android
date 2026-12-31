@@ -8,6 +8,11 @@ function build(out=target){
  for(const f of files(source)){if(f==='sw.js')continue;const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(source,f),dest);}
  fs.mkdirSync(path.join(out,'api'),{recursive:true});
  for(const f of files(path.join(root,'src/api')).filter(f=>f.endsWith('.mjs')))fs.copyFileSync(path.join(root,'src/api',f),path.join(out,'api',f));
+ // Web modules move up one directory in the built app, alongside api/.
+ for(const f of ['pro-transit-ui.mjs','transit-report.mjs']){
+  const file=path.join(out,f);
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replaceAll("from '../api/","from './api/"));
+ }
  for(const f of ['axis-midpoints.mjs','axis-pictures.mjs']){
   const target=path.join(out,'api',f);
   if(fs.existsSync(target)){
