@@ -94,3 +94,12 @@ for(const orb of [0,5e-7,1]){
  assert.ok(Math.abs(single[0].exactTimes[0])<1e-9);
  if(orb>0){assert.ok(single[0].orbEntry<0);assert.ok(single[0].orbExit>0);}
 }
+
+{
+ const {numberTransitRepeats}=await import('../src/api/multi-transit.mjs');
+ const base={chartId:'a',chartKey:'period1',moverId:'mercury',targetId:'sun',aspectId:'square'};
+ const rows=[{...base,exactTime:30},{...base,exactTime:10},{...base,exactTime:20},{...base,chartKey:'period2',exactTime:40},{...base,exactTime:null}];
+ numberTransitRepeats(rows);
+ assert.deepEqual(rows.slice(0,4).map(r=>[r.exactIndex,r.exactCount,r.repeated]),[[3,3,true],[1,3,true],[2,3,true],[1,1,false]]);
+ assert.equal(rows[4].exactIndex,undefined);
+}

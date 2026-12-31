@@ -338,9 +338,6 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   pdf.hidden=!finished
   more.hidden=true
 
-  const repeatedGroups=new Map();
-  for(const e of rows)if(e.exactTime!==null){const key=[chartKey(e),e.moverId,e.targetId,e.aspectId].join('|');if(!repeatedGroups.has(key))repeatedGroups.set(key,[]);repeatedGroups.get(key).push(e);}
-  for(const group of repeatedGroups.values()){group.sort((a,b)=>a.exactTime-b.exactTime);for(let i=0;i<group.length;i++){group[i].exactIndex=i+1;group[i].exactCount=group.length;group[i].repeated=group.length>1;}}
   pdf.disabled=!finished||!active;const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
   if(!rows.length){tableWrap.replaceChildren();return;}
   drawGraph(data);renderCalendar();

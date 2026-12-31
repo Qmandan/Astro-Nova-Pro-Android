@@ -1,5 +1,5 @@
 import {openMultiTransit,transitMovers,transitTargetExtras} from './api/pro-transit.mjs';
-import {scanAspectPassesBatch,transitAspects,validateMultiTransitPlan,multiTransitTaskCount} from './api/multi-transit.mjs';
+import {numberTransitRepeats,scanAspectPassesBatch,transitAspects,validateMultiTransitPlan,multiTransitTaskCount} from './api/multi-transit.mjs';
 
 self.onmessage=async({data:{plan,resume=0}})=>{
  let api;
@@ -105,6 +105,7 @@ self.onmessage=async({data:{plan,resume=0}})=>{
       else rows.push({...base,exactTime:null,exactIndex:0,phase:pass.phase,motion:pass.motion,relativeSpeed:null});
      }
     }
+    numberTransitRepeats(rows);
     self.postMessage({batch:rows,pair,done,total});
    }
   }

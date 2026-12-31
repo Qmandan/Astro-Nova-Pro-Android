@@ -217,3 +217,19 @@ export function simultaneousWindows(rows){
  }
  return windows.sort((a,b)=>a.from-b.from||a.to-b.to)
 }
+
+// Number exact contacts within a single chart period, mover, target and aspect.
+export function numberTransitRepeats(rows){
+ const groups=new Map();
+ for(const row of rows){
+  if(!Number.isFinite(row.exactTime))continue;
+  const key=JSON.stringify([row.chartId,row.chartKey,row.moverId,row.targetId,row.aspectId]);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(row);
+ }
+ for(const group of groups.values()){
+  group.sort((a,b)=>a.exactTime-b.exactTime);
+  group.forEach((row,i)=>{row.exactIndex=i+1;row.exactCount=group.length;row.repeated=group.length>1;});
+ }
+ return rows;
+}
