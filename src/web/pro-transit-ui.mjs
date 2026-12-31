@@ -12,7 +12,7 @@ const dateFromJD=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10)
 const utcDay=jd=>Math.floor(jd+0.5)-0.5;
 const unique=(xs)=>[...new Set(xs)];
 
-export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection,getDialJob}){
+export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection,getDialJob,searchCities}){
  const dateLabel=jd=>stamp(jd);
  const panel=document.createElement('section');panel.id='multiTransitPanel';
  panel.style.marginTop='10px';
@@ -45,15 +45,26 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const chartTypesRoot=document.createElement('div');chartTypesRoot.className='scanGrid';chartCard.append(chartTypesRoot)
  for(const type of transitChartTypes)makeChoice(chartTypesRoot,type.id,type.name,type.id==='natal','mtChartType')
  const returnInputs=new Map();
- for(const type of ['solar-return','lunar-return']){
+ for(const chart of uniqueCharts)for(const type of ['solar-return','lunar-return']){
   const group=document.createElement('fieldset'),legend=document.createElement('legend');
-  legend.textContent=(type==='solar-return'?'Solar Return':'Lunar Return')+' konumu';group.append(legend);
-  const custom=makeInput('checkbox',''),lat=makeInput('number','',-89.999,89.999,'any'),lon=makeInput('number','',-180,180,'any');
-  for(const [input,label] of [[custom,'Doğum konumu yerine özel konum'],[lat,'Enlem (−90 ile 90 arası)'],[lon,'Boylam (−180 ile 180 arası)']]){
-   const wrap=document.createElement('label');wrap.append(document.createTextNode(label+' '),input);group.append(wrap);
-  }
-  lat.disabled=lon.disabled=true;custom.addEventListener('change',()=>{lat.disabled=lon.disabled=!custom.checked;});
-  chartCard.append(group);returnInputs.set(type,{custom,lat,lon});
+  legend.textContent=chart.name+' · '+(type==='solar-return'?'Solar Return':'Lunar Return');group.append(legend);
+  const mode=document.createElement('select');
+  for(const [value,label] of [['birth','Doğum yeri'],['city','Şehir seç'],['manual','Manuel koordinat']])mode.append(new Option(label,value));
+  const query=makeInput('search',''),results=document.createElement('div'),lat=makeInput('number','',-89.999,89.999,'any'),lon=makeInput('number','',-180,180,'any');
+  query.placeholder='Şehir ara';query.setAttribute('aria-label',legend.textContent+' şehir ara');
+  let city=null,seq=0;
+  const manual=document.createElement('div');
+  for(const [input,label] of [[lat,'Enlem'],[lon,'Boylam']]){const wrap=document.createElement('label');wrap.append(document.createTextNode(label+' '),input);manual.append(wrap);}
+  function sync(){query.hidden=mode.value!=='city';results.hidden=query.hidden;manual.hidden=mode.value!=='manual';}
+  mode.addEventListener('change',()=>{seq++;results.replaceChildren();sync();});
+  query.oninput=async()=>{const token=++seq;city=null;results.replaceChildren();if(query.value.trim().length<2)return;
+   try{const rows=await searchCities(query.value);if(token!==seq||!query.isConnected)return;
+    for(const [name,country,region,a,b] of rows){const label=[name,region,country].filter(Boolean).join(' · ');results.append(makeButton(label,()=>{seq++;city={lat:Number(a),lon:Number(b),name:label};query.value=label;results.replaceChildren();changed();}));}
+    if(!rows.length)results.textContent='Şehir bulunamadı.';
+   }catch{if(token===seq)results.textContent='Şehir araması kullanılamıyor. Manuel koordinat seçebilirsiniz.';}
+  };
+  group.append(mode,query,results,manual);sync();chartCard.append(group);
+  returnInputs.set(JSON.stringify([chart.id,type]),{chart,type,mode,lat,lon,getCity:()=>city,restore(loc){seq++;city=loc?.name?loc:null;mode.value=city?'city':loc?'manual':'birth';query.value=city?.name||'';lat.value=loc?.lat??'';lon.value=loc?.lon??'';results.replaceChildren();sync();}});
  }
  const [pointCard,pointInfo]=fold('Gezegenler ve noktalar')
  const search=makeInput('search','')
@@ -214,10 +225,10 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    orbs:Object.fromEntries([...orbInputs].map(([id,input])=>[id,input.valueAsNumber])),
    moverOrbs:JSON.parse(JSON.stringify(moverOrbs))};
   plan.returnLocations={};
-  for(const [type,{custom,lat,lon}] of returnInputs)if(custom.checked&&plan.chartTypes.includes(type)){
-   const a=lat.valueAsNumber,b=lon.valueAsNumber;
-   if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>=90||Math.abs(b)>180)throw Error('Dönüş haritası için geçerli enlem ve boylam girin.');
-   plan.returnLocations[type]={lat:a,lon:b};
+  for(const {chart,type,mode,lat,lon,getCity} of returnInputs.values())if(mode.value!=='birth'&&plan.chartTypes.includes(type)&&plan.charts.some(c=>c.id===chart.id)){
+   const loc=mode.value==='city'?getCity():{lat:lat.valueAsNumber,lon:lon.valueAsNumber};
+   if(!loc||!Number.isFinite(loc.lat)||!Number.isFinite(loc.lon)||Math.abs(loc.lat)>=90||Math.abs(loc.lon)>180)throw Error(chart.name+' için geçerli dönüş konumu seçin.');
+   plan.returnLocations[chart.id]??={};plan.returnLocations[chart.id][type]=loc;
   }
   const moverSet=new Set(moverEntries.map(x=>x.id)),targetSet=new Set(targetEntries.map(x=>x.id));
   validateMultiTransitPlan(plan,{moverIds:moverSet,targetIds:targetSet});
@@ -444,7 +455,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    const apply=(selector,values)=>{const set=new Set(values||[]);for(const input of panel.querySelectorAll(selector))input.checked=set.has(input.value);};
    apply('[data-mt-chart-type]',p.chartTypes);apply('[data-mt-mover]',p.moverIds);apply('[data-mt-target]',p.targetIds);apply('[data-mt-aspect]',p.aspectIds);
    for(const [id,input] of orbInputs)input.value=String(p.orbs?.[id]??1);
-   for(const [type,{custom,lat,lon}] of returnInputs){const loc=p.returnLocations?.[type];custom.checked=!!loc;lat.disabled=lon.disabled=!loc;lat.value=loc?.lat??'';lon.value=loc?.lon??'';}
+   for(const {chart,type,restore} of returnInputs.values())restore(p.returnLocations?.[chart.id]?.[type]||p.returnLocations?.[type]);
    personal.restore(p.personal);include.checked=!!p.include;
    moverOrbs=structuredClone(p.moverOrbs||{});
    search.value='';search.oninput();refreshSelection?.();renderCustomOrbs()

@@ -109,7 +109,7 @@ export async function openMultiTransit(){
    return contexts;
   }
   if(type==='solar-return'||type==='lunar-return'){
-   const location=returnLocations[type];
+   const location=returnLocations[chart.id]?.[type]||returnLocations[type];
    const returnProfile=location?{...profile,...location}:profile;
    if(location&&(!Number.isFinite(location.lat)||!Number.isFinite(location.lon)||Math.abs(location.lat)>=90||Math.abs(location.lon)>180))throw Error('Dönüş haritası konumu geçersiz.');
    const bodyId=type==='solar-return'?'planet:0':'planet:1';
@@ -132,7 +132,7 @@ export async function openMultiTransit(){
     if(end<=from||start>=to)continue;
     const root=start;
     contexts.push({key:chart.id+':'+type+':'+root.toFixed(6),chartId:chart.id,
-     chartName:baseName+' · '+(type==='solar-return'?'Solar Return':'Lunar Return')+' · '+jdDate(root)+(location?' · '+location.lat+'°, '+location.lon+'°':' · Doğum konumu'),
+     chartName:baseName+' · '+(type==='solar-return'?'Solar Return':'Lunar Return')+' · '+jdDate(root)+(location?' · '+(location.name||location.lat+'°, '+location.lon+'°'):' · Doğum konumu'),
      chartType:type,returnJD:root,from:Math.max(from,start),to:Math.min(to,end),
      readTarget:id=>staticReader(id,root,returnProfile)});
    }

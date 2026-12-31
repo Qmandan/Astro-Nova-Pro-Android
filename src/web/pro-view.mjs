@@ -20,7 +20,7 @@ function profileNatal(chart){
 }
 const fromInput=value=>Date.parse(value+'Z')/86400000+2440587.5
 
-export async function show(natal,transit,status,availableCharts=[]){
+export async function show(natal,transit,status,availableCharts=[],searchCities){
  if(document.getElementById('proDialog'))return
  const dialog=document.createElement('dialog')
  dialog.id='proDialog'
@@ -322,7 +322,7 @@ export async function show(natal,transit,status,availableCharts=[]){
   sections[0].after(dateBlock)
   const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sections[0]&&x!==dateBlock)]
   dialOnly.push(get('dialActions'))
-  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:planCheck,getDialJob:()=>job})
+  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:planCheck,getDialJob:()=>job,searchCities})
   const shortcuts=document.createElement('div')
  const nowButton=document.createElement('button')
  nowButton.textContent='Şimdi'
