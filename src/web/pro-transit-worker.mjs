@@ -10,7 +10,7 @@ self.onmessage=async({data:{plan,resume=0}})=>{
   api=await openMultiTransit();
   const contexts=[],contextTotal=plan.charts.length*plan.chartTypes.length;let contextDone=0;
   for(const chart of plan.charts)for(const type of plan.chartTypes){
-   contexts.push(...api.buildContexts(chart,type,plan.from,plan.to,plan.targetIds));
+   contexts.push(...api.buildContexts(chart,type,plan.from,plan.to,plan.targetIds,plan.returnLocations));
    self.postMessage({stage:{done:++contextDone,total:contextTotal,chartName:chart.name,type}});
   }
   if(!contexts.length)throw Error('Seçilen tarih aralığında analiz edilecek harita oluşmadı.');

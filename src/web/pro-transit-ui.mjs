@@ -44,6 +44,17 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const [chartCard,chartInfo]=fold('Harita türleri')
  const chartTypesRoot=document.createElement('div');chartTypesRoot.className='scanGrid';chartCard.append(chartTypesRoot)
  for(const type of transitChartTypes)makeChoice(chartTypesRoot,type.id,type.name,type.id==='natal','mtChartType')
+ const returnInputs=new Map();
+ for(const type of ['solar-return','lunar-return']){
+  const group=document.createElement('fieldset'),legend=document.createElement('legend');
+  legend.textContent=(type==='solar-return'?'Solar Return':'Lunar Return')+' konumu';group.append(legend);
+  const custom=makeInput('checkbox',''),lat=makeInput('number','',-89.999,89.999,'any'),lon=makeInput('number','',-180,180,'any');
+  for(const [input,label] of [[custom,'Doğum konumu yerine özel konum'],[lat,'Enlem (−90 ile 90 arası)'],[lon,'Boylam (−180 ile 180 arası)']]){
+   const wrap=document.createElement('label');wrap.append(document.createTextNode(label+' '),input);group.append(wrap);
+  }
+  lat.disabled=lon.disabled=true;custom.addEventListener('change',()=>{lat.disabled=lon.disabled=!custom.checked;});
+  chartCard.append(group);returnInputs.set(type,{custom,lat,lon});
+ }
  const [pointCard,pointInfo]=fold('Gezegenler ve noktalar')
  const search=makeInput('search','')
  search.placeholder='Gezegen, aks veya ev ara';search.setAttribute('aria-label',search.placeholder);search.style.width='100%'
@@ -202,6 +213,12 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    targetIds:selected('[data-mt-target]'),aspectIds:selected('[data-mt-aspect]'),
    orbs:Object.fromEntries([...orbInputs].map(([id,input])=>[id,input.valueAsNumber])),
    moverOrbs:JSON.parse(JSON.stringify(moverOrbs))};
+  plan.returnLocations={};
+  for(const [type,{custom,lat,lon}] of returnInputs)if(custom.checked&&plan.chartTypes.includes(type)){
+   const a=lat.valueAsNumber,b=lon.valueAsNumber;
+   if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>=90||Math.abs(b)>180)throw Error('Dönüş haritası için geçerli enlem ve boylam girin.');
+   plan.returnLocations[type]={lat:a,lon:b};
+  }
   const moverSet=new Set(moverEntries.map(x=>x.id)),targetSet=new Set(targetEntries.map(x=>x.id));
   validateMultiTransitPlan(plan,{moverIds:moverSet,targetIds:targetSet});
   return plan;
@@ -427,6 +444,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    const apply=(selector,values)=>{const set=new Set(values||[]);for(const input of panel.querySelectorAll(selector))input.checked=set.has(input.value);};
    apply('[data-mt-chart-type]',p.chartTypes);apply('[data-mt-mover]',p.moverIds);apply('[data-mt-target]',p.targetIds);apply('[data-mt-aspect]',p.aspectIds);
    for(const [id,input] of orbInputs)input.value=String(p.orbs?.[id]??1);
+   for(const [type,{custom,lat,lon}] of returnInputs){const loc=p.returnLocations?.[type];custom.checked=!!loc;lat.disabled=lon.disabled=!loc;lat.value=loc?.lat??'';lon.value=loc?.lon??'';}
    personal.restore(p.personal);include.checked=!!p.include;
    moverOrbs=structuredClone(p.moverOrbs||{});
    search.value='';search.oninput();refreshSelection?.();renderCustomOrbs()

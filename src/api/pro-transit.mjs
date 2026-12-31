@@ -66,7 +66,7 @@ export async function openMultiTransit(){
   return result;
  }
  function staticReader(id,jd,profile){const v=readPoint(id,jd,profile);return [v[0],0];}
- function buildContexts(chart,type,from,to,targetIds){
+ function buildContexts(chart,type,from,to,targetIds,returnLocations={}){
   if(!chart||!Number.isFinite(chart.natal)||!chart.p)throw Error('Harita doğum verisi eksik: '+(chart?.name||chart?.id||'Harita'));
   if(![from,to].every(Number.isFinite)||!(from<to))throw Error('Transit tarih aralığı geçersiz.');
   const profile=chart.p,natal=chart.natal,baseName=chart.name||chart.id;
@@ -109,6 +109,9 @@ export async function openMultiTransit(){
    return contexts;
   }
   if(type==='solar-return'||type==='lunar-return'){
+   const location=returnLocations[type];
+   const returnProfile=location?{...profile,...location}:profile;
+   if(location&&(!Number.isFinite(location.lat)||!Number.isFinite(location.lon)||Math.abs(location.lat)>=90||Math.abs(location.lon)>180))throw Error('Dönüş haritası konumu geçersiz.');
    const bodyId=type==='solar-return'?'planet:0':'planet:1';
    const natalBody=readPoint(bodyId,natal,profile);
    const period=type==='solar-return'?365.2422:27.321661;
@@ -129,9 +132,9 @@ export async function openMultiTransit(){
     if(end<=from||start>=to)continue;
     const root=start;
     contexts.push({key:chart.id+':'+type+':'+root.toFixed(6),chartId:chart.id,
-     chartName:baseName+' · '+(type==='solar-return'?'Solar Return':'Lunar Return')+' · '+jdDate(root),
+     chartName:baseName+' · '+(type==='solar-return'?'Solar Return':'Lunar Return')+' · '+jdDate(root)+(location?' · '+location.lat+'°, '+location.lon+'°':' · Doğum konumu'),
      chartType:type,returnJD:root,from:Math.max(from,start),to:Math.min(to,end),
-     readTarget:id=>staticReader(id,root,profile)});
+     readTarget:id=>staticReader(id,root,returnProfile)});
    }
    if(!contexts.length)throw Error('Seçilen tarih aralığı için dönüş haritası üretilemedi.');
    return contexts;

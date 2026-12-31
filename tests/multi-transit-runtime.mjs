@@ -39,6 +39,10 @@ try{
  const solarSun=api.readPoint('planet:0',solar[0].returnJD,profile)[0];
  assert.ok(Math.abs(wrap(solarSun-natalSun))<1e-5,'Solar Return exact solar longitude');
  assert.ok(Number.isFinite(solar[0].readTarget('planet:1',from)[0]));
+ const relocated=api.buildContexts(chart,'solar-return',from,to,['axis:asc'],{'solar-return':{lat:51.5,lon:-0.12}});
+ assert.equal(relocated[0].returnJD,solar[0].returnJD);
+ assert.ok(Math.abs(wrap(relocated[0].readTarget('axis:asc',from)[0]-api.readPoint('axis:asc',solar[0].returnJD,{...profile,lat:51.5,lon:-0.12})[0]))<1e-8);
+ assert.throws(()=>api.buildContexts(chart,'solar-return',from,to,['axis:asc'],{'solar-return':{lat:90,lon:0}}),/konumu geçersiz/);
  const lunar=api.buildContexts(chart,'lunar-return',from,to,['planet:0','planet:1']);
  assert.ok(lunar.length>=1);
  const lunarMoon=api.readPoint('planet:1',lunar[0].returnJD,profile)[0];
