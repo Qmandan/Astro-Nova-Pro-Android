@@ -129,7 +129,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
   try{
    const date=new Date().toISOString().slice(0,10)
    const lines=reportLines()
-   await saveReport(makeTextPDF(['Astro Nova Pro / Kişisel analiz / '+date,stamp(plan.from)+' - '+stamp(plan.to-1/86400),dialLabel()+' / '+clock.value+' UTC / orb '+plan.orb+" dakika"],[{title:'Kişisel analiz'},...lines]),'Analiz-'+date+'.pdf',box)
+   status.textContent=await saveReport(makeTextPDF(['Astro Nova Pro / Kişisel analiz / '+date,stamp(plan.from)+' - '+stamp(plan.to-1/86400),dialLabel()+' / '+clock.value+' UTC / orb '+plan.orb+" dakika"],[{title:'Kişisel analiz'},...lines]),'Analiz-'+date+'.pdf',box)
   }catch(e){status.textContent=e.message}
  }
  return {

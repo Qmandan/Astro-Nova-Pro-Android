@@ -414,7 +414,7 @@ export async function show(natal,transit,status,availableCharts=[]){
   try{
    const plan=job.config,selected=rows()
    const data=makeScanPDF({charts:plan.charts,methods:plan.methods,from:plan.from,to:plan.to,targetCount:plan.targetIds.length,targetIds:plan.targetIds,targetNames:plan.targetIds.map(id=>bodies.find(b=>b.id===id)?.name||id),done:job.done,total:job.total,dials:plan.dials,rows:selected,birthStatus:plan.charts.map(c=>c.birthStatus).filter(Boolean).join(' / ')})
-   await saveReport(data,'Astro-Nova-Kadran-'+new Date().toISOString().slice(0,10)+'-'+iso(plan.from).slice(0,10)+'.pdf',dialog)
+   state(await saveReport(data,'Astro-Nova-Kadran-'+new Date().toISOString().slice(0,10)+'-'+iso(plan.from).slice(0,10)+'.pdf',dialog))
   }catch(e){state('PDF hatası · '+e.message)}
  }
  get('print').onclick=()=>{

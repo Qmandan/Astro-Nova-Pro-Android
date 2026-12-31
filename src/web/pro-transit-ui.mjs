@@ -153,7 +153,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    if(!sameScope(active,getPlan()))throw Error('Kişi veya tarih değişti. Taramayı yenileyin.');
    if(include.checked&&!sameScope(active,extra?.config))throw Error('Kişisel analiz tamamlanmadı. Günlük saat ve doğum verilerini kontrol edin.');
    const first=iso(active.from).slice(0,10),last=iso(active.to-1/86400).slice(0,10);const filename='Transit-Analizi-'+first+(last===first?'':'_'+last)+'.pdf';
-   await saveReport(transitReport(active,rows,new Date(),getDialJob?.(),extra),filename,panel);
+   status(await saveReport(transitReport(active,rows,new Date(),getDialJob?.(),extra),filename,panel));
   }catch(err){status('PDF oluşturulamadı · '+err.message)}
  });
  pdf.disabled=true;

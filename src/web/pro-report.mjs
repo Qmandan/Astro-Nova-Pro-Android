@@ -64,10 +64,20 @@ export async function saveReport(bytes,filename,parent){
    reader.onerror=()=>reject(reader.error);
    reader.readAsDataURL(blob);
   });
-  await plugin.save({content,filename});
-  return;
+  let saved;
+  try {
+   saved=await plugin.save({content,filename});
+  } catch(error) {
+   if(error.code!=='CHOOSE_FOLDER'||!globalThis.confirm(error.message+' Dosya seçiciyi açmak ister misiniz?'))throw error;
+   saved=await plugin.save({content,filename,chooseFolder:true});
+  }
+  if(saved?.bytes!==bytes.byteLength)throw Error('PDF dosya boyutu doğrulanamadı.');
+  const message='PDF kaydedildi · '+saved.folder+' / '+(saved.name||filename)+' · '+Math.ceil(saved.bytes/1024)+' KB';
+  globalThis.alert(message);
+  return message;
  }
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename;parent.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ return 'İndirme başlatıldı · '+filename;
 }

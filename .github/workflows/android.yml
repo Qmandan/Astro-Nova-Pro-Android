@@ -1,19 +1,32 @@
 name: Android APK and AAB
 on:
-  push:
-    branches: ['fix/astro-priority-110']
   workflow_dispatch:
     inputs:
+      approved_web_sha:
+        description: "Web üzerinde test edip onayladığınız main sürümünün tam commit SHA değeri"
+        type: string
+        required: true
       signed_release:
         description: "Kalıcı anahtarla imzalı APK/AAB"
         type: boolean
         default: false
 permissions:
   contents: read
+  deployments: read
 jobs:
   android:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved_web_sha == github.sha
     runs-on: ubuntu-latest
     steps:
+      - name: Require a successful Pages deployment of this exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          deployment=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&sha=$GITHUB_SHA" --jq '.[0].id // empty')
+          test -n "$deployment" || { echo "Bu sürüm Pages üzerinde yayımlanmamış."; exit 1; }
+          state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment/statuses" --jq '.[0].state')
+          test "$state" = success || { echo "Pages yayını henüz başarılı değil."; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
