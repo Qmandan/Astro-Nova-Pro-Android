@@ -25,6 +25,8 @@ export const bodies=Object.freeze([
 export const targetScopes=Object.freeze([2,10,14,22,bodies.length]);
 export const scanBodyGroups=Object.freeze(['Gezegenler','Ay düğümleri','Hipotetik gezegenler','Asteroitler']);
 
+export const uncertainBirthTime=chart=>/(belirsiz|bilinmiyor|yaklaşık|yaklasik|unknown|uncertain|approx)/i.test([chart?.birthStatus,chart?.p?.birthTimeStatus].join(' '));
+
 export function buildScanTasks(plan){
   if(!plan||typeof plan!=='object')throw Error('Tarama planı bulunamadı.');
   const {charts,methods,bodyIds,dials:selectedDials,from,to,targetCount,targetIds}=plan;
@@ -33,6 +35,7 @@ export function buildScanTasks(plan){
   const chartIds=new Set();
   for(const chart of charts){
     if(!chart||typeof chart.id!=='string'||!chart.id||chartIds.has(chart.id)||!Number.isFinite(chart.natal))throw Error('Harita seçimi geçersiz veya yinelenmiş.');
+    if(uncertainBirthTime(chart))throw Error((chart.name||chart.id)+' · Kesin kadran taraması için doğum saatinin doğrulanması gerekiyor.');
     chartIds.add(chart.id);
   }
   if(!Array.isArray(methods)||!methods.length||methods.some(x=>!scanMethods.some(m=>m.id===x))||new Set(methods).size!==methods.length)throw Error('En az bir geçerli tarama modülü seçin.');

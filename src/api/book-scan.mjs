@@ -1,4 +1,4 @@
-import {dials as allowedDials} from './pro-scan-profile.mjs'
+import {uncertainBirthTime,dials as allowedDials} from './pro-scan-profile.mjs'
 import {chartEngine} from './chart-engine.mjs'
 const keys='SMRVAJBUNLXCKOEHZGFDWP'
 const names='Güneş Ay Merkür Venüs Mars Jüpiter Satürn Uranüs Neptün Plüton ASC MC Düğüm Koç Cupido Hades Zeus Kronos Apollon Admetos Vulkanus Poseidon'.split(' ')
@@ -22,7 +22,7 @@ export function scanBook(api,{charts,from,to,minute,orb,mode,dial=90}){
  const start=first<from?first+1:first
  if(start>=to)throw Error('Seçilen UTC saati aralığın dışında.')
  return charts.map(chart=>{
-  if(/belirsiz|bilinmiyor|yaklaşık|yaklasik|unknown|uncertain|approx/i.test(chart.birthStatus||chart.p.birthTimeStatus)||
+  if(uncertainBirthTime(chart)||
    ![chart.natal,...[chart.p.lat,chart.p.lon].map(v=>String(v??'').trim()?Number(v):NaN)].every(Number.isFinite))throw Error(chart.name+' için doğum saati ve konum gerekli.')
   const read=(k,t)=>api.readPoint(id(k),t,chart.p)
   const natal=Object.fromEntries([...keys].map(k=>[k,k==='O'?0:read(k,chart.natal)?.[0]]))

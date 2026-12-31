@@ -20,8 +20,9 @@ try{
  assert.equal(natal.length,1);
  assert.ok(Number.isFinite(natal[0].readTarget('planet:0',from)[0]));
  assert.throws(()=>api.buildContexts({...chart,birthStatus:'Belirsiz'},'natal',from,to,['axis:asc']),/doğum saatinin doğrulanması/i);
- const uncertainReturn=api.buildContexts({...chart,birthStatus:'Belirsiz'},'solar-return',from,to,['axis:asc']);
- assert.ok(uncertainReturn.length>=1&&Number.isFinite(uncertainReturn[0].readTarget('axis:asc',from)[0]));
+ for(const type of ['solar-return','lunar-return','solar-arc'])assert.throws(()=>api.buildContexts({...chart,birthStatus:'Belirsiz'},type,from,to,['planet:0']),/doğum saatinin doğrulanması/i);
+ const approximateNatal=api.buildContexts({...chart,birthStatus:'Yaklaşık'},'natal',from,to,['planet:1']);
+ assert.match(approximateNatal[0].chartName,/Yaklaşık doğum saati/);
  const noPlace={...chart,birthStatus:'Belirsiz',p:{date:'01.01.2000'}};
  const planetOnlyProf=api.buildContexts(noPlace,'profection',from,to,['planet:0']);
  assert.ok(planetOnlyProf.length>=1&&Number.isFinite(planetOnlyProf[0].readTarget('planet:0',from)[0]));

@@ -3,7 +3,7 @@ import {createEngineLifecycle} from './civil-engine.mjs';
 import {swissProvider} from './swiss-provider.mjs';
 import {createEphemerisService} from './ephemeris-core.mjs';
 import {chartEngine} from './chart-engine.mjs';
-import {bodies,transitMovers,transitMoverExtras,transitTargetExtras} from './pro-scan-profile.mjs';
+import {uncertainBirthTime,bodies,transitMovers,transitMoverExtras,transitTargetExtras} from './pro-scan-profile.mjs';
 import {crossings} from './event-search-core.mjs';
 export {transitMovers,transitMoverExtras,transitTargetExtras};
 
@@ -69,9 +69,9 @@ export async function openMultiTransit(){
  function buildContexts(chart,type,from,to,targetIds,returnLocations={}){
   if(!chart||!Number.isFinite(chart.natal)||!chart.p)throw Error('Harita doğum verisi eksik: '+(chart?.name||chart?.id||'Harita'));
   if(![from,to].every(Number.isFinite)||!(from<to))throw Error('Transit tarih aralığı geçersiz.');
-  const profile=chart.p,natal=chart.natal,baseName=chart.name||chart.id;
-  const birthStatus=String(chart.birthStatus||profile.birthTimeStatus||'').toLocaleLowerCase('tr');
-  const uncertainTime=/(belirsiz|bilinmiyor|yaklaşık|yaklasik|unknown|uncertain|approx)/.test(birthStatus);
+  const profile=chart.p,natal=chart.natal,baseName=(chart.name||chart.id)+(uncertainBirthTime(chart)?' · Yaklaşık doğum saati':'');
+  const uncertainTime=uncertainBirthTime(chart);
+  if(uncertainTime&&['solar-return','lunar-return','solar-arc'].includes(type))throw Error(baseName+' · '+type+' için doğum saatinin doğrulanması gerekiyor.');
   const angleTargets=targetIds.some(id=>id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex');
   if(uncertainTime&&angleTargets&&['natal','solar-arc','profection'].includes(type))throw Error(baseName+' · Natal tabanlı ev, aks ve Vertex hedefleri için doğum saatinin doğrulanması gerekiyor.');
   if(type==='natal')return [{key:chart.id+':natal',chartId:chart.id,chartName:baseName+' · Natal',chartType:type,from,to,readTarget:id=>staticReader(id,natal,profile)}];
