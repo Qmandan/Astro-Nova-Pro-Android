@@ -58,7 +58,7 @@ export async function show(natal,transit,status,availableCharts=[]){
  #multiTransitPanel .scanCard{padding:12px}
  @media(max-width:650px){#multiTransitPanel>.scanGrid{grid-template-columns:minmax(0,1fr)}}
  </style>
- <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.32</small>
+ <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.33</small>
  <details><summary>140 ders · adım adım eğitim</summary>
  <input id="lessonQuery" type="search" placeholder="140 dersin içinde ara" aria-label="Ders içeriğinde ara"><div id="lessonHits" style="max-height:180px;overflow:auto"></div>
  <select aria-label="Ders" id="lesson"></select><div id="text"></div>

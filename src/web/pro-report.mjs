@@ -1,3 +1,4 @@
+import {layout} from './report-layout.mjs'
 // Dependency-free, offline PDF export. WinAnsi with Turkish glyph overrides;
 // a ToUnicode map preserves searchable dates, names and Turkish characters.
 const replacements={'Ğ':208,'İ':221,'Ş':222,'ğ':240,'ı':253,'ş':254}
@@ -5,15 +6,6 @@ const map=new Map(Object.entries(replacements).map(([k,v])=>[v,k.codePointAt(0)]
 const hex=(n,w)=>n.toString(16).toUpperCase().padStart(w,'0')
 function encoded(text){
  return Array.from(String(text).replaceAll('→',' > ').replaceAll('–','-').replaceAll('−','-').replaceAll('’',"'").replaceAll('“','"').replaceAll('”','"'),c=>hex(replacements[c]??(c.codePointAt(0)>=32&&c.codePointAt(0)<=255&&!map.has(c.codePointAt(0))?c.codePointAt(0):63),2)).join('')
-}
-function wrap(text,width=90){
- const result=[]
- for(const line of String(text).split(/\r?\n/)){
-  let rest=line
-  while(rest.length>width){let pos=rest.lastIndexOf(' ',width);if(pos<=0)pos=width;result.push(rest.slice(0,pos));rest=rest.slice(pos).trimStart()}
-  result.push(rest)
- }
- return result
 }
 export const utcStamp=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19).replace('T',' ')+' UTC'
 export function reportLine(e){return [e.chartName,e.method,utcStamp(e.t),(e.bodyName||e.name)+' > '+e.target,e.direction,e.dials.join('° / ')+'°'].filter(Boolean).join(' · ')}
@@ -36,22 +28,20 @@ export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,tar
   for(const e of subset)lines.push(reportLine(e))
  }
  if(!lines.length)lines.push('Bu kapsamda temas bulunmadı.')
- return makeTextPDF([header[0],header[3],header[5],header[6]],[header[1],header[2],header[4],...header.slice(7),...lines])
+ return makeTextPDF([header[0]+' '+new Date().toISOString().slice(0,10),header[3]],[{title:'Kadran taraması'},header[5],header[6],header[1],header[2],header[4],...header.slice(7),...lines])
 }
 export function makeTextPDF(header,content){
- const lines=content.flatMap(line=>wrap(line,69));
- const pages=[];for(let start=0;start<lines.length;start+=42)pages.push(lines.slice(start,start+42))
+ const pages=layout(header,content,encoded)
  const obj=['', '<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [208 /Gbreve 221 /Idotaccent /Scedilla 240 /gbreve 253 /dotlessi /scedilla] >> /ToUnicode 4 0 R >>']
  const entries=Array.from({length:224},(_,i)=>i+32).map(c=>'<'+hex(c,2)+'> <'+hex(map.get(c)??c,4)+'>')
  const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /ANPUnicode def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n'+[0,100,200].map(i=>{const a=entries.slice(i,i+100);return a.length+' beginbfchar\n'+a.join('\n')+'\nendbfchar\n'}).join('')+'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend'
  const stream=s=>'<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream'
  obj.push(stream(cmap))
+ obj.push(obj[3].replace('/Helvetica ','/Helvetica-Bold '))
  const kids=[]
- pages.forEach((body,i)=>{
+ pages.forEach(commands=>{
   const page=obj.length,content=page+1;kids.push(page+' 0 R')
-  obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '+content+' 0 R >>')
-  const strings=[...header,'','Sayfa '+(i+1)+' / '+pages.length,'',...body]
-  const commands='BT\n/F1 10 Tf\n14 TL\n40 800 Td\n'+strings.map((line,j)=>(j?'T* ':'')+'<'+encoded(line)+'> Tj').join('\n')+'\nET'
+  obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 5 0 R >> >> /Contents '+content+' 0 R >>')
   obj.push(stream(commands))
  })
  obj[2]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>'

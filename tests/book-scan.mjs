@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict'
 import {openMultiTransit} from '../src/api/pro-transit.mjs'
-import {scanBook,gap} from '../src/api/book-scan.mjs'
+import {scanBook,gap,scanDials} from '../src/api/book-scan.mjs'
 import {note,overview} from '../src/web/book-notes.mjs'
 const api=await openMultiTransit()
 try{
  const chart={name:'Einstein',natal:2407422.951388889,p:{lat:48.4,lon:10}}
  const plan={charts:[chart],from:2422268.5,to:2422269.5,minute:720,orb:30,mode:'all'}
+ const selected=scanDials(api,{...plan,personalDials:[360,180,90,45,22.5,11.25]})
+ assert.deepEqual(selected.map(g=>g.dial),[360,180,90,45,22.5,11.25])
+ for(const g of selected){
+  assert.equal(g.counts.tests,2079)
+  assert.ok(g.rows.every(r=>r.position<g.dial&&r.target<g.dial&&r.diff<=30))
+ }
+ assert.deepEqual(scanDials(api,{...plan,personalDials:[45,180]}).map(g=>g.dial),[45,180])
  const [x]=scanBook(api,plan)
  assert.deepEqual(x.counts,{samples:1,tests:2079,hits:22,duplicates:2,personal:14,both:0,neither:0})
  assert.equal(x.rows.map(r=>r.code).join(' '),'TMXK PSKF DROZ TRML TRLE PRMU TMOW TSOZ DMMP PRXF PMJP PMKO TRJC TRSH DMSL PMAB DMBW TRBF PSSM TRZW')
@@ -26,3 +33,11 @@ try{
  assert.ok(Math.abs(gap(89.9,0.1)-12)<1e-8)
  console.log('Einstein 1919 OK')
 }finally{api.close()}
+{
+ const {midpoint,gap:distance,scanDials}=await import('../src/api/book-scan.mjs')
+ assert.equal(midpoint(350,10,360),0)
+ assert.equal(midpoint(180,200,180),10)
+ assert.equal(distance(355,5,360),600)
+ assert.equal(distance(22,0,22.5),30)
+ assert.throws(()=>scanDials(null,{personalDials:[]}))
+}

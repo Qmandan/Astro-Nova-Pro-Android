@@ -1,6 +1,7 @@
 import {note,overview} from './book-notes.mjs'
 import {makeTextPDF,saveReport} from './pro-report.mjs'
 
+const interpretation=(group,r)=>group.dial===90?note(r.code):'Bu kadran için doğrulanmış yorum yok.'
 const methods={T:'Transit',P:'İkincil ilerletim',D:'İleri Güneş yayı'}
 function describe(r,stamp){
  return stamp(r.t)+' | '+r.formula+' | '+r.position.toFixed(6)+'° / '+r.target.toFixed(6)+'° | '+r.diff.toFixed(2)+"' | "+(r.personal?'Kişisel':'İkinci okuma')
@@ -25,7 +26,7 @@ function insights(group,stamp){
 export function mountBook(panel,dialog,getPlan,stamp){
  const box=document.createElement('details')
  box.className='scanCard'
- box.innerHTML=`<summary>Kişisel analiz · 90° orta noktalar</summary>
+ box.innerHTML=`<summary>Kişisel analiz · Kadran ve orta nokta seçimi</summary>
  <p>Üstte seçtiğin kişiler ve tarih aralığı kullanılır. Her gün yalnızca belirlediğin saatte ölçüm yapılır. Bu ölçümler kesinleşme zamanı veya bağımsız olay sayısı vermez.</p>
  <label>Yöntem <select><option value="all">231 çift × 3 gösterge × 3 yöntem</option><option value="ab">A ve B koşulları</option></select></label>
  <p>A = Transit Merkür ile MC/Koç. B = Transit Ay ile Merkür/Apollon. Hedefler doğum haritasındandır.</p>
@@ -35,6 +36,22 @@ export function mountBook(panel,dialog,getPlan,stamp){
  <p role="status"></p><div data-results></div><button type="button" hidden>Sonraki 50 satırı göster</button>`
  panel.querySelector("summary").after(box)
  const [run,stop,pdf,more]=box.querySelectorAll('button'),mode=box.querySelector('select'),[clock,orb]=box.querySelectorAll('input')
+ const choices=document.createElement('fieldset')
+ choices.innerHTML='<legend>Taranacak kadranlar</legend><p>Orta nokta ölçümleri için bir veya daha fazla kadran seç. Standart transit açıları ayrı hesaplanır.</p>'
+ const checks=[360,180,90,45,22.5,11.25].map(d=>{
+  const label=document.createElement('label'),check=document.createElement('input')
+  label.className='scanChoice';check.type='checkbox';check.value=d;check.checked=d===90
+  label.append(check,d.toString().replace('.',',')+'°');choices.append(label)
+  return check
+ })
+ const selectedDials=()=>checks.filter(x=>x.checked).map(x=>Number(x.value))
+ for(const [title,value] of [['Tümünü seç',true],['Temizle',false]]){
+  const button=document.createElement('button');button.type='button';button.textContent=title
+  button.onclick=()=>{for(const c of checks)c.checked=value;choices.dispatchEvent(new Event('change',{bubbles:true}))}
+  choices.append(button)
+ }
+ mode.parentElement.before(choices)
+ const dialLabel=()=>plan.personalDials.map(d=>d+'°').join(' / ')
  const status=box.querySelector('p[role]'),out=box.querySelector('[data-results]')
  let worker,results,limit,plan
  function reset(){
@@ -59,7 +76,7 @@ export function mountBook(panel,dialog,getPlan,stamp){
    for(const r of group.rows.slice(0,limit)){
     const item=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('p')
     head.textContent=describe(r,stamp)
-    body.textContent=methods[r.code[0]]+' · '+note(r.code)
+    body.textContent=methods[r.code[0]]+' · '+interpretation(group,r)
     item.append(head,body);out.append(item)
    }
   }
@@ -68,7 +85,7 @@ export function mountBook(panel,dialog,getPlan,stamp){
   reset()
   try{
    const [h,m]=clock.value.split(':').map(Number)
-   plan={...getPlan(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber}
+   plan={...getPlan(),personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber}
    const w=worker=new Worker(new URL('./book-worker.mjs',import.meta.url),{type:'module'})
    stop.disabled=false;status.textContent='Orta noktalar taranıyor…'
    w.onmessage=({data})=>{
@@ -93,17 +110,17 @@ export function mountBook(panel,dialog,getPlan,stamp){
   }
  })
  function reportLines(){
-   const lines=[plan.mode==='ab'?'A ve B koşulları':'231 doğum çifti / Transit, ikincil ilerletim ve ileri Güneş yayı',
+   const lines=['Kadranlar · '+dialLabel(),plan.mode==='ab'?'A ve B koşulları':'231 doğum çifti / Transit, ikincil ilerletim ve ileri Güneş yayı',
     'Günlük örnekler, kesinleşme anı değildir. Sembolik temalar olay kanıtı değildir.',
     'Sıra: konum / natal orta nokta / fark. Aynı hareketli konumu kullanan satırlar bağımsız kanıt sayılmaz.']
    for(const group of results){
-    lines.push('',summary(group,plan.mode==='ab'))
+    lines.push({title:group.name},summary(group,plan.mode==='ab'))
     for(const line of group.insights)lines.push(line)
     for(const [key,title] of Object.entries(methods)){
      const rows=group.rows.filter(r=>r.code[0]===key)
      if(!rows.length)continue
-     lines.push('',group.name+' / '+title)
-     for(const row of rows)lines.push(describe(row,stamp),note(row.code))
+     lines.push({title:group.name+' / '+title,names:['Ölçüm (UTC)','Formül','Konum / Hedef','Fark','İnceleme'],widths:[84,119,98,58,170]})
+     for(const row of rows)lines.push({cells:[stamp(row.t).replace(' UTC',''),row.formula+'\n'+(row.personal?'Kişisel':'İkinci okuma'),row.position.toFixed(6)+'°\n'+row.target.toFixed(6)+'°',row.diff.toFixed(2)+"'",interpretation(group,row)],highlight:3})
     }
    }
    return lines
@@ -112,21 +129,22 @@ export function mountBook(panel,dialog,getPlan,stamp){
   try{
    const date=new Date().toISOString().slice(0,10)
    const lines=reportLines()
-   await saveReport(makeTextPDF(['Astro Nova Pro / Kişisel analiz / '+date,stamp(plan.from)+' - '+stamp(plan.to-1/86400),'90° / '+clock.value+' UTC / orb '+plan.orb+" dakika"],lines),'Analiz-'+date+'.pdf',box)
+   await saveReport(makeTextPDF(['Astro Nova Pro / Kişisel analiz / '+date,stamp(plan.from)+' - '+stamp(plan.to-1/86400),dialLabel()+' / '+clock.value+' UTC / orb '+plan.orb+" dakika"],[{title:'Kişisel analiz'},...lines]),'Analiz-'+date+'.pdf',box)
   }catch(e){status.textContent=e.message}
  }
  return {
   reset,
-  settings:()=>({mode:mode.value,clock:clock.value,orb:orb.value}),
+  settings:()=>({personalDials:selectedDials(),mode:mode.value,clock:clock.value,orb:orb.value}),
   restore(settings){
    reset()
+   for(const c of checks)c.checked=(settings?.personalDials??[90]).includes(Number(c.value))
    if(settings){mode.value=settings.mode;clock.value=settings.clock;orb.value=settings.orb}
   },
   start(){box.open=true;run.click()},
   report(){
    if(worker)throw Error('Kişisel analiz devam ediyor. Tamamlandığında tekrar indirin.')
    if(!results)return null
-   return {config:plan,lines:['Kişisel analiz / 90° / '+clock.value+' UTC / orb '+plan.orb+' dakika',...reportLines()]}
+   return {config:plan,lines:['Kişisel analiz / '+dialLabel()+' / '+clock.value+' UTC / orb '+plan.orb+' dakika',...reportLines()]}
   }
  }
 }
