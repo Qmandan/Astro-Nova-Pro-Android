@@ -21,3 +21,5 @@ jobs:
       - run: node tests/transit-resume.mjs
       - run: node tests/transit-report.mjs
       - run: node tests/transit-moshier.mjs
+      - run: npm install --no-save --package-lock=false --ignore-scripts astronomy-engine@2.1.19
+      - run: node tests/transit-astronomy-engine.mjs
