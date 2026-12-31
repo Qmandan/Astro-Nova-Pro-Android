@@ -8,7 +8,7 @@ assert.equal(chartColumns(plan).length,5);
 const bytes=transitReport(plan,[],new Date('2026-12-30T00:00:00Z'));
 const pdf=Buffer.from(bytes).toString();
 assert.ok(pdf.startsWith('%PDF-1.4'));
-for(const label of ['2026-12-30','Natal','Solar Return','Lunar Return','Solar Arc','Profection','2023-02-24'])
+for(const label of ['2026-12-30','Natal','Solar Return','Lunar Return','Solar Arc','2023-02-24'])
  assert.ok(pdf.includes(Buffer.from(label).toString('hex').toUpperCase()),label);
 assert.equal(typeof saveReport,'function');
 const both=transitReport(plan,[],new Date('2026-12-30T00:00:00Z'),{
@@ -25,3 +25,5 @@ assert.ok(hasExtra(plan))
 assert.ok(!hasExtra({...plan,to:plan.to+1}))
 assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],p:{lat:40,lon:27}}]}))
 assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
+
+assert.equal(transitChartTypes.find(x=>x.id==='profection').name,'30° Yıllık Yöneltme');

@@ -83,3 +83,14 @@ console.log('Multi-transit exact aspects PASS · orb boundaries, repeated retrog
  for(const change of [{chartId:'b'},{moverId:'mars'},{orbEntry:6},{orbExit:2},{chartType:'natal'}])
   assert.equal(simultaneousWindows([a,{...b,...change}]).length,0)
 }
+
+// Narrow orb edges must not be classified as exact contacts.
+for(const orb of [0,5e-7,1]){
+ const args={readMover:direct,readTarget:stationary,from:-1,to:1,step:.25};
+ const single=scanAspectPasses({...args,angle:0,orb});
+ const batch=scanAspectPassesBatch({...args,aspects:[{id:'conjunction',angle:0,orb}]})[0].passes;
+ assert.deepEqual(single,batch);
+ assert.equal(single.flatMap(p=>p.exactTimes).length,1);
+ assert.ok(Math.abs(single[0].exactTimes[0])<1e-9);
+ if(orb>0){assert.ok(single[0].orbEntry<0);assert.ok(single[0].orbExit>0);}
+}
