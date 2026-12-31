@@ -64,7 +64,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    }catch{if(token===seq)results.textContent='Şehir araması kullanılamıyor. Manuel koordinat seçebilirsiniz.';}
   };
   group.append(mode,query,results,manual);sync();chartCard.append(group);
-  returnInputs.set(JSON.stringify([chart.id,type]),{chart,type,mode,lat,lon,getCity:()=>city,restore(loc){seq++;city=loc?.name?loc:null;mode.value=city?'city':loc?'manual':'birth';query.value=city?.name||'';lat.value=loc?.lat??'';lon.value=loc?.lon??'';results.replaceChildren();sync();}});
+  returnInputs.set(JSON.stringify([chart.id,type]),{chart,type,group,mode,lat,lon,getCity:()=>city,restore(loc){seq++;city=loc?.name?loc:null;mode.value=city?'city':loc?'manual':'birth';query.value=city?.name||'';lat.value=loc?.lat??'';lon.value=loc?.lon??'';results.replaceChildren();sync();}});
  }
  const [pointCard,pointInfo]=fold('Gezegenler ve noktalar')
  const search=makeInput('search','')
@@ -346,7 +346,13 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   drawGraph(data);renderCalendar();
   if(['compare','activeDay','overlap'].includes(view.value))renderComparison(data);else makeTable(data);
  }
+ function syncReturnVisibility(){
+  const ids=new Set([...dialog.querySelectorAll('[data-chart]:checked')].map(input=>input.value));
+  const types=new Set(selected('[data-mt-chart-type]'));
+  for(const {chart,type,group} of returnInputs.values())group.hidden=!ids.has(chart.id)||!types.has(type);
+ }
  function changed(){
+  syncReturnVisibility();
   if(panel.hidden)return;
   if(!hasRun){active=null;finished=false;rows=[];render();status('Seçimler hazır. Transit analizini başlatın.');return;}
   stopWorker();active=null;finished=false;rows=[];limit=500;progress.value=0;status('Seçimler güncelleniyor…');render();
@@ -478,6 +484,6 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  view.onchange=render;anchor.onchange=render;
  readProfiles();renderProfileOptions();
  const personal=mountBook(panel,dialog,getPlan,stamp,savedCard);
- render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
+ syncReturnVisibility();render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
  return Object.freeze({start,stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
 }
