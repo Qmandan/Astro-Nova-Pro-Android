@@ -1,6 +1,6 @@
 {
   "name": "astro-nova-pro",
-  "version": "1.0.33",
+  "version": "1.0.34",
   "private": true,
   "scripts": {
     "build:web": "npm run audit:privacy && node scripts/restore-build.cjs",

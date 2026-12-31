@@ -1,3 +1,4 @@
+import {birthDateOf} from './birth-date.mjs'
 import {createEngineLifecycle} from './civil-engine.mjs';
 import {swissProvider} from './swiss-provider.mjs';
 import {createEphemerisService} from './ephemeris-core.mjs';
@@ -88,10 +89,11 @@ export async function openMultiTransit(){
    }}];
   }
   if(type==='profection'){
-   const birthDate=String(profile.date||'');
+   const birthDate=birthDateOf(profile);
    const needsNatalAngles=targetIds.some(id=>id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex');
    const asc=needsNatalAngles?readPoint('axis:asc',natal,profile)[0]:0;
-   if(!/^\d{1,2}[./-]\d{1,2}[./-]\d{4}$/.test(birthDate))throw Error('Profection için doğum tarihi biçimi okunamadı.');
+   if(!birthDate)throw Error(baseName+' için doğum tarihi eksik veya geçersiz. Kişiler menüsünde gün, ay ve yılı kontrol edin.');
+   if(from<natal)throw Error(baseName+' için yıllık profeksiyon doğumdan önce hesaplanamaz.');
    const contexts=[];
    let cursor=from,guard=0;
    while(cursor<to&&guard++<701){

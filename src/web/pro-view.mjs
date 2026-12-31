@@ -1,5 +1,4 @@
-import lessons from './pro-lessons.mjs'
-import {bookPath,lessonPages} from './pro-book.mjs'
+import {birthDateOf} from './api/birth-date.mjs'
 import {makeScanPDF,saveReport} from './pro-report.mjs'
 import {readCheckpoint,writeCheckpoint,clearCheckpoint} from './pro-storage.mjs'
 import {bodies,dials,scanMethods,targetScopes,buildScanTasks} from './api/pro-scan-profile.mjs'
@@ -7,13 +6,12 @@ import {mountMultiTransitPanel} from './pro-transit-ui.mjs'
 
 const iso=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19)
 const stamp=jd=>iso(jd).replace('T',' ')+' UTC'
-const lessonKey='anova.lesson.1'
 const profileKey='anova.scan.profile.v2'
 
 function profileNatal(chart){
  if(Number.isFinite(chart?.natal))return chart.natal
  const p=chart?.p;if(!p)return null
- const match=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(String(p.date||''))
+ const match=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(birthDateOf(p)||'')
  if(!match)return null
  const [,dd,mm,yyyy]=match,zone=String(p.zone||'+00:00'),time=String(p.time||'12:00:00')
  if(!/^[+-]\d{2}:\d{2}$/.test(zone)||!/^\d{2}:\d{2}(?::\d{2})?$/.test(time))return null
@@ -31,6 +29,27 @@ export async function show(natal,transit,status,availableCharts=[]){
  #proDialog{width:min(96vw,900px);max-height:94dvh;overflow:auto;box-sizing:border-box;padding:16px;border:1px solid #7898aa;border-radius:18px;background:Canvas;color:CanvasText;color-scheme:light dark;font:15px/1.5 system-ui}
  #proDialog :is(button,select,input){max-width:100%;box-sizing:border-box;font:inherit;border-radius:9px;border:1px solid #7795a4;padding:8px;margin:3px 0;background:Canvas;color:CanvasText}
  #proDialog button.primary{background:#00655b;color:white}#proDialog h2{font-size:21px;margin:5px 0}#proDialog h3{font-size:16px;margin:12px 0 5px}
+ #proDialog #dialActions[hidden],#proDialog #multiTransitPanel[hidden]{display:none!important}
+ #proDialog .pointRow{display:grid;grid-template-columns:minmax(0,1fr) 66px 66px;align-items:center;gap:4px;border-bottom:1px solid #84959533;min-height:41px}
+ #proDialog .pointRow label{text-align:center;cursor:pointer;padding:6px 0}
+ #proDialog .pointRow span{overflow-wrap:anywhere}
+ #proDialog .pointRow button{font-size:12px;padding:5px}
+ #proDialog .angleRow{display:grid;grid-template-columns:1fr 76px;align-items:center;gap:8px}
+ #proDialog #multiTransitPanel>.scanGrid{grid-template-columns:minmax(0,1fr)}
+ #proDialog #multiTransitPanel .scanCard{padding:8px;min-width:0}
+ #proDialog .scanCard summary{font-size:14px}
+ #proDialog .scanCard summary small{display:block;font-weight:400;opacity:.75;padding-left:14px}
+ @media(max-width:650px){
+ #proDialog .transitList{display:block}
+ #proDialog .transitList :is(thead,tbody){display:block}
+ #proDialog .transitList thead tr{display:flex;overflow:auto}
+ #proDialog .transitList tbody tr{display:block;border:1px solid #84959566;border-radius:10px;padding:6px;margin:7px 0}
+ #proDialog .transitList tbody td{display:grid;grid-template-columns:34% 1fr;gap:6px;font-size:13px}
+ #proDialog .transitList tbody td:before{content:attr(data-label);font-weight:600;opacity:.8}
+ #proDialog .transitList tbody td:nth-child(8){display:none}
+ }
+ #proDialog #rangeLabel,#proDialog #chosenNames{display:block;padding:4px 0 2px 16px;font-size:13px;font-weight:400}
+ #proDialog #scanSetup>details{padding:11px 0}
  #proDialog progress{width:100%;accent-color:#07897c}#proDialog [hidden]{display:none!important}
  #proDialog details{padding:7px 0;border-bottom:1px solid #8996a855}#proDialog summary{font-weight:650;cursor:pointer}
  #proDialog .scanGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
@@ -58,18 +77,12 @@ export async function show(natal,transit,status,availableCharts=[]){
  #multiTransitPanel .scanCard{padding:12px}
  @media(max-width:650px){#multiTransitPanel>.scanGrid{grid-template-columns:minmax(0,1fr)}}
  </style>
- <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.33</small>
- <details><summary>140 ders · adım adım eğitim</summary>
- <input id="lessonQuery" type="search" placeholder="140 dersin içinde ara" aria-label="Ders içeriğinde ara"><div id="lessonHits" style="max-height:180px;overflow:auto"></div>
- <select aria-label="Ders" id="lesson"></select><div id="text"></div>
- <button id="prev">← Önceki</button> <button id="next">Sonraki →</button>
- <p><a id="book" target="_blank" rel="noopener">Ayrıntılı dersi ve haritaları aç (PDF)</a> · <a id="bookDownload" download="Astro-Nova-140-Ders.pdf">Tam kitabı indir (11,7 MB)</a></p>
- <p class="scanHint">Kaynak · Astro Nova Pro 140 Sade Eğitim, S1–S140. Örnek konumlar ve tarihler kitaba aittir. Tarama sonuçları kesin olay tahmini değildir.</p></details>
+ <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.34</small>
  <div class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button></div>
  <h2 id="dialTitle">Tarama hazırlığı</h2>
  <p>Tarama başlamadan önce haritaları, hesaplama modüllerini, kadranları, hareketli göstergeleri ve tarih aralığını seçin. Bir taramada en fazla üç harita kullanılabilir.</p>
  <section id="scanSetup">
-  <details open><summary>1 · Haritalar (1–3 seçim)</summary>
+  <details><summary>Kişiler <small id="chosenNames"></small></summary>
    <input id="scanChartSearch" type="search" placeholder="Harita veya kişi ara" aria-label="Harita ara">
    <div id="scanCharts" class="scanGrid"></div><p id="scanChartCount" class="scanHint"></p>
   </details>
@@ -77,11 +90,11 @@ export async function show(natal,transit,status,availableCharts=[]){
    <p class="scanHint">Transit, Solar Arc ve Sekonder progresyon ayrı ayrı hesaplanır. Birden fazlasını seçersen sonuçlar modül adıyla ayrılır.</p>
   </details>
   <details open><summary>3 · Taranacak kadranlar</summary><div id="scanDials" class="scanGrid"></div></details>
-  <details open><summary>4 · Hareketli göstergeler</summary>
+  <details><summary>4 · Hareketli göstergeler</summary>
    <input id="scanBodySearch" type="search" placeholder="Gezegen, düğüm veya asteroit ara" aria-label="Gösterge ara">
    <div id="scanBodies"></div><p id="scanBodyCount" class="scanHint"></p>
   </details>
-  <details open><summary>5 · Natal hedef göstergeleri</summary>
+  <details><summary>5 · Natal hedef göstergeleri</summary>
    <label>Hazır hedef grubu
     <select id="scanTargets">
      <option value="2">Güneş ve Ay (2)</option><option value="10">10 temel gezegen (10)</option>
@@ -93,7 +106,7 @@ export async function show(natal,transit,status,availableCharts=[]){
    <div id="scanTargetBodies"></div><p id="scanTargetCount" class="scanHint"></p>
    <p class="scanHint">Burada natal haritada temas aranacak hedefleri tek tek seçebilirsin. Hareketli göstergeler bölümünde ise zaman içinde ilerleyen gezegen, düğüm ve asteroitleri seçersin.</p>
   </details>
-  <details open><summary>Tarih aralığı (UTC)</summary>
+  <details><summary>Tarih aralığı (UTC) <small id="rangeLabel"></small></summary>
    <div class="scanDate"><label>Başlangıç (UTC)<input type="datetime-local" step="1" id="from"></label>
    <label>Bitiş (UTC, dahil)<input type="datetime-local" step="1" id="to"></label></div>
    <p class="scanHint">Uzun aralıklar otomatik olarak en fazla 366 günlük parçalara bölünür. Her parça sırayla taranır; toplam ilerleme gösterilir.</p>
@@ -101,44 +114,14 @@ export async function show(natal,transit,status,availableCharts=[]){
   <div class="scanStatus" id="planStatus" role="status">Tarama planı hazırlanıyor…</div>
   <details id="scanSummary"><summary>Seçim özetini kontrol et</summary><pre id="scanSummaryText" style="white-space:pre-wrap;font:inherit;margin:8px 0"></pre></details>
  </section>
- <div class="scanActions"><button id="saveProfile">Tarama ayarlarını kaydet</button><button id="loadProfile">Kaydedilen ayarları yükle</button></div>
+ <section id="dialActions"><div class="scanActions"><button id="saveProfile">Tarama ayarlarını kaydet</button><button id="loadProfile">Kaydedilen ayarları yükle</button></div>
  <div class="scanActions"><button class="primary" id="start">Taramayı başlat</button><button id="pause" disabled>Duraklat</button><button id="clear">Kayıtlı sonucu sil</button></div>
  <progress max="1" value="0" aria-label="Tarama ilerlemesi" id="scanProgress"></progress><div role="status" id="state" class="scanStatus"></div>
  <div class="scanActions"><label>Kadran sonucu <select aria-label="Kadran filtresi" id="dial"><option value="0">Seçilen tüm kadranlar</option></select></label>
  <button id="pdf" disabled>PDF indir</button><button id="print" disabled>Yazdır</button></div>
- <div id="count"></div><ol id="scanResults"></ol><button id="more" hidden>Sonraki 100</button>`
+ <div id="count"></div><ol id="scanResults"></ol><button id="more" hidden>Sonraki 100</button></section>`
  document.body.append(dialog)
- const get=id=>dialog.querySelector('#'+id),sel=get('lesson')
- lessons.forEach(([t],i)=>sel.add(new Option((i+1)+' · '+t,i)))
- function lesson(i){
-  sel.selectedIndex=Math.min(139,Math.max(0,Number(i)||0))
-  const n=sel.selectedIndex
-  get('prev').disabled=!n;get('next').disabled=n===139
-  get('book').href=new URL(bookPath+'#page='+lessonPages[n],import.meta.url).href
-  get('bookDownload').href=new URL(bookPath,import.meta.url).href
-  get('text').replaceChildren()
-  lessons[n].slice(1).forEach((text,j)=>{
-   const block=document.createElement(j===5?'details':'p'),label=document.createElement(j===5?'summary':'strong')
-   label.textContent=['Hedef','Günlük örnek','Kitaptaki uygulama','Alternatif okuma','Mini soru','Cevabı göster'][j]
-   block.append(label,document.createElement('br'),text);get('text').append(block)
-  })
-  try{localStorage.setItem(lessonKey,n)}catch{}
- }
- get('lessonQuery').oninput=()=>{
-  const q=get('lessonQuery').value.toLocaleLowerCase('tr').trim(),hits=get('lessonHits')
-  hits.replaceChildren()
-  if(!q)return
-  lessons.forEach((row,i)=>{
-   if(!row.join(' ').toLocaleLowerCase('tr').includes(q))return
-   const b=document.createElement('button');b.textContent=(i+1)+' · '+row[0];b.onclick=()=>lesson(i);hits.append(b)
-  })
-  if(!hits.childElementCount)hits.textContent='Eşleşen ders yok.'
- }
- sel.onchange=()=>lesson(sel.selectedIndex)
- get('prev').onclick=()=>lesson(sel.selectedIndex-1)
- get('next').onclick=()=>lesson(sel.selectedIndex+1)
- try{lesson(localStorage.getItem(lessonKey))}catch{lesson(0)}
-
+ const get=id=>dialog.querySelector('#'+id)
  const chartRows=(availableCharts||[]).map((chart,index)=>{
   const value=profileNatal(chart)
   return value===null?null:{id:String(chart.id||'chart-'+index),name:String(chart.name||'Harita '+(index+1)),natal:value,p:chart.p||{},birthStatus:String(chart.birthStatus||chart.p?.birthTimeStatus||''),meta:[chart.p?.date,chart.p?.time,chart.p?.place].filter(Boolean).join(' · ')}
@@ -167,6 +150,7 @@ export async function show(natal,transit,status,availableCharts=[]){
   }
  }
  drawCharts()
+ get('scanChartSearch').hidden=uniqueCharts.length<4
  get('scanChartSearch').oninput=()=>{
   const q=get('scanChartSearch').value.trim().toLocaleLowerCase('tr')
   for(const card of chartBox.children)card.hidden=!!q&&!card.dataset.search.includes(q)
@@ -218,8 +202,12 @@ export async function show(natal,transit,status,availableCharts=[]){
   none.onclick=()=>{for(const input of list.querySelectorAll('[data-target]'))input.checked=false;syncTargetPreset();changed()}
   details.append(list);targetRoot.append(details)
  }
- get('from').value=iso(transit)
- get('to').value=iso(transit+365)
+ function useNow(){
+  const now=Math.floor(Date.now()/1000)/86400+2440587.5
+  get('from').value=iso(now)
+  get('to').value=iso(now+1-1/86400)
+ }
+ useNow()
  get('scanTargets').value='2'
  let worker,job,limit=100,storageWarning='',persist=Promise.resolve(),saved=null,activePlan=null
  const state=s=>get('state').textContent=s+storageWarning
@@ -239,6 +227,11 @@ export async function show(natal,transit,status,availableCharts=[]){
   }
  }
  function planCheck(){
+  const selectedIds=selectedValues('[data-chart]')
+  get('chosenNames').textContent=(uniqueCharts.filter(c=>selectedIds.includes(c.id)).map(c=>c.name).join(', ')||'Seçim yapın')
+  const concise=id=>get(id).value.slice(0,16).replace('T',' ').replace(/(\d{4})-(\d{2})-(\d{2})/,'$3.$2.$1')
+  get('rangeLabel').textContent=concise('from')+' – '+concise('to')
+
   try{
    const plan=getPlan(),tasks=buildScanTasks(plan)
    activePlan=plan
@@ -296,7 +289,8 @@ export async function show(natal,transit,status,availableCharts=[]){
   get('scanTargets').value=preset?String(preset):'custom'
  }
  function changed(){if(worker)return;resetJob();planCheck()}
- for(const input of get('scanSetup').querySelectorAll('input,select'))input.addEventListener('change',e=>{
+ get('scanSetup').addEventListener('change',e=>{
+  if(e.target.closest('#multiTransitPanel')||!e.target.matches('input,select'))return
   if(e.target.matches('[data-target]'))syncTargetPreset()
   if(e.target.matches('[data-chart]')&&selectedValues('[data-chart]').length>3){
    e.target.checked=false;state('Bir taramada en fazla üç harita seçebilirsin.')
@@ -327,9 +321,13 @@ export async function show(natal,transit,status,availableCharts=[]){
   const setup=get('scanSetup'),sections=[...setup.children],dateBlock=get('from').closest('details')
   sections[0].after(dateBlock)
   const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sections[0]&&x!==dateBlock)]
-  for(let x=setup.nextElementSibling;x;x=x.nextElementSibling)dialOnly.push(x)
-  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,lesson,getDialJob:()=>job})
+  dialOnly.push(get('dialActions'))
+  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:planCheck,getDialJob:()=>job})
   const shortcuts=document.createElement('div')
+ const nowButton=document.createElement('button')
+ nowButton.textContent='Şimdi'
+ nowButton.onclick=()=>{useNow();get('from').dispatchEvent(new Event('change',{bubbles:true}))}
+ shortcuts.append(nowButton)
   shortcuts.className='scanActions'
   for(const [label,months,days] of [['1 gün',0,1],['1 hafta',0,7],['1 ay',1],['3 ay',3],['1 yıl',12]]){
    const b=document.createElement('button');b.textContent=label
@@ -348,7 +346,7 @@ export async function show(natal,transit,status,availableCharts=[]){
    shortcuts.append(b)
   }
   dateBlock.append(shortcuts)
-  dateBlock.querySelector('p').textContent='Saatler UTC. Hızlı seçimler başlangıç gününü 00:00’dan itibaren kapsar.'
+  dateBlock.querySelector('p').textContent='Şimdi seçimi geçerli andan itibaren 24 saati kapsar. Diğer süreler UTC 00.00’da başlar.'
   function mode(full){
    for(const x of dialOnly)x.hidden=full
    get('more').hidden=full||!job||rows().length<=limit
@@ -431,11 +429,17 @@ export async function show(natal,transit,status,availableCharts=[]){
  try{oldSaved=await readCheckpoint();saved=oldSaved||null}catch{state('Önceki tarama kaydı okunamadı. Yeni tarama yapılabilir.')}
  if(saved?.version===2&&saved.config){
   if(!Array.isArray(saved.config.targetIds))saved.config.targetIds=bodies.slice(0,saved.config.targetCount).map(b=>b.id)
+  const restore=document.createElement('button')
+  restore.textContent='Son kadran taramasını aç'
+  get('loadProfile').after(restore)
+  restore.onclick=()=>{
   applyPlan(saved.config)
   saved.config.charts=saved.config.charts.map(c=>({...c,p:c.p||uniqueCharts.find(x=>x.id===c.id)?.p||{}}))
   saved.configKey=JSON.stringify(saved.config)
   if(saved.configKey===JSON.stringify(getPlan()))job=saved
   else state('Önceki tarama planı bu cihazdaki harita kayıtlarıyla eşleşmedi.')
+  controls(false);render();restore.remove()
+  }
  }
  planCheck();controls(false);render()
  mode(true)

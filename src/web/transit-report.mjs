@@ -21,9 +21,9 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
  const settings=['Transit yapanlar: '+plan.moverIds.map(id=>names.get(id)).join(', '),
   'Hedefler: '+plan.targetIds.map(id=>names.get(id)).join(', '),
   'Açılar: '+transitAspects.filter(a=>plan.aspectIds.includes(a.id)).map(a=>a.name+' '+a.angle+'° (orb '+plan.orbs[a.id]+'°)').join(', '),
-  'Sınırda kesilen orb aralıkları * ile gösterilir. Saatler UTC.',
-  'Profection: doğum gününde her yaş için 30° ilerleme.',
-  'Kesin temaslarda faz, temastan hemen önceki yönü gösterir.'];
+  'Tüm saatler UTC olarak gösterilir.',
+  ...(plan.chartTypes.includes('profection')?['Yıllık Profection hesabında her doğum gününde 30° ilerleme uygulanır.']:[]),
+  'Sürüyor, tarama veya harita dönemi bittiğinde açının hâlâ orb içinde olduğunu belirtir. Kesin saat sütununda Yok yazıyorsa o dönemde tam açı oluşmamıştır.'];
  for(const [id,orbs] of Object.entries(plan.moverOrbs||{}))for(const [a,v] of Object.entries(orbs))
   if(plan.moverIds.includes(id)&&plan.aspectIds.includes(a))settings.push(names.get(id)+' / '+transitAspects.find(x=>x.id===a).name+' özel orb '+v+'°');
  const cols=chartColumns(plan)
@@ -34,11 +34,20 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
  const single=utcStamp(plan.from).slice(0,10)===utcStamp(plan.to-1/86400).slice(0,10)
  const when=t=>utcStamp(t).slice(single?11:0,19)
  const end=t=>when(Math.min(t,plan.to-1/86400))
- const lines=[{title:'Transit analizi'},plan.charts.map(c=>c.name).join('  /  '),
+ const lines=[{title:single?'Günün transitleri':'Dönem özeti'},plan.charts.map(c=>c.name).join('  /  '),
   {metrics:[['Transit kaydı',rows.length],['Kesinleşme',exact.length],['Harita',cols.length],['Ortak aralık',windows.length]]}]
  function table(title,names,widths,newPage=false){lines.push({title,names,widths,newPage})}
  const grouped=new Map(cols.map(c=>[c.key,[]]))
  for(const e of ordered)grouped.get(chartKey(e)).push(e)
+ const first=exact[0]
+ if(rows.length){
+  lines.push('Seçilen dönemde '+rows.length+' kayıt bulundu. Bunların '+exact.length+' tanesinde açı tam dereceye ulaştı. Kalan '+(rows.length-exact.length)+' kayıtta açı yalnızca seçilen tolerans (orb) içindeydi.')
+  if(first)lines.push('İlk kesin temas '+when(first.exactTime)+' UTC. Transit '+first.moverName+' ile '+labels.get(chartKey(first))+' haritasındaki '+first.targetName+' arasında '+first.angle+'° açı oluştu.')
+ }
+ if(exact.length){
+  table('Kesinleşen açılar · UTC',['Zaman','Transit gezegeni','Hedef harita','Hedef nokta','Açı'],[90,105,135,95,104])
+  for(const e of exact)lines.push({cells:[when(e.exactTime),e.moverName,labels.get(chartKey(e)),e.targetName,e.aspectName+' '+e.angle+'°'],highlight:0})
+ }
  table('Haritalara göre dağılım',['Harita','Kayıt','Kesin','Retrograd','Pay'],[206,77,75,93,78])
  const max=Math.max(1,...Array.from(grouped.values(),v=>v.length))
  for(const col of cols){
@@ -47,17 +56,20 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
  }
  function comparison(title,data,newPage){
   table(title,['Zaman (UTC)','Durum','Transit','Harita','Hedef','Açı'],[81,75,81,116,83,93],newPage)
-  for(const e of data)lines.push({cells:[when(timeOf(e)),e.exactTime==null?(e.startsAtContextStart?'Devam*':'Orb girişi'):'Kesin',e.moverName,labels.get(chartKey(e)),e.targetName,e.aspectName+' '+e.angle+'°'],highlight:0})
+  for(const e of data)lines.push({cells:[when(timeOf(e)),e.exactTime==null?(e.startsAtContextStart?'Devam':'Orb girişi'):'Kesin',e.moverName,labels.get(chartKey(e)),e.targetName,e.aspectName+' '+e.angle+'°'],highlight:0})
  }
- if(exact.length)comparison('Kesinleşme saatleri',exact,false)
- lines.push({title:'Tarama ayarları'},...settings)
+ lines.push({title:'Tabloları nasıl okumalı?'},
+  'Transit sütununda hareket eden gök cismi, hedef sütununda seçtiğiniz haritadaki nokta yer alır. Örneğin 90° kare için orb 1° ise 89° ile 91° arası izlenir.',
+  'Devam, temasın tarama başladığında zaten etkin olduğunu gösterir. Yaklaşan açıda tam dereceye kalan fark azalır. Uzaklaşan açıda bu fark artar.',
+  'Ortak aralık, aynı transitin birden fazla haritada eş zamanlı olarak orb içinde kaldığı süredir. Bir aralıkta birden fazla açı olabilir.')
+ lines.push({title:'Tarama ayarları',newPage:true},...settings)
  if(rows.length)comparison('Kronolojik karşılaştırma',ordered,false)
  else lines.push('Seçili aralıkta temas yok.')
  if(plan.chartTypes.length>1){
   table('Eş zamanlı orb aralıkları',['Başlangıç','Bitiş','Transit','Harita ve temaslar'],[80,80,86,283],true)
   for(const w of windows){
    const matches=Object.entries(w.charts).map(([key,items])=>labels.get(key)+' / '+items.map(x=>x.targetName+' '+x.aspectName).join(', '))
-   for(let i=0;i<matches.length;i+=5)lines.push({cells:[when(w.from),end(w.to)+(w.to>=plan.to?'*':''),w.moverName,matches.slice(i,i+5).join('\n')],highlight:2})
+   for(let i=0;i<matches.length;i+=5)lines.push({cells:[when(w.from),w.to>=plan.to?'Sürüyor':end(w.to),w.moverName,matches.slice(i,i+5).join('\n')],highlight:2})
   }
   lines.push('Zamanlar saniyeye yuvarlanır. Aynı saniyede başlayan ve biten aralıklar bir saniyeden kısadır.','Aynı transitin aynı kişiye ait en az iki haritada orb içinde kaldığı süreler. Sıfır orb dahil edilmez.')
  }
@@ -68,12 +80,12 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
   for(const e of items){
    if(!period||period!==e.chartName){
     period=e.chartName||col.label
-    table(period,['Transit / Hedef','Açı / Orb','Giriş','Kesinleşme','Çıkış','Faz / Hareket'],[105,88,78,88,78,92],index===0&&e===items[0])
+    table(period,['Transit','Hedef','Açı / Orb','Giriş','Kesin saat','Çıkış','Faz / Hareket'],[69,68,83,73,77,73,86],index===0&&e===items[0])
    }
-   lines.push({cells:[e.moverName+'\n'+e.targetName,e.aspectName+' '+e.angle+'°\n'+e.orb+'°',
-    when(e.orbEntry)+(e.startsAtContextStart&&e.orb?'*':''),
-    e.exactTime==null?'-':when(e.exactTime)+(e.exactCount>1?'\n'+e.exactIndex+'/'+e.exactCount:''),
-    end(e.orbExit)+(e.endsAtContextEnd&&e.orb?'*':''),e.phase+'\n'+e.motion],highlight:3})
+   lines.push({cells:[e.moverName,e.targetName,e.aspectName+' '+e.angle+'°\n'+e.orb+'°',
+    e.startsAtContextStart&&e.orb?'Devam':when(e.orbEntry),
+    e.exactTime==null?'Yok':when(e.exactTime)+(e.exactCount>1?'\n'+e.exactIndex+'/'+e.exactCount:''),
+    e.endsAtContextEnd&&e.orb?'Sürüyor':end(e.orbExit),e.phase+'\n'+e.motion],highlight:4})
   }
  }
  const cfg=dialJob?.config;

@@ -23,7 +23,7 @@ function insights(group,stamp){
  }
  return lines
 }
-export function mountBook(panel,dialog,getPlan,stamp){
+export function mountBook(panel,dialog,getPlan,stamp,before){
  const box=document.createElement('details')
  box.className='scanCard'
  box.innerHTML=`<summary>Kişisel analiz · Kadran ve orta nokta seçimi</summary>
@@ -34,7 +34,7 @@ export function mountBook(panel,dialog,getPlan,stamp){
  <label>Orb (yay dakikası) <input type="number" min="0.01" max="2700" step="any" value="30"></label>
  <div><button type="button">Kişisel analizi başlat</button> <button type="button" disabled>Durdur</button> <button type="button" disabled>Analiz PDF indir</button></div>
  <p role="status"></p><div data-results></div><button type="button" hidden>Sonraki 50 satırı göster</button>`
- panel.querySelector("summary").after(box)
+ before.before(box)
  const [run,stop,pdf,more]=box.querySelectorAll('button'),mode=box.querySelector('select'),[clock,orb]=box.querySelectorAll('input')
  const choices=document.createElement('fieldset')
  choices.innerHTML='<legend>Taranacak kadranlar</legend><p>Orta nokta ölçümleri için bir veya daha fazla kadran seç. Standart transit açıları ayrı hesaplanır.</p>'

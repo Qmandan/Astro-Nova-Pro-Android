@@ -24,8 +24,8 @@ export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,tar
  const lines=['Rapor tarihi: '+new Date().toISOString().slice(0,10)]
  for(const method of methods.length?methods:[null]){
   const subset=rows.filter(e=>!method||e.method===method).sort((a,b)=>a.t-b.t)
-  lines.push((method||'Tarama')+' · '+subset.length+' temas')
-  for(const e of subset)lines.push(reportLine(e))
+  lines.push({title:(method||'Tarama')+' · '+subset.length+' temas',names:['Zaman (UTC)','Harita','Hareketli','Hedef','Kadranlar','Yön'],widths:[90,97,90,94,94,64]})
+  for(const e of subset)lines.push({cells:[utcStamp(e.t).slice(0,19),e.chartName,e.bodyName||e.name,e.target,e.dials.join('° / ')+'°',e.direction||'-'],highlight:0})
  }
  if(!lines.length)lines.push('Bu kapsamda temas bulunmadı.')
  return makeTextPDF([header[0]+' '+new Date().toISOString().slice(0,10),header[3]],[{title:'Kadran taraması'},header[5],header[6],header[1],header[2],header[4],...header.slice(7),...lines])
