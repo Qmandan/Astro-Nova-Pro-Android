@@ -17,3 +17,4 @@ jobs:
       - run: test -s www/pdfjs/pdf.mjs && test -s www/pdfjs/pdf.worker.mjs
       - run: node tests/pdf-preview-render.mjs
       - run: node tests/pdf-save.mjs
+      - run: node tests/pdf-long-period.mjs
