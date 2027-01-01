@@ -44,6 +44,8 @@ export function makeTextPDF(header,content){
 }
 
 export async function saveReport(bytes,filename,parent){
+ if(!(bytes instanceof Uint8Array)||bytes.length<8||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-'||!new TextDecoder().decode(bytes.subarray(-32)).trimEnd().endsWith('%%EOF'))throw Error('Geçersiz PDF: dosya kaydedilmedi.');
+ if(typeof filename!=='string'||!filename.toLowerCase().endsWith('.pdf')||/[\\/\\\\\u0000-\u001f]/.test(filename))throw Error('Geçersiz PDF dosya adı.');
  const blob=new Blob([bytes],{type:'application/pdf'});
  const cap=globalThis.Capacitor;
  if(cap?.getPlatform?.()==='android'){
@@ -68,7 +70,9 @@ export async function saveReport(bytes,filename,parent){
   return message;
  }
  const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=filename;parent.append(a);a.click();a.remove();
+ try{a.href=url;a.download=filename;parent.append(a);a.click();}
+ catch(e){URL.revokeObjectURL(url);throw e}
+ finally{a.remove()}
  setTimeout(()=>URL.revokeObjectURL(url),60000);
  return 'İndirme başlatıldı · '+filename;
 }
