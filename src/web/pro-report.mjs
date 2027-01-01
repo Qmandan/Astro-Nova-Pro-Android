@@ -79,29 +79,29 @@ export async function saveReport(bytes,filename,parent){
 
 export function previewReport(bytes,filename,parent,onStatus=()=>{}){
  const snapshot=new Uint8Array(bytes);
- const url=URL.createObjectURL(new Blob([snapshot],{type:'application/pdf'}));
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(95vw,1000px);max-width:95vw;height:90vh;padding:12px;box-sizing:border-box';
  const title=document.createElement('h3');title.textContent='PDF önizleme · '+filename;
- const frame=document.createElement('iframe');frame.title='PDF önizleme';frame.src=url;frame.style.cssText='width:100%;height:calc(100% - 110px);border:1px solid #888';
+ const frame=document.createElement('div');frame.title='PDF önizleme';frame.style.cssText='width:100%;height:calc(100% - 110px);border:1px solid #888';
  const note=document.createElement('p');note.textContent='PDF yükleniyor…';
  const save=document.createElement('button');save.textContent='Bu PDF’yi kaydet';
  const close=document.createElement('button');close.textContent='Kapat';
- save.onclick=async()=>{save.disabled=true;try{onStatus(await saveReport(snapshot,filename,dialog))}catch(e){onStatus('PDF kayıt hatası · '+e.message)}finally{save.disabled=false}};
+ save.onclick=async()=>{save.disabled=true;try{const message=await saveReport(snapshot,filename,dialog);note.textContent=message;onStatus(message)}catch(e){note.textContent='PDF kayıt hatası · '+e.message;onStatus(note.textContent)}finally{save.disabled=false}};
  close.onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>{URL.revokeObjectURL(url);dialog.remove()},{once:true});
+ dialog.addEventListener('close',()=>{dialog.remove()},{once:true});
  dialog.append(title,frame,note,save,close);parent.append(dialog);
- try{dialog.showModal()}catch(e){URL.revokeObjectURL(url);dialog.remove();throw e}
+ try{dialog.showModal()}catch(e){dialog.remove();throw e}
  if(typeof frame.replaceWith==='function')renderPreview(snapshot,frame,note,dialog).catch(()=>{note.textContent='Önizleme açılamadı. PDF’yi kaydedip okuyucuda açabilirsiniz.'});
  return dialog;
 }
 
 async function renderPreview(bytes,frame,note,dialog){
  const pdfjs=await import('./pdfjs/pdf.mjs');
+ if(!dialog.open)return;
  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.mjs',import.meta.url).href;
  const task=pdfjs.getDocument({data:bytes.slice(),isEvalSupported:false,useSystemFonts:false});
  let closed=false;
- dialog.addEventListener('close',()=>{closed=true;void task.destroy()},{once:true});
+ dialog.addEventListener('close',()=>{closed=true;void task.destroy().catch(()=>{})},{once:true});
  const pdf=await task.promise;if(closed)return;
  const area=document.createElement('div');area.style.cssText='height:calc(100% - 150px);overflow:auto;background:#ddd';
  const canvas=document.createElement('canvas');canvas.style.display='block';canvas.style.margin='auto';area.append(canvas);
@@ -111,7 +111,7 @@ async function renderPreview(bytes,frame,note,dialog){
  let page=1,scale=1,busy=false;
  async function draw(){
   if(busy||closed)return;busy=true;prev.disabled=next.disabled=zoom.disabled=true;
-  try{const p=await pdf.getPage(page);if(closed)return;const base=p.getViewport({scale:1});const v=p.getViewport({scale:Math.max(.25,(area.clientWidth-16)/base.width)*scale});canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await p.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;note.textContent='Sayfa '+page+' / '+pdf.numPages}
+  try{const p=await pdf.getPage(page);if(closed)return;const base=p.getViewport({scale:1});const v=p.getViewport({scale:Math.max(.25,(area.clientWidth-16)/base.width)*scale});const dpr=Math.min(2,globalThis.devicePixelRatio||1);canvas.style.width=Math.ceil(v.width)+'px';canvas.style.height=Math.ceil(v.height)+'px';canvas.width=Math.ceil(v.width*dpr);canvas.height=Math.ceil(v.height*dpr);await p.render({canvasContext:canvas.getContext('2d'),viewport:v,transform:[dpr,0,0,dpr,0,0]}).promise;note.textContent='Sayfa '+page+' / '+pdf.numPages}
   catch(e){if(!closed)note.textContent='Sayfa görüntülenemedi: '+e.message}
   finally{busy=false;prev.disabled=page<=1;next.disabled=page>=pdf.numPages;zoom.disabled=false}
  }
