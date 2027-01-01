@@ -18,23 +18,29 @@ export function settingsOf(profile={}){
  return {z,node,h,lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null};
 }
 
-export async function openMultiTransit({measure=false,cachePolicy='fifo'}={}){
+export async function openMultiTransit({measure=false,cachePolicy='numeric'}={}){
  const life=createEngineLifecycle(swissProvider);
  const backend=await life.start();
  const service=createEphemerisService(backend,{z:'Tropikal'});
  const cache=new Map();
+ const buckets=new Map();let numericEntries=0;
+ const bodyIndex=new Map(bodies.map(body=>[body.id,body]));
  const metrics={hits:0,misses:0,clears:0,evictions:0,peakEntries:0};
  const settingsKey=s=>[s.z,s.node,s.h,s.lat,s.lon].join('|');
  function readPoint(id,jd,profile={}){
   if(!Number.isFinite(jd))throw Error('Transit tarihi geçersiz.');
-  const settings=settingsOf(profile),key=id+'|'+jd+'|'+settingsKey(settings);
-  if(cache.has(key)){if(measure)metrics.hits++;return cache.get(key);}
+  const settings=settingsOf(profile),prefix=id+'|'+settingsKey(settings);
+  const numeric=cachePolicy==='numeric';
+  let bucket=numeric?buckets.get(prefix):null;
+  const key=numeric?jd:id+'|'+jd+'|'+settingsKey(settings);
+  const cached=numeric?bucket?.get(key):cache.get(key);
+  if(cached!==undefined){if(measure)metrics.hits++;return cached;}
   if(measure)metrics.misses++;
   if((id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex')&&
     (settings.lat===null||settings.lon===null||Math.abs(settings.lat)>=90||Math.abs(settings.lon)>180))
    throw Error('Evler, akslar ve Vertex için geçerli konum gerekli.');
   let value=null;
-  const body=bodies.find(x=>x.id===id);
+  const body=bodyIndex.get(id);
   if(body?.kind==='planet')value=service.point(jd,body.index,0,settings);
   else if(body?.kind==='node'){
    value=service.point(jd,10,0,{...settings,node:body.mode});
@@ -63,6 +69,13 @@ export async function openMultiTransit({measure=false,cachePolicy='fifo'}={}){
   }
   if(!value||!Number.isFinite(value[0])||!Number.isFinite(value[1]))throw Error('Efemeris veya harita konumu eksik · '+id);
   const result=[value[0],value[1]];
+  if(numeric){
+   if(numericEntries>=100000){buckets.clear();numericEntries=0;bucket=null;if(measure)metrics.clears++;}
+   if(!bucket){bucket=new Map();buckets.set(prefix,bucket);}
+   bucket.set(jd,result);numericEntries++;
+   if(measure)metrics.peakEntries=Math.max(metrics.peakEntries,numericEntries);
+   return result;
+  }
   if(cachePolicy==='fifo'&&cache.size>=100000){
    let removed=0;for(const old of cache.keys()){cache.delete(old);if(++removed===25000)break;}
    if(measure)metrics.evictions+=removed;
@@ -155,6 +168,6 @@ export async function openMultiTransit({measure=false,cachePolicy='fifo'}={}){
   throw Error('Desteklenmeyen harita türü: '+type);
  }
  function close(){life.close();}
- return Object.freeze({readPoint,buildContexts,close,metrics:()=>({...metrics,entries:cache.size})});
+ return Object.freeze({readPoint,buildContexts,close,metrics:()=>({...metrics,entries:cachePolicy==='numeric'?numericEntries:cache.size})});
 }
 

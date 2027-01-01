@@ -16,6 +16,6 @@ jobs:
       - run: node tests/multi-transit-runtime.mjs
       - name: Paired repeated cache benchmarks
         run: |
-          for policy in clear fifo fifo clear; do
+          for policy in clear numeric numeric clear; do
             CACHE_POLICY=$policy BENCH_DAYS=30,90,365 node tests/stage4-benchmark.mjs
           done
