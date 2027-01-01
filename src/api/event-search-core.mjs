@@ -115,10 +115,13 @@ export function motionStations(read,from,to,step=.25){
   };
   // Quadratic extremum probe between regular samples; heuristic, not a proof.
   const extra=[];
-  let leftSpeed=safe(from);
+  // Reuse only identical time samples within this station search.
+  const regularSpeeds=new Map();
+  const cachedSafe=t=>{if(regularSpeeds.has(t))return regularSpeeds.get(t);const v=safe(t);if(regularSpeeds.size<32768)regularSpeeds.set(t,v);return v;};
+  let leftSpeed=cachedSafe(from);
   for(let a=from;a<to;){
     const b=Math.min(to,a+delta),m=a+(b-a)/2;
-    const u=leftSpeed,v=safe(m),w=safe(b);
+    const u=leftSpeed,v=safe(m),w=cachedSafe(b);
     leftSpeed=w;
     if(v===null)extra.push(m);
     if(u!==null&&v!==null&&w!==null){
@@ -132,7 +135,7 @@ export function motionStations(read,from,to,step=.25){
   }
   let ei=0;
   for(let t=from;;){
-    const v=safe(t);
+    const v=cachedSafe(t);
     if(v===null){issue("missingData",t);missing=true;prev=null;zeroStart=zeroEnd=null;}
     else if(v===0){
       // A left-boundary zero can be classified only using a valid preceding sign.
