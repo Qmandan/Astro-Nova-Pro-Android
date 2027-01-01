@@ -115,9 +115,11 @@ export function motionStations(read,from,to,step=.25){
   };
   // Quadratic extremum probe between regular samples; heuristic, not a proof.
   const extra=[];
+  let leftSpeed=safe(from);
   for(let a=from;a<to;){
     const b=Math.min(to,a+delta),m=a+(b-a)/2;
-    const u=safe(a),v=safe(m),w=safe(b);
+    const u=leftSpeed,v=safe(m),w=safe(b);
+    leftSpeed=w;
     if(v===null)extra.push(m);
     if(u!==null&&v!==null&&w!==null){
       const d=u-2*v+w;
