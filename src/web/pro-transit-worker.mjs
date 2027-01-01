@@ -23,14 +23,16 @@ self.onmessage=async({data:{plan,resume=0}})=>{
    chunksByContext.set(context.key,chunks);chunkCount+=chunks.length;
   }
   const total=multiTransitTaskCount(chunkCount,plan);
-  let done=0,pair=0;
+  const totalDays=contexts.reduce((sum,c)=>sum+(c.to-c.from),0)*plan.moverIds.length*plan.targetIds.length;
+  let done=0,pair=0,doneDays=0,sessionDays=0;
+  const started=performance.now();
   const bodyName=id=>transitMovers.find(x=>x.id===id)?.name||transitTargetExtras.find(x=>x.id===id)?.name||id;
   for(const context of contexts){
    const chunks=chunksByContext.get(context.key);
    let lastMover;
    const positions=new Map();
    for(const moverId of plan.moverIds)for(const targetId of plan.targetIds){
-    if(pair++<resume){done+=chunks.length;continue;}
+    if(pair++<resume){done+=chunks.length;doneDays+=context.to-context.from;continue;}
     const chart=plan.charts.find(c=>c.id===context.chartId);
     if(lastMover!==moverId){positions.clear();lastMover=moverId;}
     const moverReader=t=>{
@@ -69,8 +71,8 @@ self.onmessage=async({data:{plan,resume=0}})=>{
        }else list.push({...pass,exactTimes:[...pass.exactTimes],exactDetails:pass.exactDetails?[...pass.exactDetails]:undefined});
       }
      }
-     done++;
-     self.postMessage({progress:{done,total,chartName:context.chartName,moverName:bodyName(moverId),targetName:bodyName(targetId),aspectName:plan.aspectIds.length+' açı',from,to}});
+     done++;doneDays+=to-from;sessionDays+=to-from;
+     self.postMessage({progress:{done,total,doneDays,totalDays,sessionDays,elapsedMs:performance.now()-started,chartName:context.chartName,moverName:bodyName(moverId),targetName:bodyName(targetId),aspectName:plan.aspectIds.length+' açı',from,to}});
      await new Promise(resolve=>setTimeout(resolve,0));
     }
     const rows=[];

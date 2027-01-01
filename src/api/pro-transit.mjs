@@ -18,21 +18,26 @@ export function settingsOf(profile={}){
  return {z,node,h,lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null};
 }
 
-export async function openMultiTransit(){
+export async function openMultiTransit({measure=false}={}){
  const life=createEngineLifecycle(swissProvider);
  const backend=await life.start();
  const service=createEphemerisService(backend,{z:'Tropikal'});
- const cache=new Map();
+ const buckets=new Map();let numericEntries=0;
+ const bodyIndex=new Map(bodies.map(body=>[body.id,body]));
+ const metrics={hits:0,misses:0,clears:0,peakEntries:0};
  const settingsKey=s=>[s.z,s.node,s.h,s.lat,s.lon].join('|');
  function readPoint(id,jd,profile={}){
   if(!Number.isFinite(jd))throw Error('Transit tarihi geçersiz.');
-  const settings=settingsOf(profile),key=id+'|'+jd+'|'+settingsKey(settings);
-  if(cache.has(key))return cache.get(key);
+  const settings=settingsOf(profile),prefix=id+'|'+settingsKey(settings);
+  let bucket=buckets.get(prefix);
+  const cached=bucket?.get(jd);
+  if(cached!==undefined){if(measure)metrics.hits++;return cached;}
+  if(measure)metrics.misses++;
   if((id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex')&&
     (settings.lat===null||settings.lon===null||Math.abs(settings.lat)>=90||Math.abs(settings.lon)>180))
    throw Error('Evler, akslar ve Vertex için geçerli konum gerekli.');
   let value=null;
-  const body=bodies.find(x=>x.id===id);
+  const body=bodyIndex.get(id);
   if(body?.kind==='planet')value=service.point(jd,body.index,0,settings);
   else if(body?.kind==='node'){
    value=service.point(jd,10,0,{...settings,node:body.mode});
@@ -61,11 +66,19 @@ export async function openMultiTransit(){
   }
   if(!value||!Number.isFinite(value[0])||!Number.isFinite(value[1]))throw Error('Efemeris veya harita konumu eksik · '+id);
   const result=[value[0],value[1]];
-  cache.set(key,result);
-  if(cache.size>100000)cache.clear();
+  if(numericEntries>=100000){buckets.clear();numericEntries=0;bucket=null;if(measure)metrics.clears++;}
+  if(!bucket){bucket=new Map();buckets.set(prefix,bucket);}
+  bucket.set(jd,result);numericEntries++;
+  if(measure)metrics.peakEntries=Math.max(metrics.peakEntries,numericEntries);
   return result;
  }
- function staticReader(id,jd,profile){const v=readPoint(id,jd,profile);return [v[0],0];}
+ function fixedTargets(jd,profile,offset=null){
+  const positions=new Map();
+  return id=>{
+   if(!positions.has(id)){const v=readPoint(id,jd,profile);positions.set(id,offset===null?v[0]:norm(v[0]+offset));}
+   return [positions.get(id),0];
+  };
+ }
  function buildContexts(chart,type,from,to,targetIds,returnLocations={}){
   if(!chart||!Number.isFinite(chart.natal)||!chart.p)throw Error('Harita doğum verisi eksik: '+(chart?.name||chart?.id||'Harita'));
   if(![from,to].every(Number.isFinite)||!(from<to))throw Error('Transit tarih aralığı geçersiz.');
@@ -74,7 +87,7 @@ export async function openMultiTransit(){
   if(uncertainTime&&['solar-return','lunar-return','solar-arc'].includes(type))throw Error(baseName+' · '+type+' için doğum saatinin doğrulanması gerekiyor.');
   const angleTargets=targetIds.some(id=>id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex');
   if(uncertainTime&&angleTargets&&['natal','solar-arc','profection'].includes(type))throw Error(baseName+' · Natal tabanlı ev, aks ve Vertex hedefleri için doğum saatinin doğrulanması gerekiyor.');
-  if(type==='natal')return [{key:chart.id+':natal',chartId:chart.id,chartName:baseName+' · Natal',chartType:type,from,to,readTarget:id=>staticReader(id,natal,profile)}];
+  if(type==='natal')return [{key:chart.id+':natal',chartId:chart.id,chartName:baseName+' · Natal',chartType:type,from,to,readTarget:fixedTargets(natal,profile)}];
   if(type==='solar-arc'){
    const natalSun=readPoint('planet:0',natal,profile);
    const readers=new Map();
@@ -102,7 +115,7 @@ export async function openMultiTransit(){
     const start=Math.max(from,prof.start),end=Math.min(to,prof.end),offset=prof.age*30;
     if(end>start)contexts.push({key:chart.id+':profection:'+prof.age,chartId:chart.id,
      chartName:baseName+' · 30° Yıllık Yöneltme · Yaş '+prof.age,chartType:type,age:prof.age,from:start,to:end,
-     readTarget:id=>{const v=readPoint(id,natal,profile);return [norm(v[0]+offset),0];}});
+     readTarget:fixedTargets(natal,profile,offset)});
     cursor=prof.end;
    }
    if(cursor<to)throw Error('30° yıllık yöneltme tarih aralığı tamamlanamadı.');
@@ -134,7 +147,7 @@ export async function openMultiTransit(){
     contexts.push({key:chart.id+':'+type+':'+root.toFixed(6),chartId:chart.id,
      chartName:baseName+' · '+(type==='solar-return'?'Solar Return':'Lunar Return')+' · '+jdDate(root)+(location?' · '+(location.name||location.lat+'°, '+location.lon+'°'):' · Doğum konumu'),
      chartType:type,returnJD:root,from:Math.max(from,start),to:Math.min(to,end),
-     readTarget:id=>staticReader(id,root,returnProfile)});
+     readTarget:fixedTargets(root,returnProfile)});
    }
    if(!contexts.length)throw Error('Seçilen tarih aralığı için dönüş haritası üretilemedi.');
    return contexts;
@@ -142,6 +155,6 @@ export async function openMultiTransit(){
   throw Error('Desteklenmeyen harita türü: '+type);
  }
  function close(){life.close();}
- return Object.freeze({readPoint,buildContexts,close});
+ return Object.freeze({readPoint,buildContexts,close,metrics:()=>({...metrics,entries:numericEntries})});
 }
 
