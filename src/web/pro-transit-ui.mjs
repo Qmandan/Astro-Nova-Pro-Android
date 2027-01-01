@@ -181,7 +181,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  pdf.disabled=true;
  const include=makeChoice(controlCard,'personal','Kişisel orta nokta analizini çalıştır ve PDF’ye ekle',false,'mtPersonal');
  actionRow.append(run,pause,resume,clear,more,pdf);
- const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. Tek PDF seçili haritaları, aynı kişiler ve dönem için tamamlanan kişisel analiz ile kadran taramasını içerir. Kişisel analizin günlük saati ve orbu üst bölümden ayarlanır.';controlCard.append(guide);
+ const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. Tek PDF seçili haritaları, aynı kişiler ve dönem için tamamlanan kişisel analiz ile kadran taramasını içerir. Kişisel analizin günlük saati ve orbu Kişisel Midpoint sekmesinden ayarlanır.';controlCard.append(guide);
  const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
  const statusBox=document.createElement('div');statusBox.className='scanStatus';statusBox.setAttribute('role','status');controlCard.append(statusBox);
  const count=document.createElement('p');count.className='scanHint';controlCard.append(count);
@@ -485,7 +485,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  view.onchange=render;anchor.onchange=render;
  readProfiles();renderProfileOptions();
  const personal=mountBook(panel,dialog,getPlan,stamp,savedCard);
- panel.after(personal.element);personal.element.hidden=true;
+ personal.element.id='personalMidpointPanel';panel.after(personal.element);personal.element.hidden=true;
  syncReturnVisibility();render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
  return Object.freeze({start,personalElement:personal.element,pauseTransit:()=>{clearTimeout(autoTimer);stopWorker();hasRun=false;render();},stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
 }

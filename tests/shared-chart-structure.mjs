@@ -33,3 +33,9 @@ assert.ok(s.includes('multiTransitUi.personalElement.contains(e.target)'));
 assert.ok(s.includes('refreshSelection:()=>{resetJob();planCheck()}'));
 assert.ok(s.includes("applyPlan(profile);resetJob();planCheck();get('from').dispatchEvent"));
 console.log('Profile invalidation structure checked');
+
+const book=readFileSync(new URL('../src/web/book-panel.mjs',import.meta.url),'utf8');
+assert.ok(book.includes('plan=currentPlan()'));
+assert.ok(book.includes('JSON.stringify(plan)!==JSON.stringify(currentPlan())'));
+assert.ok(ui.includes("personal.element.id='personalMidpointPanel'"));
+console.log('Personal report scope guard checked');

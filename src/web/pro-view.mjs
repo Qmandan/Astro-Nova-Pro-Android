@@ -226,7 +226,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  get('scanTargets').value='2'
  let worker,job,limit=100,storageWarning='',persist=Promise.resolve(),saved=null,activePlan=null
  const state=s=>get('state').textContent=s+storageWarning
- const configInputs=()=>[...get('scanSetup').querySelectorAll('input,select,button')].filter(x=>!x.closest('#multiTransitPanel'))
+ const configInputs=()=>[...get('scanSetup').querySelectorAll('input,select,button')].filter(x=>!x.closest('#multiTransitPanel')&&!x.closest('#personalMidpointPanel'))
  function selectedValues(selector){return [...dialog.querySelectorAll(selector+':checked')].map(x=>x.value)}
  function getPlan(){
   const chosen=selectedValues('[data-chart]').map(id=>uniqueCharts.find(c=>c.id===id)).filter(Boolean)
