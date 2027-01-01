@@ -18,7 +18,7 @@ export function settingsOf(profile={}){
  return {z,node,h,lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null};
 }
 
-export async function openMultiTransit({measure=false}={}){
+export async function openMultiTransit({measure=false,cachePolicy='fifo'}={}){
  const life=createEngineLifecycle(swissProvider);
  const backend=await life.start();
  const service=createEphemerisService(backend,{z:'Tropikal'});
@@ -63,12 +63,13 @@ export async function openMultiTransit({measure=false}={}){
   }
   if(!value||!Number.isFinite(value[0])||!Number.isFinite(value[1]))throw Error('Efemeris veya harita konumu eksik · '+id);
   const result=[value[0],value[1]];
-  if(cache.size>=100000){
+  if(cachePolicy==='fifo'&&cache.size>=100000){
    let removed=0;for(const old of cache.keys()){cache.delete(old);if(++removed===25000)break;}
    if(measure)metrics.evictions+=removed;
   }
   cache.set(key,result);
   if(measure)metrics.peakEntries=Math.max(metrics.peakEntries,cache.size);
+  if(cachePolicy==='clear'&&cache.size>100000){cache.clear();if(measure)metrics.clears++;}
   return result;
  }
  function fixedTargets(jd,profile,offset=null){
