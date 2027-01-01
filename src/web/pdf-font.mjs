@@ -1,6 +1,6 @@
 import {regular,bold} from './pdf-font-data.mjs'
 const hex=(n,w=4)=>n.toString(16).toUpperCase().padStart(w,'0')
-const names={'☉':'Güneş','☽':'Ay','☿':'Merkür','♀':'Venüs','♂':'Mars','♃':'Jüpiter','♄':'Satürn','♅':'Uranüs','♆':'Neptün','♇':'Plüton','☌':'Kavuşum','☍':'Karşıt','□':'Kare','△':'Üçgen','⚹':'Sekstil','⚻':'Quincunx','☊':'Kuzey Ay Düğümü','☋':'Güney Ay Düğümü'}
+const names={'→':'->','−':'-','☉':'Güneş','☽':'Ay','☿':'Merkür','♀':'Venüs','♂':'Mars','♃':'Jüpiter','♄':'Satürn','♅':'Uranüs','♆':'Neptün','♇':'Plüton','☌':'Kavuşum','☍':'Karşıt','□':'Kare','△':'Üçgen','⚹':'Sekstil','⚻':'Quincunx','☊':'Kuzey Ay Düğümü','☋':'Güney Ay Düğümü'}
 function font(data,name){
  const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),v=new DataView(bytes.buffer),u=p=>v.getUint16(p),s=p=>v.getInt16(p),n=p=>v.getUint32(p),tables={}
  for(let i=0;i<u(4);i++){const p=12+i*16;tables[String.fromCharCode(...bytes.slice(p,p+4))]=n(p+8)}
