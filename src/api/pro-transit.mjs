@@ -23,12 +23,12 @@ export async function openMultiTransit({measure=false}={}){
  const backend=await life.start();
  const service=createEphemerisService(backend,{z:'Tropikal'});
  const cache=new Map();
- const metrics={hits:0,misses:0,clears:0,peakEntries:0};
+ const metrics={hits:0,misses:0,clears:0,evictions:0,peakEntries:0};
  const settingsKey=s=>[s.z,s.node,s.h,s.lat,s.lon].join('|');
  function readPoint(id,jd,profile={}){
   if(!Number.isFinite(jd))throw Error('Transit tarihi geçersiz.');
   const settings=settingsOf(profile),key=id+'|'+jd+'|'+settingsKey(settings);
-  if(cache.has(key)){if(measure)metrics.hits++;return cache.get(key);}
+  if(cache.has(key)){if(measure)metrics.hits++;const value=cache.get(key);cache.delete(key);cache.set(key,value);return value;}
   if(measure)metrics.misses++;
   if((id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex')&&
     (settings.lat===null||settings.lon===null||Math.abs(settings.lat)>=90||Math.abs(settings.lon)>180))
@@ -63,9 +63,9 @@ export async function openMultiTransit({measure=false}={}){
   }
   if(!value||!Number.isFinite(value[0])||!Number.isFinite(value[1]))throw Error('Efemeris veya harita konumu eksik · '+id);
   const result=[value[0],value[1]];
+  if(cache.size>=100000){cache.delete(cache.keys().next().value);if(measure)metrics.evictions++;}
   cache.set(key,result);
   if(measure)metrics.peakEntries=Math.max(metrics.peakEntries,cache.size);
-  if(cache.size>100000){if(measure)metrics.clears++;cache.clear();}
   return result;
  }
  function fixedTargets(jd,profile,offset=null){
