@@ -1,0 +1,14 @@
+name: Stage 3 targeted verification
+on:
+  push:
+    branches: [toplu-tarama-asama-3]
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check src/web/pro-view.mjs
+      - run: node tests/shared-chart-structure.mjs

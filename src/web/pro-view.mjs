@@ -95,7 +95,8 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  <h2 id="dialTitle">Tarama hazırlığı</h2>
  <p>Tarama başlamadan önce haritaları, hesaplama modüllerini, kadranları, hareketli göstergeleri ve tarih aralığını seçin. Bir taramada en fazla üç harita kullanılabilir.</p>
  <section id="scanSetup">
-  <details><summary>Kişiler <small id="chosenNames"></small></summary>
+  <details id="sharedCharts" open><summary>Ortak kişi seçimi <small id="chosenNames"></small></summary>
+   <p class="scanHint">Transit, kadran ve kişisel midpoint için ortak seçim. En fazla üç kişi.</p>
    <input id="scanChartSearch" type="search" placeholder="Harita veya kişi ara" aria-label="Harita ara">
    <div id="scanCharts" class="scanGrid"></div><p id="scanChartCount" class="scanHint"></p>
   </details>
@@ -244,13 +245,13 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   get('chosenNames').textContent=(uniqueCharts.filter(c=>selectedIds.includes(c.id)).map(c=>c.name).join(', ')||'Seçim yapın')
   const concise=id=>get(id).value.slice(0,16).replace('T',' ').replace(/(\d{4})-(\d{2})-(\d{2})/,'$3.$2.$1')
   get('rangeLabel').textContent=concise('from')+' – '+concise('to')
+  get('scanChartCount').textContent=selectedIds.length+'/3 harita seçildi.'
 
   try{
    const plan=getPlan(),tasks=buildScanTasks(plan)
    activePlan=plan
    const parts=(plan.to-plan.from),days=parts.toFixed(1)
    get('planStatus').textContent=plan.charts.length+' harita · '+plan.methods.length+' modül · '+plan.dials.length+' kadran · '+plan.bodyIds.length+' hareketli gösterge · '+plan.targetIds.length+' natal hedef · '+days+' gün · '+tasks.length+' sıralı tarama adımı'
-   get('scanChartCount').textContent=plan.charts.length+'/3 harita seçildi.'
    get('scanBodyCount').textContent=plan.bodyIds.length+'/'+bodies.length+' hareketli gösterge seçildi.'
   get('scanTargetCount').textContent=plan.targetIds.length+'/'+bodies.length+' natal hedef seçildi.'
    get('scanSummaryText').textContent=[
@@ -332,8 +333,9 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    changed()
   }
   const setup=get('scanSetup'),sections=[...setup.children],dateBlock=get('from').closest('details')
-  sections[0].after(dateBlock)
-  const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sections[0]&&x!==dateBlock)]
+  const sharedCharts=get('sharedCharts')
+  sharedCharts.after(dateBlock)
+  const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sharedCharts&&x!==dateBlock)]
   dialOnly.push(get('dialActions'))
   const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:planCheck,getDialJob:()=>job,searchCities})
   const shortcuts=document.createElement('div')
