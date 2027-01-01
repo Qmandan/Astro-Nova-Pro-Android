@@ -23,6 +23,7 @@ function insights(group,stamp){
  }
  return lines
 }
+export function personalPlan({charts,from,to},settings){return {charts,from,to,...settings}}
 export function mountBook(panel,dialog,getPlan,stamp,before){
  const box=document.createElement('details')
  box.className='scanCard'
@@ -84,8 +85,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  run.onclick=()=>{
   reset()
   try{
-   const [h,m]=clock.value.split(':').map(Number)
-   plan={...getPlan(),personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber}
+   plan=currentPlan()
    const w=worker=new Worker(new URL('./book-worker.mjs',import.meta.url),{type:'module'})
    stop.disabled=false;status.textContent='Orta noktalar taranıyor…'
    w.onmessage=({data})=>{
@@ -109,7 +109,12 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
    if(active)run.click()
   }
  })
+ function currentPlan(){
+  const [h,m]=clock.value.split(':').map(Number)
+  return personalPlan(getPlan(),{personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber})
+ }
  function reportLines(){
+   if(!results||JSON.stringify(plan)!==JSON.stringify(currentPlan()))throw Error('Kişisel analiz ayarları değişti. Taramayı yenileyin.')
    const lines=['Kadranlar · '+dialLabel(),plan.mode==='ab'?'A ve B koşulları':'231 doğum çifti / Transit, ikincil ilerletim ve ileri Güneş yayı',
     'Günlük örnekler, kesinleşme anı değildir. Sembolik temalar olay kanıtı değildir.',
     'Sıra: konum / natal orta nokta / fark. Aynı hareketli konumu kullanan satırlar bağımsız kanıt sayılmaz.']
@@ -133,12 +138,13 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
   }catch(e){status.textContent=e.message}
  }
  return {
+  element:box,
   reset,
   settings:()=>({personalDials:selectedDials(),mode:mode.value,clock:clock.value,orb:orb.value}),
   restore(settings){
    reset()
    for(const c of checks)c.checked=(settings?.personalDials??[90]).includes(Number(c.value))
-   if(settings){mode.value=settings.mode;clock.value=settings.clock;orb.value=settings.orb}
+   mode.value=settings?.mode??'all';clock.value=settings?.clock??'12:00';orb.value=settings?.orb??'30'
   },
   start(){box.open=true;run.click()},
   report(){

@@ -91,23 +91,24 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  @media(max-width:650px){#multiTransitPanel>.scanGrid{grid-template-columns:minmax(0,1fr)}}
  </style>
  <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.34</small>
- <div class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button></div>
- <h2 id="dialTitle">Tarama hazırlığı</h2>
- <p>Tarama başlamadan önce haritaları, hesaplama modüllerini, kadranları, hareketli göstergeleri ve tarih aralığını seçin. Bir taramada en fazla üç harita kullanılabilir.</p>
+ <div id="techniqueTabs" class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button><button id="personalTab">Kişisel Midpoint</button></div>
+ <h2 id="dialTitle">Kadran tercihleri</h2>
+ <p>Kadran taraması için yöntemleri, kadranları ve göstergeleri seçin.</p>
  <section id="scanSetup">
-  <details><summary>Kişiler <small id="chosenNames"></small></summary>
+  <details id="sharedCharts" open><summary>Ortak kişi seçimi <small id="chosenNames"></small></summary>
+   <p class="scanHint">Transit, kadran ve kişisel midpoint için ortak seçim. En fazla üç kişi.</p>
    <input id="scanChartSearch" type="search" placeholder="Harita veya kişi ara" aria-label="Harita ara">
    <div id="scanCharts" class="scanGrid"></div><p id="scanChartCount" class="scanHint"></p>
   </details>
-  <details open><summary>2 · Tarama modülleri</summary><div id="scanModules" class="scanGrid"></div>
+  <details open><summary>Tarama yöntemleri</summary><div id="scanModules" class="scanGrid"></div>
    <p class="scanHint">Transit, Solar Arc ve Sekonder progresyon ayrı ayrı hesaplanır. Birden fazlasını seçersen sonuçlar modül adıyla ayrılır.</p>
   </details>
-  <details open><summary>3 · Taranacak kadranlar</summary><div id="scanDials" class="scanGrid"></div></details>
-  <details><summary>4 · Hareketli göstergeler</summary>
+  <details open><summary>Taranacak kadranlar</summary><div id="scanDials" class="scanGrid"></div></details>
+  <details><summary>Hareketli göstergeler</summary>
    <input id="scanBodySearch" type="search" placeholder="Gezegen, düğüm veya asteroit ara" aria-label="Gösterge ara">
    <div id="scanBodies"></div><p id="scanBodyCount" class="scanHint"></p>
   </details>
-  <details><summary>5 · Natal hedef göstergeleri</summary>
+  <details><summary>Natal hedef göstergeleri</summary>
    <label>Hazır hedef grubu
     <select id="scanTargets">
      <option value="2">Güneş ve Ay (2)</option><option value="10">10 temel gezegen (10)</option>
@@ -119,7 +120,8 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    <div id="scanTargetBodies"></div><p id="scanTargetCount" class="scanHint"></p>
    <p class="scanHint">Burada natal haritada temas aranacak hedefleri tek tek seçebilirsin. Hareketli göstergeler bölümünde ise zaman içinde ilerleyen gezegen, düğüm ve asteroitleri seçersin.</p>
   </details>
-  <details><summary>Tarih aralığı (UTC) <small id="rangeLabel"></small></summary>
+  <details id="sharedDates" open><summary>Ortak tarih aralığı <small id="rangeLabel"></small></summary>
+   <p class="scanHint">Saat dilimi: UTC (+00:00). Bu aralık üç tarama tekniği için ortaktır.</p>
    <div class="scanDate"><label>Başlangıç (UTC)<input type="datetime-local" step="1" id="from"></label>
    <label>Bitiş (UTC, dahil)<input type="datetime-local" step="1" id="to"></label></div>
    <p class="scanHint">Uzun aralıklar otomatik olarak en fazla 366 günlük parçalara bölünür. Her parça sırayla taranır; toplam ilerleme gösterilir.</p>
@@ -224,7 +226,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  get('scanTargets').value='2'
  let worker,job,limit=100,storageWarning='',persist=Promise.resolve(),saved=null,activePlan=null
  const state=s=>get('state').textContent=s+storageWarning
- const configInputs=()=>[...get('scanSetup').querySelectorAll('input,select,button')].filter(x=>!x.closest('#multiTransitPanel'))
+ const configInputs=()=>[...get('scanSetup').querySelectorAll('input,select,button')].filter(x=>!x.closest('#multiTransitPanel')&&!x.closest('#personalMidpointPanel')&&!x.closest('#techniqueTabs'))
  function selectedValues(selector){return [...dialog.querySelectorAll(selector+':checked')].map(x=>x.value)}
  function getPlan(){
   const chosen=selectedValues('[data-chart]').map(id=>uniqueCharts.find(c=>c.id===id)).filter(Boolean)
@@ -243,14 +245,14 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   const selectedIds=selectedValues('[data-chart]')
   get('chosenNames').textContent=(uniqueCharts.filter(c=>selectedIds.includes(c.id)).map(c=>c.name).join(', ')||'Seçim yapın')
   const concise=id=>get(id).value.slice(0,16).replace('T',' ').replace(/(\d{4})-(\d{2})-(\d{2})/,'$3.$2.$1')
-  get('rangeLabel').textContent=concise('from')+' – '+concise('to')
+  get('rangeLabel').textContent=concise('from')+' – '+concise('to')+' UTC'
+  get('scanChartCount').textContent=selectedIds.length+'/3 harita seçildi.'
 
   try{
    const plan=getPlan(),tasks=buildScanTasks(plan)
    activePlan=plan
    const parts=(plan.to-plan.from),days=parts.toFixed(1)
    get('planStatus').textContent=plan.charts.length+' harita · '+plan.methods.length+' modül · '+plan.dials.length+' kadran · '+plan.bodyIds.length+' hareketli gösterge · '+plan.targetIds.length+' natal hedef · '+days+' gün · '+tasks.length+' sıralı tarama adımı'
-   get('scanChartCount').textContent=plan.charts.length+'/3 harita seçildi.'
    get('scanBodyCount').textContent=plan.bodyIds.length+'/'+bodies.length+' hareketli gösterge seçildi.'
   get('scanTargetCount').textContent=plan.targetIds.length+'/'+bodies.length+' natal hedef seçildi.'
    get('scanSummaryText').textContent=[
@@ -303,7 +305,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  }
  function changed(){if(worker)return;resetJob();planCheck()}
  get('scanSetup').addEventListener('change',e=>{
-  if(e.target.closest('#multiTransitPanel')||!e.target.matches('input,select'))return
+  if(e.target.closest('#multiTransitPanel')||multiTransitUi.personalElement.contains(e.target)||!e.target.matches('input,select'))return
   if(e.target.matches('[data-target]'))syncTargetPreset()
   if(e.target.matches('[data-chart]')&&selectedValues('[data-chart]').length>3){
    e.target.checked=false;state('Bir taramada en fazla üç harita seçebilirsin.')
@@ -331,11 +333,14 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    syncTargetPreset()
    changed()
   }
-  const setup=get('scanSetup'),sections=[...setup.children],dateBlock=get('from').closest('details')
-  sections[0].after(dateBlock)
-  const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sections[0]&&x!==dateBlock)]
+  const setup=get('scanSetup'),sections=[...setup.children],dateBlock=get('sharedDates')
+  const sharedCharts=get('sharedCharts')
+  sharedCharts.after(dateBlock)
+  const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sharedCharts&&x!==dateBlock)]
+  const dialIntro=get('dialTitle').nextElementSibling
+  dateBlock.after(get('techniqueTabs'),get('dialTitle'),dialIntro)
   dialOnly.push(get('dialActions'))
-  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:planCheck,getDialJob:()=>job,searchCities})
+  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:()=>{resetJob();planCheck()},getDialJob:()=>job,searchCities})
   const shortcuts=document.createElement('div')
  const nowButton=document.createElement('button')
  nowButton.textContent='Şimdi'
@@ -359,16 +364,19 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    shortcuts.append(b)
   }
   dateBlock.append(shortcuts)
-  dateBlock.querySelector('p').textContent='Şimdi seçimi geçerli andan itibaren 24 saati kapsar. Diğer süreler UTC 00.00’da başlar.'
-  function mode(full){
-   for(const x of dialOnly)x.hidden=full
-   get('more').hidden=full||!job||rows().length<=limit
-   if(full&&worker)stop('Kadran taraması duraklatıldı.')
+  dateBlock.querySelector('p:last-of-type').textContent='Şimdi seçimi geçerli andan itibaren 24 saati kapsar. Diğer süreler UTC 00.00’da başlar.'
+  function mode(tab){
+   const full=tab==='transit',dialMode=tab==='dial'
+   for(const x of dialOnly)x.hidden=!dialMode
+   get('more').hidden=!dialMode||!job||rows().length<=limit
+   if(!dialMode&&worker)stop('Kadran taraması duraklatıldı.')
    get('multiTransitPanel').hidden=!full
-   get('fullTab').classList.toggle('primary',full);get('dialTab').classList.toggle('primary',!full)
-   if(!full)multiTransitUi.stop()
+   get('fullTab').classList.toggle('primary',full);get('dialTab').classList.toggle('primary',dialMode)
+   get('personalTab').classList.toggle('primary',tab==='personal')
+   multiTransitUi.personalElement.hidden=tab!=='personal'
+   if(!full)multiTransitUi.pauseTransit()
   }
-  get('fullTab').onclick=()=>mode(true);get('dialTab').onclick=()=>mode(false)
+  get('fullTab').onclick=()=>mode('transit');get('dialTab').onclick=()=>mode('dial');get('personalTab').onclick=()=>mode('personal')
   get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
  for(const d of dials)get('dial').add(new Option(d+'°',String(d)))
  get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan tarama adımından devam edebilirsin.')
@@ -383,7 +391,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   try{
    const profile=JSON.parse(localStorage.getItem(profileKey)||'null')
    if(!profile)throw Error('Kaydedilmiş tarama profili bulunamadı.')
-   applyPlan(profile);resetJob();planCheck();state('Kaydedilmiş tarama ayarları yüklendi.')
+   applyPlan(profile);resetJob();planCheck();get('from').dispatchEvent(new Event('change',{bubbles:true}));state('Kaydedilmiş tarama ayarları yüklendi.')
   }catch(e){state(e.message||'Tarama profili yüklenemedi.')}
  }
  get('clear').onclick=async()=>{
@@ -455,6 +463,6 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   }
  }
  planCheck();controls(false);render()
- mode(true)
+ mode('transit')
  dialog.showModal()
 }

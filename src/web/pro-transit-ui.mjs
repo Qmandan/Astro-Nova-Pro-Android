@@ -181,7 +181,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  pdf.disabled=true;
  const include=makeChoice(controlCard,'personal','Kişisel orta nokta analizini çalıştır ve PDF’ye ekle',false,'mtPersonal');
  actionRow.append(run,pause,resume,clear,more,pdf);
- const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. Tek PDF seçili haritaları, aynı kişiler ve dönem için tamamlanan kişisel analiz ile kadran taramasını içerir. Kişisel analizin günlük saati ve orbu üst bölümden ayarlanır.';controlCard.append(guide);
+ const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. Tek PDF seçili haritaları, aynı kişiler ve dönem için tamamlanan kişisel analiz ile kadran taramasını içerir. Kişisel analizin günlük saati ve orbu Kişisel Midpoint sekmesinden ayarlanır.';controlCard.append(guide);
  const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
  const statusBox=document.createElement('div');statusBox.className='scanStatus';statusBox.setAttribute('role','status');controlCard.append(statusBox);
  const count=document.createElement('p');count.className='scanHint';controlCard.append(count);
@@ -354,7 +354,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  }
  function changed(){
   syncReturnVisibility();
-  if(panel.hidden)return;
+  if(panel.hidden){stopWorker();clearTimeout(autoTimer);hasRun=false;active=null;finished=false;rows=[];render();return;}
   if(!hasRun){active=null;finished=false;rows=[];render();status('Seçimler hazır. Transit analizini başlatın.');return;}
   stopWorker();active=null;finished=false;rows=[];limit=500;progress.value=0;status('Seçimler güncelleniyor…');render();
   clearTimeout(autoTimer);autoTimer=setTimeout(()=>start('auto'),650);
@@ -465,7 +465,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    for(const {chart,type,restore} of returnInputs.values())restore(p.returnLocations?.[chart.id]?.[type]||p.returnLocations?.[type]);
    personal.restore(p.personal);include.checked=!!p.include;
    moverOrbs=structuredClone(p.moverOrbs||{});
-   search.value='';search.oninput();refreshSelection?.();renderCustomOrbs()
+   search.value='';search.oninput();refreshSelection?.();syncReturnVisibility();renderCustomOrbs()
  }
  function loadProfile(){
   try{
@@ -485,8 +485,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  view.onchange=render;anchor.onchange=render;
  readProfiles();renderProfileOptions();
  const personal=mountBook(panel,dialog,getPlan,stamp,savedCard);
+ personal.element.id='personalMidpointPanel';panel.after(personal.element);personal.element.hidden=true;
  syncReturnVisibility();render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
- return Object.freeze({start,stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
+ return Object.freeze({start,personalElement:personal.element,pauseTransit:()=>{clearTimeout(autoTimer);stopWorker();hasRun=false;render();},stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
 }
 
 const color=i=>['#008979','#bc6525','#6973cb','#b84f86','#5082a2'][i%5];
