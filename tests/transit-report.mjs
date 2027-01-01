@@ -160,3 +160,11 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  const [,partial]=transitReportData(scope,rows,new Date(),{...job,done:0},null,windows);
  assert.ok(!partial.some(x=>x.title?.startsWith('Kadran taraması')));
 }
+
+{
+ const {previewReport}=await import('../src/web/pro-report.mjs');
+ const old=globalThis.document,revoked=[];const revoke=URL.revokeObjectURL;
+ const element=()=>({style:{},children:[],append(...x){this.children.push(...x)},addEventListener(k,fn){this[k+'Handler']=fn},showModal(){this.open=true},close(){this.closeHandler()},remove(){this.removed=true}});
+ globalThis.document={createElement:element};URL.revokeObjectURL=u=>{revoked.push(u);revoke(u)};
+ try{const parent=element(),d=previewReport(new Uint8Array([1,2,3]),'test.pdf',parent);assert.ok(d.open);assert.equal(d.children[1].title,'PDF önizleme');assert.ok(d.children[1].src.startsWith('blob:'));d.children[4].onclick();assert.ok(d.removed);assert.deepEqual(revoked,[d.children[1].src]);}finally{globalThis.document=old;URL.revokeObjectURL=revoke}
+}

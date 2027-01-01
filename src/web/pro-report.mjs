@@ -72,3 +72,21 @@ export async function saveReport(bytes,filename,parent){
  setTimeout(()=>URL.revokeObjectURL(url),60000);
  return 'İndirme başlatıldı · '+filename;
 }
+
+export function previewReport(bytes,filename,parent,onStatus=()=>{}){
+ const snapshot=new Uint8Array(bytes);
+ const url=URL.createObjectURL(new Blob([snapshot],{type:'application/pdf'}));
+ const dialog=document.createElement('dialog');
+ dialog.style.cssText='width:min(95vw,1000px);max-width:95vw;height:90vh;padding:12px;box-sizing:border-box';
+ const title=document.createElement('h3');title.textContent='PDF önizleme · '+filename;
+ const frame=document.createElement('iframe');frame.title='PDF önizleme';frame.src=url;frame.style.cssText='width:100%;height:calc(100% - 110px);border:1px solid #888';
+ const note=document.createElement('p');note.textContent='Tarayıcınız PDF görüntülemeyi desteklemiyorsa dosyayı kaydedip PDF okuyucuda açabilirsiniz.';
+ const save=document.createElement('button');save.textContent='Bu PDF’yi kaydet';
+ const close=document.createElement('button');close.textContent='Kapat';
+ save.onclick=async()=>{save.disabled=true;try{onStatus(await saveReport(snapshot,filename,dialog))}catch(e){onStatus('PDF kayıt hatası · '+e.message)}finally{save.disabled=false}};
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{URL.revokeObjectURL(url);dialog.remove()},{once:true});
+ dialog.append(title,frame,note,save,close);parent.append(dialog);
+ try{dialog.showModal()}catch(e){URL.revokeObjectURL(url);dialog.remove();throw e}
+ return dialog;
+}
