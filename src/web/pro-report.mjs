@@ -80,7 +80,7 @@ export function previewReport(bytes,filename,parent,onStatus=()=>{}){
  dialog.style.cssText='width:min(95vw,1000px);max-width:95vw;height:90vh;padding:12px;box-sizing:border-box';
  const title=document.createElement('h3');title.textContent='PDF önizleme · '+filename;
  const frame=document.createElement('iframe');frame.title='PDF önizleme';frame.src=url;frame.style.cssText='width:100%;height:calc(100% - 110px);border:1px solid #888';
- const note=document.createElement('p');note.textContent='Tarayıcınız PDF görüntülemeyi desteklemiyorsa dosyayı kaydedip PDF okuyucuda açabilirsiniz.';
+ const note=document.createElement('p');note.textContent='PDF yükleniyor…';
  const save=document.createElement('button');save.textContent='Bu PDF’yi kaydet';
  const close=document.createElement('button');close.textContent='Kapat';
  save.onclick=async()=>{save.disabled=true;try{onStatus(await saveReport(snapshot,filename,dialog))}catch(e){onStatus('PDF kayıt hatası · '+e.message)}finally{save.disabled=false}};
@@ -88,5 +88,31 @@ export function previewReport(bytes,filename,parent,onStatus=()=>{}){
  dialog.addEventListener('close',()=>{URL.revokeObjectURL(url);dialog.remove()},{once:true});
  dialog.append(title,frame,note,save,close);parent.append(dialog);
  try{dialog.showModal()}catch(e){URL.revokeObjectURL(url);dialog.remove();throw e}
+ if(typeof frame.replaceWith==='function')renderPreview(snapshot,frame,note,dialog).catch(()=>{note.textContent='Önizleme açılamadı. PDF’yi kaydedip okuyucuda açabilirsiniz.'});
  return dialog;
+}
+
+async function renderPreview(bytes,frame,note,dialog){
+ const pdfjs=await import('./pdfjs/pdf.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.mjs',import.meta.url).href;
+ const task=pdfjs.getDocument({data:bytes.slice(),isEvalSupported:false,useSystemFonts:false});
+ let closed=false;
+ dialog.addEventListener('close',()=>{closed=true;void task.destroy()},{once:true});
+ const pdf=await task.promise;if(closed)return;
+ const area=document.createElement('div');area.style.cssText='height:calc(100% - 150px);overflow:auto;background:#ddd';
+ const canvas=document.createElement('canvas');canvas.style.display='block';canvas.style.margin='auto';area.append(canvas);
+ const controls=document.createElement('div'),prev=document.createElement('button'),next=document.createElement('button'),zoom=document.createElement('button');
+ prev.textContent='Önceki';next.textContent='Sonraki';zoom.textContent='Yakınlaştır / uzaklaştır';controls.append(prev,next,zoom);
+ frame.replaceWith(controls,area);
+ let page=1,scale=1,busy=false;
+ async function draw(){
+  if(busy||closed)return;busy=true;prev.disabled=next.disabled=zoom.disabled=true;
+  try{const p=await pdf.getPage(page);if(closed)return;const base=p.getViewport({scale:1});const v=p.getViewport({scale:Math.max(.25,(area.clientWidth-16)/base.width)*scale});canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await p.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;note.textContent='Sayfa '+page+' / '+pdf.numPages}
+  catch(e){if(!closed)note.textContent='Sayfa görüntülenemedi: '+e.message}
+  finally{busy=false;prev.disabled=page<=1;next.disabled=page>=pdf.numPages;zoom.disabled=false}
+ }
+ prev.onclick=()=>{if(!busy&&page>1){page--;void draw()}};
+ next.onclick=()=>{if(!busy&&page<pdf.numPages){page++;void draw()}};
+ zoom.onclick=()=>{if(!busy){scale=scale===1?1.5:1;void draw()}};
+ await draw();
 }
