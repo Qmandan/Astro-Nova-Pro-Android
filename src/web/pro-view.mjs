@@ -305,7 +305,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  }
  function changed(){if(worker)return;resetJob();planCheck()}
  get('scanSetup').addEventListener('change',e=>{
-  if(e.target.closest('#multiTransitPanel')||!e.target.matches('input,select'))return
+  if(e.target.closest('#multiTransitPanel')||multiTransitUi.personalElement.contains(e.target)||!e.target.matches('input,select'))return
   if(e.target.matches('[data-target]'))syncTargetPreset()
   if(e.target.matches('[data-chart]')&&selectedValues('[data-chart]').length>3){
    e.target.checked=false;state('Bir taramada en fazla üç harita seçebilirsin.')
@@ -338,7 +338,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   sharedCharts.after(dateBlock)
   const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sharedCharts&&x!==dateBlock)]
   dialOnly.push(get('dialActions'))
-  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:planCheck,getDialJob:()=>job,searchCities})
+  const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:()=>{resetJob();planCheck()},getDialJob:()=>job,searchCities})
   const shortcuts=document.createElement('div')
  const nowButton=document.createElement('button')
  nowButton.textContent='Şimdi'
@@ -389,7 +389,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   try{
    const profile=JSON.parse(localStorage.getItem(profileKey)||'null')
    if(!profile)throw Error('Kaydedilmiş tarama profili bulunamadı.')
-   applyPlan(profile);resetJob();planCheck();state('Kaydedilmiş tarama ayarları yüklendi.')
+   applyPlan(profile);resetJob();planCheck();get('from').dispatchEvent(new Event('change',{bubbles:true}));state('Kaydedilmiş tarama ayarları yüklendi.')
   }catch(e){state(e.message||'Tarama profili yüklenemedi.')}
  }
  get('clear').onclick=async()=>{

@@ -465,7 +465,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    for(const {chart,type,restore} of returnInputs.values())restore(p.returnLocations?.[chart.id]?.[type]||p.returnLocations?.[type]);
    personal.restore(p.personal);include.checked=!!p.include;
    moverOrbs=structuredClone(p.moverOrbs||{});
-   search.value='';search.oninput();refreshSelection?.();renderCustomOrbs()
+   search.value='';search.oninput();refreshSelection?.();syncReturnVisibility();renderCustomOrbs()
  }
  function loadProfile(){
   try{

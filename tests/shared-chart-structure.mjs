@@ -28,3 +28,8 @@ assert.ok(ui.includes('panel.after(personal.element)'));
 assert.ok(ui.includes('if(include.checked)personal.start()'));
 assert.ok(ui.includes('personal.restore(p.personal)'));
 console.log('Personal tab structure checked');
+
+assert.ok(s.includes('multiTransitUi.personalElement.contains(e.target)'));
+assert.ok(s.includes('refreshSelection:()=>{resetJob();planCheck()}'));
+assert.ok(s.includes("applyPlan(profile);resetJob();planCheck();get('from').dispatchEvent"));
+console.log('Profile invalidation structure checked');
