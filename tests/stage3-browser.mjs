@@ -45,6 +45,16 @@ try{
  assert.equal((await to.inputValue()).slice(0,16),'2026-12-02T00:00');
  assert.equal(await page.locator('#pdf').isDisabled(),true);
  console.log('Profile date restoration and empty-result PDF guard passed');
+ // Simulate a completed worker response to isolate UI invalidation from ephemeris performance.
+ await page.route('**/pro-worker.mjs',route=>route.fulfill({contentType:'text/javascript',body:'self.onmessage=()=>self.postMessage({complete:true,total:1})'}));
+ await page.locator('#start').click();
+ await page.waitForFunction(()=>!document.querySelector('#pdf').disabled && document.querySelector('#start').textContent==='Tamamlandı');
+ assert.equal(await page.locator('#print').isDisabled(),false);
+ await from.fill('2026-12-01T03:00');
+ assert.equal(await page.locator('#pdf').isDisabled(),true);
+ assert.equal(await page.locator('#print').isDisabled(),true);
+ assert.equal(await page.locator('#count').textContent(),'');
+ console.log('Completed worker state invalidated after shared date change');
  assert.deepEqual(errors,[]);
  console.log('Browser tab and preference retention passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
