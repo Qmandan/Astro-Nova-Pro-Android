@@ -11,18 +11,7 @@ jobs:
         with:
           node-version: '22'
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: npm ci
       - run: node tests/transit-report.mjs
-      - name: Resolve pinned PDF.js dependency
-        run: npm install --package-lock-only --ignore-scripts --save-exact pdfjs-dist@4.10.38
-      - name: Export dependency lock for integration
-        run: |
-          echo PDFJS_LOCK_BEGIN
-          base64 -w0 package-lock.json
-          echo
-          echo PDFJS_LOCK_END
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pdfjs-dependency-lock
-          path: |
-            package.json
-            package-lock.json
+      - run: npm run build:web
+      - run: test -s www/pdfjs/pdf.mjs && test -s www/pdfjs/pdf.worker.mjs
