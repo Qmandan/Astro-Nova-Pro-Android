@@ -15,6 +15,15 @@ export function transitReport(plan,rows,now=new Date(),dialJob=null,personal=nul
  return renderTransitReport(plan,rows,now,dialJob,personal,plan.chartTypes.length>1?simultaneousWindows(rows):[])
 }
 export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
+ return makeTextPDF(...transitReportData(plan,rows,now,dialJob,personal,windows));
+}
+export function transitReportData(plan,rows,now,dialJob,personal,windows){
+ if(!Number.isFinite(plan.from)||!Number.isFinite(plan.to)||plan.to<=plan.from)throw Error('PDF: geçersiz tarama dönemi.');
+ const keys=new Set(chartColumns(plan).map(c=>c.key));
+ for(const e of rows){
+  if(!keys.has(chartKey(e)))throw Error('PDF: kayıt seçilen haritalara ait değil.');
+  if(!Number.isFinite(e.orbEntry)||!Number.isFinite(e.orbExit)||e.orbExit<e.orbEntry||e.exactTime!=null&&(!Number.isFinite(e.exactTime)||e.exactTime<e.orbEntry-1e-8||e.exactTime>e.orbExit+1e-8||e.exactTime<plan.from||e.exactTime>=plan.to))throw Error('PDF: geçersiz temas zamanı.');
+ }
  const names=new Map([...transitMovers,...transitTargetExtras].map(b=>[b.id,b.name]));
  const header=['Astro Nova Pro  /  Toplu Tarama     '+now.toISOString().slice(0,10),
   utcStamp(plan.from)+' - '+utcStamp(plan.to-1/86400)+' (dahil)',rows.length+' satır  /  Swiss Ephemeris'];
@@ -126,5 +135,5 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
   lines.push({title:'Kişisel analiz',newPage:true});
   for(const line of personal.lines)lines.push(line);
  }
- return makeTextPDF(header,lines);
+ return [header,lines];
 }

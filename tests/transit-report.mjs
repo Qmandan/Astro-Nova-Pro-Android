@@ -118,3 +118,22 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  }
  assert.ok(pages.join(' ').includes('SON'));
 }
+
+{
+ const {transitReportData}=await import('../src/web/transit-report.mjs');
+ const scope={...plan,chartTypes:['natal'],from:2460000,to:2460002};
+ const base={chartId:'1',chartType:'natal',chartName:'İzmir · Natal',moverName:'Ay',targetName:'MC',aspectName:'Kare',angle:90,orb:1,orbEntry:2460000,orbExit:2460001,phase:'Yaklaşan',motion:'Retrograd'};
+ const rows=[{...base,exactTime:2460000.25,exactIndex:1,exactCount:2},{...base,exactTime:2460000.75,exactIndex:2,exactCount:2},{...base,exactTime:null,sampleTime:2460000.5,motion:'Direkt'}];
+ const [,lines]=transitReportData(scope,rows,new Date('2027-01-01'),null,null,[]);
+ assert.deepEqual(lines.find(x=>x.metrics).metrics,[['Transit kaydı',3],['Kesinleşme',2],['Harita',1],['Ortak aralık',0]]);
+ const distribution=lines.findIndex(x=>x.title==='Haritalara göre dağılım');
+ assert.deepEqual(lines[distribution+1].cells,['İzmir · Natal',3,2,2,'% 100,0']);
+ const detail=lines.findIndex(x=>x.title==='İzmir · Natal'&&x.names?.includes('Kesin saat'));
+ assert.ok(detail>=0);
+ const contacts=lines.slice(detail+1,detail+4).map(x=>x.cells);
+ assert.equal(contacts.length,3);
+ assert.deepEqual(contacts.map(c=>c[4]),['Yok','2023-02-24 18:00:00\n1/2','2023-02-25 06:00:00\n2/2']);
+ assert.throws(()=>transitReportData(scope,[{...base,chartId:'wrong'}],new Date(),null,null,[]),/haritalara/);
+ assert.throws(()=>transitReportData(scope,[{...base,exactTime:scope.to}],new Date(),null,null,[]),/temas zamanı/);
+ assert.throws(()=>transitReportData(scope,[{...base,orbExit:NaN}],new Date(),null,null,[]),/temas zamanı/);
+}
