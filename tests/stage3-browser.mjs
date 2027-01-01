@@ -57,10 +57,12 @@ try{
  assert.equal(await page.locator('#count').textContent(),'');
  console.log('Completed worker state invalidated after shared date change');
  await page.locator('#fullTab').click();
+ await page.evaluate(()=>{const panel=document.querySelector('#multiTransitPanel');for(const attr of ['mt-mover','mt-target','mt-aspect']){const inputs=[...panel.querySelectorAll('[data-'+attr+']')];inputs.forEach((input,i)=>input.checked=i===0);}const chart=document.querySelector('[data-chart]');if(chart)chart.checked=true;});
+ page.on('dialog',d=>d.accept());
  await page.route('**/pro-transit-worker.mjs',route=>route.fulfill({contentType:'text/javascript',body:`self.onmessage=()=>{const p={done:1,total:2,doneDays:30,totalDays:60,sessionDays:30,elapsedMs:10000,chartName:'Test',moverName:'Moon',targetName:'Sun',aspectName:'1 açı'};self.postMessage({progress:p});setTimeout(()=>self.postMessage({progress:{...p,done:2,doneDays:60,sessionDays:60,elapsedMs:20000}}),1500);setTimeout(()=>self.postMessage({complete:true,total:2}),3000);}`}));
  const transit=page.locator('#multiTransitPanel'),bar=transit.locator('progress'),status=transit.locator('[role=status]');
  await transit.getByRole('button',{name:'Transit analizini başlat',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('%50'));
+ try{await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('%50'));}catch(e){console.error('Transit status:',await status.textContent(),'Page errors:',errors);throw e;}
  assert.match(await status.textContent(),/Tahmini kalan 0 sa 0 dk 10 sn/);
  assert.equal(await bar.evaluate(e=>e.value/e.max),.5);
  await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('Sonuçlar hazırlanıyor'));
