@@ -32,6 +32,19 @@ try{
  await panel.locator('input[type=time]').fill('09:30');
  await page.locator('#fullTab').click();await page.locator('#personalTab').click();
  assert.equal(await panel.locator('input[type=time]').inputValue(),'09:30');
+ await page.locator('#dialTab').click();
+ const from=page.locator('#from'),to=page.locator('#to');
+ await from.fill('2026-12-01T00:00:00');
+ await to.fill('2026-12-02T00:00:00');
+ await page.locator('#saveProfile').click();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('anova.scan.profile.v2')));
+ assert.ok(saved,'Profile must be saved');
+ await from.fill('2026-12-01T06:00:00');
+ await page.locator('#loadProfile').click();
+ assert.equal((await from.inputValue()).slice(0,16),'2026-12-01T00:00');
+ assert.equal((await to.inputValue()).slice(0,16),'2026-12-02T00:00');
+ assert.equal(await page.locator('#pdf').isDisabled(),true);
+ console.log('Profile date restoration and empty-result PDF guard passed');
  assert.deepEqual(errors,[]);
  console.log('Browser tab and preference retention passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
