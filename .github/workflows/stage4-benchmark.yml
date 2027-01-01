@@ -21,4 +21,23 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/stage3-browser.mjs
-      - run: node tests/stage4-benchmark.mjs
+      - name: Paired baseline and optimized benchmark
+        run: |
+          git fetch --no-tags origin 7cece4ab84acbb3fd86cf9fbae6e10434fe8c3aa
+          mkdir -p /tmp/stage4-original
+          for file in pro-transit.mjs event-search-core.mjs; do
+            cp "src/api/$file" "/tmp/stage4-original/$file"
+          done
+          trap 'cp /tmp/stage4-original/*.mjs src/api/' EXIT
+          for variant in baseline optimized optimized baseline; do
+            if [ "$variant" = baseline ]; then
+              for file in pro-transit.mjs event-search-core.mjs; do
+                git show "7cece4ab84acbb3fd86cf9fbae6e10434fe8c3aa:src/api/$file" > "src/api/$file"
+              done
+              sed -i 's/assert.ok(api.metrics().peakEntries<=100000);/if(api.metrics)assert.ok(api.metrics().peakEntries<=100000);/;s/cache:api.metrics()/cache:api.metrics?.()/' tests/stage4-benchmark.mjs
+            else
+              cp /tmp/stage4-original/*.mjs src/api/
+            fi
+            echo "BENCH_VARIANT=$variant"
+            node tests/stage4-benchmark.mjs
+          done
