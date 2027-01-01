@@ -68,7 +68,13 @@ export async function openMultiTransit({measure=false}={}){
   if(cache.size>100000){if(measure)metrics.clears++;cache.clear();}
   return result;
  }
- function staticReader(id,jd,profile){const v=readPoint(id,jd,profile);return [v[0],0];}
+ function fixedTargets(jd,profile,offset=null){
+  const positions=new Map();
+  return id=>{
+   if(!positions.has(id)){const v=readPoint(id,jd,profile);positions.set(id,offset===null?v[0]:norm(v[0]+offset));}
+   return [positions.get(id),0];
+  };
+ }
  function buildContexts(chart,type,from,to,targetIds,returnLocations={}){
   if(!chart||!Number.isFinite(chart.natal)||!chart.p)throw Error('Harita doğum verisi eksik: '+(chart?.name||chart?.id||'Harita'));
   if(![from,to].every(Number.isFinite)||!(from<to))throw Error('Transit tarih aralığı geçersiz.');
@@ -77,7 +83,7 @@ export async function openMultiTransit({measure=false}={}){
   if(uncertainTime&&['solar-return','lunar-return','solar-arc'].includes(type))throw Error(baseName+' · '+type+' için doğum saatinin doğrulanması gerekiyor.');
   const angleTargets=targetIds.some(id=>id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex');
   if(uncertainTime&&angleTargets&&['natal','solar-arc','profection'].includes(type))throw Error(baseName+' · Natal tabanlı ev, aks ve Vertex hedefleri için doğum saatinin doğrulanması gerekiyor.');
-  if(type==='natal')return [{key:chart.id+':natal',chartId:chart.id,chartName:baseName+' · Natal',chartType:type,from,to,readTarget:id=>staticReader(id,natal,profile)}];
+  if(type==='natal')return [{key:chart.id+':natal',chartId:chart.id,chartName:baseName+' · Natal',chartType:type,from,to,readTarget:fixedTargets(natal,profile)}];
   if(type==='solar-arc'){
    const natalSun=readPoint('planet:0',natal,profile);
    const readers=new Map();
@@ -105,7 +111,7 @@ export async function openMultiTransit({measure=false}={}){
     const start=Math.max(from,prof.start),end=Math.min(to,prof.end),offset=prof.age*30;
     if(end>start)contexts.push({key:chart.id+':profection:'+prof.age,chartId:chart.id,
      chartName:baseName+' · 30° Yıllık Yöneltme · Yaş '+prof.age,chartType:type,age:prof.age,from:start,to:end,
-     readTarget:id=>{const v=readPoint(id,natal,profile);return [norm(v[0]+offset),0];}});
+     readTarget:fixedTargets(natal,profile,offset)});
     cursor=prof.end;
    }
    if(cursor<to)throw Error('30° yıllık yöneltme tarih aralığı tamamlanamadı.');
@@ -137,7 +143,7 @@ export async function openMultiTransit({measure=false}={}){
     contexts.push({key:chart.id+':'+type+':'+root.toFixed(6),chartId:chart.id,
      chartName:baseName+' · '+(type==='solar-return'?'Solar Return':'Lunar Return')+' · '+jdDate(root)+(location?' · '+(location.name||location.lat+'°, '+location.lon+'°'):' · Doğum konumu'),
      chartType:type,returnJD:root,from:Math.max(from,start),to:Math.min(to,end),
-     readTarget:id=>staticReader(id,root,returnProfile)});
+     readTarget:fixedTargets(root,returnProfile)});
    }
    if(!contexts.length)throw Error('Seçilen tarih aralığı için dönüş haritası üretilemedi.');
    return contexts;
