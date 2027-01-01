@@ -1,44 +1,44 @@
 // Page coordinates are in points from the top edge of A4.
-export function layout(header,content,encode){
+export function layout(header,content,encode,measure=(s,size)=>Array.from(s).reduce((n,ch)=>n+size*('ilı.:, /|'.includes(ch)?.31:'MW@%'.includes(ch)?.96:/[A-ZĞÜŞİÖÇ]/.test(ch)?.76:.59),0)){
  const ink='0.065 0.15 0.24',teal='0.01 0.39 0.40',muted='0.26 0.35 0.42',white='1 1 1',pale='0.92 0.96 0.96'
  const pages=[]
  let page,y,section='',table,index=0
  const rect=(x,t,w,h,c)=>page.push(c+' rg '+x+' '+(842-t-h)+' '+w+' '+h+' re f')
- const text=(x,t,s,size=10,c=ink,bold=false)=>page.push('BT /F'+(bold?2:1)+' '+size+' Tf '+c+' rg '+x+' '+(842-t)+' Td <'+encode(String(s))+'> Tj ET')
- function split(value,width,size){
+ const text=(x,t,s,size=10,c=ink,bold=false)=>page.push('BT /F'+(bold?2:1)+' '+size+' Tf '+c+' rg '+x+' '+(842-t)+' Td <'+encode(String(s),bold)+'> Tj ET')
+ function split(value,width,size,bold=false){
   const parts=[]
   for(let line of String(value).split('\n')){
    while(line){
-    let len=0,i=0
-    for(const ch of line){
-     len+=size*('ilı.:, /|'.includes(ch)?.31:'MW@%'.includes(ch)?.96:/[A-ZĞÜŞİÖÇ]/.test(ch)?.76:.59)
-     if(len>width)break
-     i++
-    }
-    if(i<line.length)i=line.lastIndexOf(' ',i)>0?line.lastIndexOf(' ',i):i
+    let i=0
+    for(const ch of line){const next=i+ch.length;if(i&&measure(line.slice(0,next),size,bold)>width)break;i=next}
+    if(i<line.length){const space=line.lastIndexOf(' ',i);if(space>0)i=space}
     parts.push(line.slice(0,i));line=line.slice(i).trimStart()
    }
   }
   return parts
  }
+ function fit(x,t,s,size,width,c,bold=false){
+  const actual=measure(String(s),size,bold)
+  text(x,t,s,actual>width?size*width/actual:size,c,bold)
+ }
  function start(){
   page=[];pages.push(page)
   rect(0,0,595,70,ink);rect(0,70,595,3,'0.81 0.61 0.30')
   text(33,28,'ASTRO NOVA PRO',13,white,true)
-  text(33,52,header[1]||'',9,white)
+  fit(33,52,header[1]||'',9,385,white)
   text(430,28,header[0].slice(-10),10,white,true)
   text(430,52,'RAPOR TARİHİ',8,'0.67 0.84 0.83')
   rect(33,801,529,1,pale);text(33,818,'ASTRO NOVA PRO     /     Swiss Ephemeris     /     UTC',8,muted)
   y=93
  }
  function title(s){
-  for(const part of split(s,525,14)){text(33,y+13,part,14,ink,true);y+=19}
+  for(const part of split(s,525,14,true)){text(33,y+13,part,14,ink,true);y+=19}
   y+=5
  }
  function columns(){
   rect(33,y,529,21,teal)
   let x=39
-  table.names.forEach((s,i)=>{text(x,y+14,s,8.5,white,true);x+=table.widths[i]})
+  table.names.forEach((s,i)=>{fit(x,y+14,s,8.5,table.widths[i]-12,white,true);x+=table.widths[i]})
   y+=21;index=0
  }
  function space(h){
@@ -48,7 +48,7 @@ export function layout(header,content,encode){
   if(table)columns()
  }
  start()
- const rowLines=(item,table)=>item.cells.map((v,i)=>split(v,table.widths[i]-12,9))
+ const rowLines=(item,table)=>item.cells.map((v,i)=>split(v,table.widths[i]-12,9,i===item.highlight))
  const lineCount=lines=>Math.max(1,...lines.map(a=>a.length))
  for(const [position,item] of content.entries()){
   if(item?.title){
@@ -62,7 +62,7 @@ export function layout(header,content,encode){
      firstHeight+=lineCount(rowLines(next,item))*11+7
     }
    }
-   const need=13+split(section,525,14).length*19+5+firstHeight
+   const need=13+split(section,525,14,true).length*19+5+firstHeight
    if(y>93&&(item.newPage||y+Math.max(100,need)>790))start()
    else if(y>93)y+=13
    title(section)
@@ -89,7 +89,7 @@ export function layout(header,content,encode){
   }else if(item?.metrics){
    space(58)
    item.metrics.forEach(([label,v],i)=>{
-    const x=33+i*134;rect(x,y,127,49,pale);text(x+10,y+22,v,17,teal,true);text(x+10,y+39,label,8.5,ink)
+    const x=33+i*134;rect(x,y,127,49,pale);fit(x+10,y+22,v,17,107,teal,true);fit(x+10,y+39,label,8.5,107,ink)
    })
    y+=58
   }else{

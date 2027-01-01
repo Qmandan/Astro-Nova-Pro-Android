@@ -1,5 +1,5 @@
 import {birthDateOf} from './api/birth-date.mjs'
-import {makeScanPDF,saveReport} from './pro-report.mjs'
+import {makeScanPDF,previewReport} from './pro-report.mjs'
 import {readCheckpoint,writeCheckpoint,clearCheckpoint} from './pro-storage.mjs'
 import {bodies,dials,scanMethods,targetScopes,buildScanTasks} from './api/pro-scan-profile.mjs'
 import {mountMultiTransitPanel} from './pro-transit-ui.mjs'
@@ -131,7 +131,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  <div class="scanActions"><button class="primary" id="start">Taramayı başlat</button><button id="pause" disabled>Duraklat</button><button id="clear">Kayıtlı sonucu sil</button></div>
  <progress max="1" value="0" aria-label="Tarama ilerlemesi" id="scanProgress"></progress><div role="status" id="state" class="scanStatus"></div>
  <div class="scanActions"><label>Kadran sonucu <select aria-label="Kadran filtresi" id="dial"><option value="0">Seçilen tüm kadranlar</option></select></label>
- <button id="pdf" disabled>PDF indir</button><button id="print" disabled>Yazdır</button></div>
+ <button id="pdf" disabled>PDF önizle</button><button id="print" disabled>Yazdır</button></div>
  <div id="count"></div><ol id="scanResults"></ol><button id="more" hidden>Sonraki 100</button></section>`
  document.body.append(dialog)
  const get=id=>dialog.querySelector('#'+id)
@@ -427,7 +427,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   try{
    const plan=job.config,selected=rows()
    const data=makeScanPDF({charts:plan.charts,methods:plan.methods,from:plan.from,to:plan.to,targetCount:plan.targetIds.length,targetIds:plan.targetIds,targetNames:plan.targetIds.map(id=>bodies.find(b=>b.id===id)?.name||id),done:job.done,total:job.total,dials:plan.dials,rows:selected,birthStatus:plan.charts.map(c=>c.birthStatus).filter(Boolean).join(' / ')})
-   state(await saveReport(data,'Astro-Nova-Kadran-'+new Date().toISOString().slice(0,10)+'-'+iso(plan.from).slice(0,10)+'.pdf',dialog))
+   previewReport(data,'Astro-Nova-Kadran-'+new Date().toISOString().slice(0,10)+'-'+iso(plan.from).slice(0,10)+'.pdf',dialog,state)
   }catch(e){state('PDF hatası · '+e.message)}
  }
  get('print').onclick=()=>{

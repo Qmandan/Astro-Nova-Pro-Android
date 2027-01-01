@@ -1,12 +1,5 @@
 import {layout} from './report-layout.mjs'
-// Dependency-free, offline PDF export. WinAnsi with Turkish glyph overrides;
-// a ToUnicode map preserves searchable dates, names and Turkish characters.
-const replacements={'Ğ':208,'İ':221,'Ş':222,'ğ':240,'ı':253,'ş':254}
-const map=new Map(Object.entries(replacements).map(([k,v])=>[v,k.codePointAt(0)]))
-const hex=(n,w)=>n.toString(16).toUpperCase().padStart(w,'0')
-function encoded(text){
- return Array.from(String(text).replaceAll('→',' > ').replaceAll('–','-').replaceAll('−','-').replaceAll('’',"'").replaceAll('“','"').replaceAll('”','"'),c=>hex(replacements[c]??(c.codePointAt(0)>=32&&c.codePointAt(0)<=255&&!map.has(c.codePointAt(0))?c.codePointAt(0):63),2)).join('')
-}
+import {pdfFonts} from './pdf-font.mjs'
 export const utcStamp=jd=>new Date(Math.round((jd-2440587.5)*86400)*1000).toISOString().slice(0,19).replace('T',' ')+' UTC'
 export function reportLine(e){return [e.chartName,e.method,utcStamp(e.t),(e.bodyName||e.name)+' > '+e.target,e.direction,e.dials.join('° / ')+'°'].filter(Boolean).join(' · ')}
 export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,targetIds=[],targetNames=[],done=0,total=0,dials=[],rows,birthStatus=''}){
@@ -31,17 +24,15 @@ export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,tar
  return makeTextPDF([header[0]+' '+new Date().toISOString().slice(0,10),header[3]],[{title:'Kadran taraması'},header[5],header[6],header[1],header[2],header[4],...header.slice(7),...lines])
 }
 export function makeTextPDF(header,content){
- const pages=layout(header,content,encoded)
- const obj=['', '<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [208 /Gbreve 221 /Idotaccent /Scedilla 240 /gbreve 253 /dotlessi /scedilla] >> /ToUnicode 4 0 R >>']
- const entries=Array.from({length:224},(_,i)=>i+32).map(c=>'<'+hex(c,2)+'> <'+hex(map.get(c)??c,4)+'>')
- const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /ANPUnicode def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n'+[0,100,200].map(i=>{const a=entries.slice(i,i+100);return a.length+' beginbfchar\n'+a.join('\n')+'\nendbfchar\n'}).join('')+'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend'
+ const fonts=pdfFonts()
+ const pages=layout(header,content,(value,bold)=>fonts[bold?1:0].encode(value),(value,size,bold)=>fonts[bold?1:0].measure(value,size))
+ const obj=['','<< /Type /Catalog /Pages 2 0 R >>','']
  const stream=s=>'<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream'
- obj.push(stream(cmap))
- obj.push(obj[3].replace('/Helvetica ','/Helvetica-Bold '))
+ const [normal,bold]=fonts.map(f=>f.add(obj,stream))
  const kids=[]
  pages.forEach(commands=>{
   const page=obj.length,content=page+1;kids.push(page+' 0 R')
-  obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 5 0 R >> >> /Contents '+content+' 0 R >>')
+  obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+normal+' 0 R /F2 '+bold+' 0 R >> >> /Contents '+content+' 0 R >>')
   obj.push(stream(commands))
  })
  obj[2]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>'
@@ -53,6 +44,8 @@ export function makeTextPDF(header,content){
 }
 
 export async function saveReport(bytes,filename,parent){
+ if(!(bytes instanceof Uint8Array)||bytes.length<8||new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-'||!new TextDecoder().decode(bytes.subarray(-32)).trimEnd().endsWith('%%EOF'))throw Error('Geçersiz PDF: dosya kaydedilmedi.');
+ if(typeof filename!=='string'||!filename.toLowerCase().endsWith('.pdf')||/[\\/\\\\\u0000-\u001f]/.test(filename))throw Error('Geçersiz PDF dosya adı.');
  const blob=new Blob([bytes],{type:'application/pdf'});
  const cap=globalThis.Capacitor;
  if(cap?.getPlatform?.()==='android'){
@@ -77,7 +70,53 @@ export async function saveReport(bytes,filename,parent){
   return message;
  }
  const url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=filename;parent.append(a);a.click();a.remove();
+ try{a.href=url;a.download=filename;parent.append(a);a.click();}
+ catch(e){URL.revokeObjectURL(url);throw e}
+ finally{a.remove()}
  setTimeout(()=>URL.revokeObjectURL(url),60000);
  return 'İndirme başlatıldı · '+filename;
+}
+
+export function previewReport(bytes,filename,parent,onStatus=()=>{}){
+ const snapshot=new Uint8Array(bytes);
+ const dialog=document.createElement('dialog');
+ dialog.style.cssText='width:min(95vw,1000px);max-width:95vw;height:90vh;padding:12px;box-sizing:border-box';
+ const title=document.createElement('h3');title.textContent='PDF önizleme · '+filename;
+ const frame=document.createElement('div');frame.title='PDF önizleme';frame.style.cssText='width:100%;height:calc(100% - 110px);border:1px solid #888';
+ const note=document.createElement('p');note.textContent='PDF yükleniyor…';
+ const save=document.createElement('button');save.textContent='Bu PDF’yi kaydet';
+ const close=document.createElement('button');close.textContent='Kapat';
+ save.onclick=async()=>{save.disabled=true;try{const message=await saveReport(snapshot,filename,dialog);note.textContent=message;onStatus(message)}catch(e){note.textContent='PDF kayıt hatası · '+e.message;onStatus(note.textContent)}finally{save.disabled=false}};
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{dialog.remove()},{once:true});
+ dialog.append(title,frame,note,save,close);parent.append(dialog);
+ try{dialog.showModal()}catch(e){dialog.remove();throw e}
+ if(typeof frame.replaceWith==='function')renderPreview(snapshot,frame,note,dialog).catch(()=>{note.textContent='Önizleme açılamadı. PDF’yi kaydedip okuyucuda açabilirsiniz.'});
+ return dialog;
+}
+
+async function renderPreview(bytes,frame,note,dialog){
+ const pdfjs=await import('./pdfjs/pdf.mjs');
+ if(!dialog.open)return;
+ pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.mjs',import.meta.url).href;
+ const task=pdfjs.getDocument({data:bytes.slice(),isEvalSupported:false,useSystemFonts:false});
+ let closed=false;
+ dialog.addEventListener('close',()=>{closed=true;void task.destroy().catch(()=>{})},{once:true});
+ const pdf=await task.promise;if(closed)return;
+ const area=document.createElement('div');area.style.cssText='height:calc(100% - 150px);overflow:auto;background:#ddd';
+ const canvas=document.createElement('canvas');canvas.style.display='block';canvas.style.margin='auto';area.append(canvas);
+ const controls=document.createElement('div'),prev=document.createElement('button'),next=document.createElement('button'),zoom=document.createElement('button');
+ prev.textContent='Önceki';next.textContent='Sonraki';zoom.textContent='Yakınlaştır / uzaklaştır';controls.append(prev,next,zoom);
+ frame.replaceWith(controls,area);
+ let page=1,scale=1,busy=false;
+ async function draw(){
+  if(busy||closed)return;busy=true;prev.disabled=next.disabled=zoom.disabled=true;
+  try{const p=await pdf.getPage(page);if(closed)return;const base=p.getViewport({scale:1});const v=p.getViewport({scale:Math.max(.25,(area.clientWidth-16)/base.width)*scale});const dpr=Math.min(2,globalThis.devicePixelRatio||1);canvas.style.width=Math.ceil(v.width)+'px';canvas.style.height=Math.ceil(v.height)+'px';canvas.width=Math.ceil(v.width*dpr);canvas.height=Math.ceil(v.height*dpr);await p.render({canvasContext:canvas.getContext('2d'),viewport:v,transform:[dpr,0,0,dpr,0,0]}).promise;note.textContent='Sayfa '+page+' / '+pdf.numPages}
+  catch(e){if(!closed)note.textContent='Sayfa görüntülenemedi: '+e.message}
+  finally{busy=false;prev.disabled=page<=1;next.disabled=page>=pdf.numPages;zoom.disabled=false}
+ }
+ prev.onclick=()=>{if(!busy&&page>1){page--;void draw()}};
+ next.onclick=()=>{if(!busy&&page<pdf.numPages){page++;void draw()}};
+ zoom.onclick=()=>{if(!busy){scale=scale===1?1.5:1;void draw()}};
+ await draw();
 }

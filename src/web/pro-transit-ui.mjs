@@ -1,5 +1,5 @@
 import {mountBook} from './book-panel.mjs'
-import {saveReport} from './pro-report.mjs';
+import {previewReport} from './pro-report.mjs';
 import {sameScope,transitReport,chartColumns,chartKey,timeOf} from './transit-report.mjs';
 import {readTransit,saveTransit,forgetTransit} from './transit-checkpoint.mjs';
 import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
@@ -168,14 +168,14 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  });
  const resume=makeButton('Kayıttan devam',()=>start(true));
  let active=null,finished=false;
- const pdf=makeButton('Tarihli PDF indir',async()=>{
+ const pdf=makeButton('PDF önizle',async()=>{
   if(!finished||!active)return;
   try{
    const extra=include.checked?personal.report():null;
    if(!sameScope(active,getPlan()))throw Error('Kişi veya tarih değişti. Taramayı yenileyin.');
    if(include.checked&&!sameScope(active,extra?.config))throw Error('Kişisel analiz tamamlanmadı. Günlük saat ve doğum verilerini kontrol edin.');
    const first=iso(active.from).slice(0,10),last=iso(active.to-1/86400).slice(0,10);const filename='Transit-Analizi-'+first+(last===first?'':'_'+last)+'.pdf';
-   status(await saveReport(transitReport(active,rows,new Date(),getDialJob?.(),extra),filename,panel));
+   previewReport(transitReport(active,rows,new Date(),getDialJob?.(),extra),filename,panel,status);
   }catch(err){status('PDF oluşturulamadı · '+err.message)}
  });
  pdf.disabled=true;

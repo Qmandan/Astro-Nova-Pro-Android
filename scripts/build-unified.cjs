@@ -23,7 +23,10 @@ function build(out=target){
   }
  }
 
- const assets=files(source).filter(f=>f!=='sw.js').concat(files(path.join(root,'src/api')).filter(f=>f.endsWith('.mjs')).map(f=>'api/'+f)).sort();
+ const pdfDir=path.join(out,'pdfjs');fs.mkdirSync(pdfDir,{recursive:true});
+ for(const f of ['pdf.mjs','pdf.worker.mjs'])fs.copyFileSync(path.join(root,'node_modules/pdfjs-dist/legacy/build',f),path.join(pdfDir,f));
+ fs.copyFileSync(path.join(root,'node_modules/pdfjs-dist/LICENSE'),path.join(pdfDir,'LICENSE'));
+ const assets=files(source).filter(f=>f!=='sw.js').concat(files(path.join(root,'src/api')).filter(f=>f.endsWith('.mjs')).map(f=>'api/'+f)).concat(['pdfjs/pdf.mjs','pdfjs/pdf.worker.mjs','pdfjs/LICENSE']).sort();
  const template=fs.readFileSync(path.join(source,'sw.js'),'utf8');
  const hash=crypto.createHash('sha256');hash.update(template);for(const f of assets){hash.update(f);hash.update(fs.readFileSync(path.join(out,f)));}
  const sw=template.replace(/const RELEASE = '[^']+';/,`const RELEASE = '${hash.digest('hex').slice(0,20)}';`).replace(/const ASSETS = \[.*?\];/,`const ASSETS = ${JSON.stringify(assets.map(f=>'./'+f))};`);
