@@ -1,0 +1,14 @@
+name: Stage 2.1 PDF targeted verification
+on:
+  push:
+    branches: [toplu-tarama-asama-2]
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: node tests/transit-report.mjs

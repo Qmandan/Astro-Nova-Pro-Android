@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 import {transitReport,chartColumns} from '../src/web/transit-report.mjs';
 import {transitChartTypes,transitAspects} from '../src/api/multi-transit.mjs';
 import {saveReport} from '../src/web/pro-report.mjs';
+import {execFileSync} from 'node:child_process';
+import {makeTextPDF} from '../src/web/pro-report.mjs';
+const extract=bytes=>execFileSync('pdftotext',['-layout','-','-'],{input:Buffer.from(bytes),maxBuffer:16*1024*1024}).toString();
+function textRuns(bytes){
+ const pdf=Buffer.from(bytes).toString(),objects=new Map([...pdf.matchAll(/^(\d+) 0 obj\n([\s\S]*?)\nendobj$/gm)].map(m=>[m[1],m[2]]));
+ const fonts=[...pdf.matchAll(/\/F([12]) (\d+) 0 R/g)].slice(0,2);
+ const maps=Object.fromEntries(fonts.map(m=>{const id=objects.get(m[2]).match(/\/ToUnicode (\d+) 0 R/)[1],map=new Map();for(const block of objects.get(id).matchAll(/beginbfchar\n([\s\S]*?)\nendbfchar/g))for(const pair of block[1].matchAll(/<([A-F0-9]+)> <([A-F0-9]+)>/g))map.set(pair[1],String.fromCharCode(...pair[2].match(/.{4}/g).map(x=>parseInt(x,16))));return [m[1],map]}));
+ return [...pdf.matchAll(/BT \/F([12]) [^\n]*?<([A-F0-9]+)> Tj/g)].map(m=>m[2].match(/.{4}/g).map(x=>maps[m[1]].get(x)).join(''));
+}
+const unicode=makeTextPDF(['2027-01-01','UTC'],[{title:'İĞŞÇÖÜ ığşçöü'},'İĞŞÇÖÜ ığşçöü → – −']);
+const extracted=extract(unicode);
+assert.ok(extracted.includes('İĞŞÇÖÜ ığşçöü'));
+assert.ok(extracted.includes('→ – −'));
+assert.equal((Buffer.from(unicode).toString().match(/\/FontFile2 /g)||[]).length,2);
+
 const plan={charts:[{id:'1',name:'İzmir',natal:2451545}],chartTypes:transitChartTypes.map(x=>x.id),from:2460000,to:2460001,
  moverIds:['planet:1'],targetIds:['axis:mc'],aspectIds:transitAspects.map(x=>x.id),orbs:Object.fromEntries(transitAspects.map(a=>[a.id,1]))};
 assert.equal(chartColumns(plan).length,5);
@@ -9,7 +24,7 @@ const bytes=transitReport(plan,[],new Date('2026-12-30T00:00:00Z'));
 const pdf=Buffer.from(bytes).toString();
 assert.ok(pdf.startsWith('%PDF-1.4'));
 for(const label of ['2026-12-30','Natal','Solar Return','Lunar Return','Solar Arc','Yöneltme','Profection','2023-02-24'])
- assert.ok(pdf.includes(Buffer.from(label,"latin1").toString('hex').toUpperCase()),label);
+ assert.ok(textRuns(bytes).join(" ").includes(label),label);
 assert.equal(typeof saveReport,'function');
 const both=transitReport(plan,[],new Date('2026-12-30T00:00:00Z'),{
  config:{...plan,methods:['Transit','Solar Arc']},events:[],done:1,total:1
@@ -17,10 +32,10 @@ const both=transitReport(plan,[],new Date('2026-12-30T00:00:00Z'),{
 for(const method of ['Transit','Solar Arc']){
  const title='Kadran taraması / '+method;
  const encoded=Buffer.from(title.replace('ı','ý'),'latin1').toString('hex').toUpperCase();
- assert.ok(Buffer.from(both).toString().includes(encoded));
+ assert.ok(textRuns(both).join(' ').includes(title));
 }
 const extra={config:plan,lines:['PERSONAL_TEST']}
-const hasExtra=cfg=>Buffer.from(transitReport(plan,[],new Date(),null,{...extra,config:cfg})).toString().includes(Buffer.from('PERSONAL_TEST').toString('hex').toUpperCase())
+const hasExtra=cfg=>textRuns(transitReport(plan,[],new Date(),null,{...extra,config:cfg})).join(' ').includes('PERSONAL_TEST')
 assert.ok(hasExtra(plan))
 assert.ok(!hasExtra({...plan,to:plan.to+1}))
 assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],p:{lat:40,lon:27}}]}))
@@ -41,15 +56,15 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  assert.equal(periodContacts(events,midnight,midnight+1)[0].exactTime,null);
  assert.deepEqual(report(),before);
  for(const value of ['2026-12-31','23:59:59','2027-01-02','00:00:00','1/2','2/2'])
-  assert.ok(before.toString().includes(Buffer.from(value).toString('hex').toUpperCase()),value);
+  assert.ok(textRuns(before).join(' ').includes(value),value);
 }
 
 {
  const row={chartId:'1',chartType:'natal',chartName:'İzmir · Natal',moverName:'Ay',targetName:'MC',
   aspectName:'Kare',angle:90,orb:1,orbEntry:2460000,orbExit:2460000.25,exactTime:null,
   sampleTime:2460000.125,phase:'Uzaklaşan',motion:'Retrograd'};
- const doc=Buffer.from(transitReport(plan,[row])).toString();
- assert.ok(doc.includes(Buffer.from('15:00:00').toString('hex').toUpperCase()));
+ const doc=textRuns(transitReport(plan,[row])).join(' ');
+ assert.ok(doc.includes('15:00:00'));
 }
 
 {
@@ -80,11 +95,11 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  const rows=[at({...row,exactIndex:1,exactCount:2},2460000),at({...row,exactIndex:2,exactCount:2},2460000.125),
   at({...row,chartType:'solar-return',targetName:'Venüs'},2460000.25),
   at({...row,chartId:'b',targetName:'Satürn'},2460000.375)];
- const text=Array.from(Buffer.from(transitReport(scope,rows)).toString().matchAll(/<([A-F0-9]+)> Tj/g),m=>Buffer.from(m[1],'hex').toString('latin1'));
+ const text=textRuns(transitReport(scope,rows));
  const headers=text.reduce((out,s,i)=>s==='Gün (UTC)'?[...out,i]:out,[]);
  assert.equal(headers.length,2);
  const first=text.slice(headers[0],headers[1]);
- assert.deepEqual(first.slice(0,7),['Gün (UTC)','Transit','Natal','Solar Return','Lunar Return','Solar Arc','30° / yýl']);
+ assert.deepEqual(first.slice(0,7),['Gün (UTC)','Transit','Natal','Solar Return','Lunar Return','Solar Arc','30° / yıl']);
  assert.equal(first.filter(x=>x==='2023-02-24').length,1);
  assert.ok(first.join(' ').includes('15:00:00 (2/2)'));
  assert.ok(first.includes('Venüs · 90°'));
