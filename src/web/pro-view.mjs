@@ -92,23 +92,23 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  </style>
  <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.34</small>
  <div class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button></div>
- <h2 id="dialTitle">Tarama hazırlığı</h2>
- <p>Tarama başlamadan önce haritaları, hesaplama modüllerini, kadranları, hareketli göstergeleri ve tarih aralığını seçin. Bir taramada en fazla üç harita kullanılabilir.</p>
+ <h2 id="dialTitle">Kadran tercihleri</h2>
+ <p>Kadran taraması için yöntemleri, kadranları ve göstergeleri seçin.</p>
  <section id="scanSetup">
   <details id="sharedCharts" open><summary>Ortak kişi seçimi <small id="chosenNames"></small></summary>
    <p class="scanHint">Transit, kadran ve kişisel midpoint için ortak seçim. En fazla üç kişi.</p>
    <input id="scanChartSearch" type="search" placeholder="Harita veya kişi ara" aria-label="Harita ara">
    <div id="scanCharts" class="scanGrid"></div><p id="scanChartCount" class="scanHint"></p>
   </details>
-  <details open><summary>2 · Tarama modülleri</summary><div id="scanModules" class="scanGrid"></div>
+  <details open><summary>Tarama yöntemleri</summary><div id="scanModules" class="scanGrid"></div>
    <p class="scanHint">Transit, Solar Arc ve Sekonder progresyon ayrı ayrı hesaplanır. Birden fazlasını seçersen sonuçlar modül adıyla ayrılır.</p>
   </details>
-  <details open><summary>3 · Taranacak kadranlar</summary><div id="scanDials" class="scanGrid"></div></details>
-  <details><summary>4 · Hareketli göstergeler</summary>
+  <details open><summary>Taranacak kadranlar</summary><div id="scanDials" class="scanGrid"></div></details>
+  <details><summary>Hareketli göstergeler</summary>
    <input id="scanBodySearch" type="search" placeholder="Gezegen, düğüm veya asteroit ara" aria-label="Gösterge ara">
    <div id="scanBodies"></div><p id="scanBodyCount" class="scanHint"></p>
   </details>
-  <details><summary>5 · Natal hedef göstergeleri</summary>
+  <details><summary>Natal hedef göstergeleri</summary>
    <label>Hazır hedef grubu
     <select id="scanTargets">
      <option value="2">Güneş ve Ay (2)</option><option value="10">10 temel gezegen (10)</option>

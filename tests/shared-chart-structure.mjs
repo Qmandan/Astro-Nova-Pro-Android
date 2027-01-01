@@ -12,3 +12,10 @@ assert.ok(s.includes("Date.parse(value+'Z')"));
 assert.ok(s.includes("to:fromInput(get('to').value)+1/86400"));
 assert.ok(s.includes("dateBlock.querySelector('p:last-of-type')"));
 console.log('Shared UTC date structure checks passed');
+
+assert.ok(s.includes('id="dialTitle">Kadran tercihleri'));
+assert.ok(!s.includes('2 · Tarama modülleri'));
+assert.ok(!s.includes('Tarama başlamadan önce haritaları'));
+assert.ok(s.includes("methods:selectedValues('[data-method]')"));
+assert.ok(s.includes("targetIds:selectedValues('[data-target]')"));
+console.log('Technique-specific labels checked');
