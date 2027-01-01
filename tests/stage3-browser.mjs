@@ -27,6 +27,7 @@ try{
  await page.locator('#dialTab').click();await visible('#dialTitle');await hidden('#multiTransitPanel');await hidden('#personalMidpointPanel');
  await page.locator('#personalTab').click();await visible('#personalMidpointPanel');await hidden('#dialTitle');await hidden('#multiTransitPanel');
  await visible('#sharedCharts');await visible('#sharedDates');
+ assert.equal(await page.evaluate(()=>Boolean(document.querySelector('#sharedDates').compareDocumentPosition(document.querySelector('#techniqueTabs')) & Node.DOCUMENT_POSITION_FOLLOWING)),true);
  const panel=page.locator('#personalMidpointPanel');
  await panel.locator('summary').first().click();
  await panel.locator('input[type=time]').fill('09:30');

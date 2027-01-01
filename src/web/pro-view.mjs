@@ -91,7 +91,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  @media(max-width:650px){#multiTransitPanel>.scanGrid{grid-template-columns:minmax(0,1fr)}}
  </style>
  <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.34</small>
- <div class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button><button id="personalTab">Kişisel Midpoint</button></div>
+ <div id="techniqueTabs" class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button><button id="personalTab">Kişisel Midpoint</button></div>
  <h2 id="dialTitle">Kadran tercihleri</h2>
  <p>Kadran taraması için yöntemleri, kadranları ve göstergeleri seçin.</p>
  <section id="scanSetup">
@@ -226,7 +226,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  get('scanTargets').value='2'
  let worker,job,limit=100,storageWarning='',persist=Promise.resolve(),saved=null,activePlan=null
  const state=s=>get('state').textContent=s+storageWarning
- const configInputs=()=>[...get('scanSetup').querySelectorAll('input,select,button')].filter(x=>!x.closest('#multiTransitPanel')&&!x.closest('#personalMidpointPanel'))
+ const configInputs=()=>[...get('scanSetup').querySelectorAll('input,select,button')].filter(x=>!x.closest('#multiTransitPanel')&&!x.closest('#personalMidpointPanel')&&!x.closest('#techniqueTabs'))
  function selectedValues(selector){return [...dialog.querySelectorAll(selector+':checked')].map(x=>x.value)}
  function getPlan(){
   const chosen=selectedValues('[data-chart]').map(id=>uniqueCharts.find(c=>c.id===id)).filter(Boolean)
@@ -337,6 +337,8 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   const sharedCharts=get('sharedCharts')
   sharedCharts.after(dateBlock)
   const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sharedCharts&&x!==dateBlock)]
+  const dialIntro=get('dialTitle').nextElementSibling
+  dateBlock.after(get('techniqueTabs'),get('dialTitle'),dialIntro)
   dialOnly.push(get('dialActions'))
   const multiTransitUi=mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,refreshSelection:()=>{resetJob();planCheck()},getDialJob:()=>job,searchCities})
   const shortcuts=document.createElement('div')
