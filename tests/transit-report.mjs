@@ -106,3 +106,15 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  assert.ok(!first.includes('Satürn · 90°'));
  assert.ok(text.slice(headers[1]).includes('Satürn · 90°'));
 }
+
+{
+ const {layout}=await import('../src/web/report-layout.mjs');
+ const {pdfFonts}=await import('../src/web/pdf-font.mjs');
+ const fonts=pdfFonts(),measure=(s,size,bold)=>fonts[bold?1:0].measure(s,size);
+ const long='İstanbul '.repeat(30)+'SON';
+ const pages=layout(['2027-01-01',long],[{title:'Test',names:['Çok uzun başlık','Hedef'],widths:[60,469]},{cells:['WWWWWWWWWWWWWWWW',long],highlight:0}],s=>s,measure);
+ for(const p of pages)for(const m of p.matchAll(/BT \/F([12]) ([\d.]+) Tf [\d. ]+ rg (\d+) (\d+) Td <([^>]+)> Tj/g)){
+  const [,f,size,x,y,s]=m;assert.ok(Number(x)+measure(s,Number(size),f==='2')<=563.01,s);
+ }
+ assert.ok(pages.join(' ').includes('SON'));
+}

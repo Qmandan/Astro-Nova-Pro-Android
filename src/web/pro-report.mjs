@@ -25,7 +25,7 @@ export function makeScanPDF({charts=[],methods=[],from,to,days,targetCount=2,tar
 }
 export function makeTextPDF(header,content){
  const fonts=pdfFonts()
- const pages=layout(header,content,(value,bold)=>fonts[bold?1:0].encode(value))
+ const pages=layout(header,content,(value,bold)=>fonts[bold?1:0].encode(value),(value,size,bold)=>fonts[bold?1:0].measure(value,size))
  const obj=['','<< /Type /Catalog /Pages 2 0 R >>','']
  const stream=s=>'<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream'
  const [normal,bold]=fonts.map(f=>f.add(obj,stream))

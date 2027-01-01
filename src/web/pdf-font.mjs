@@ -22,6 +22,6 @@ function font(data,name){
  cm+='endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend'
  const to=put(stream(cm));return put('<< /Type /Font /Subtype /Type0 /BaseFont /'+name+' /Encoding /Identity-H /DescendantFonts ['+ref(cid)+'] /ToUnicode '+ref(to)+' >>')
  }
- return {encode,normalize,add}
+ return {encode,normalize,add,measure:(value,size)=>Array.from(normalize(value),ch=>width(glyph(ch.codePointAt(0)))).reduce((a,b)=>a+b,0)*size/1000}
 }
 export function pdfFonts(){return [font(regular,'NotoSans-Regular'),font(bold,'NotoSans-Bold')]}
