@@ -137,3 +137,26 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  assert.throws(()=>transitReportData(scope,[{...base,exactTime:scope.to}],new Date(),null,null,[]),/temas zamanı/);
  assert.throws(()=>transitReportData(scope,[{...base,orbExit:NaN}],new Date(),null,null,[]),/temas zamanı/);
 }
+
+{
+ const {transitReportData}=await import('../src/web/transit-report.mjs');
+ const {simultaneousWindows}=await import('../src/api/multi-transit.mjs');
+ const scope={...plan,chartTypes:['natal','solar-return'],moverOrbs:{'planet:1':{[plan.aspectIds[0]]:0.25}}};
+ const base={chartId:'1',chartType:'natal',chartName:'Natal',moverId:'planet:1',moverName:'Ay',targetId:'axis:mc',targetName:'MC',aspectId:plan.aspectIds[0],aspectName:'Kavuşum',angle:0,orb:0.25,orbEntry:scope.from,orbExit:scope.from+0.75,exactTime:null,phase:'Yaklaşan',motion:'Direkt'};
+ const rows=[base,{...base,chartType:'solar-return',chartName:'Solar Return',orbEntry:scope.from+0.25,orbExit:scope.to}];
+ const windows=simultaneousWindows(rows);
+ assert.equal(windows.length,1);
+ assert.equal(windows[0].from,scope.from+0.25);
+ assert.equal(windows[0].to,scope.from+0.75);
+ const event={chartName:'İzmir',method:'Transit',t:scope.from+0.5,bodyName:'Mars',target:'Venüs',direction:'Direkt',dials:[90,45]};
+ const job={config:{...scope,methods:['Transit'],dials:[90,45]},events:[event],done:1,total:1};
+ const [,lines]=transitReportData(scope,rows,new Date(),job,null,windows);
+ assert.equal(lines.find(x=>x.metrics).metrics[3][1],1);
+ const i=lines.findIndex(x=>x.title==='Eş zamanlı orb aralıkları');
+ assert.deepEqual(lines[i+1].cells,['2023-02-24 18:00:00','2023-02-25 06:00:00','Ay','Natal / MC Kavuşum\nSolar Return / MC Kavuşum']);
+ assert.ok(lines.some(x=>typeof x==='string'&&x.includes('özel orb 0.25°')));
+ assert.ok(lines.some(x=>x.title==='Kadran taraması / Transit / 1 temas'));
+ assert.ok(lines.some(x=>typeof x==='string'&&x.includes('Mars > Venüs')&&x.includes('90° / 45°')));
+ const [,partial]=transitReportData(scope,rows,new Date(),{...job,done:0},null,windows);
+ assert.ok(!partial.some(x=>x.title?.startsWith('Kadran taraması')));
+}
