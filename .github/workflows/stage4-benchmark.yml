@@ -17,4 +17,5 @@ jobs:
       - run: node tests/station-regression.cjs
       - run: node tests/r226-event-search.cjs
       - run: node tests/multi-transit.mjs
+      - run: node tests/transit-resume.mjs
       - run: node tests/stage4-benchmark.mjs
