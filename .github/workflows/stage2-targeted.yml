@@ -1,4 +1,4 @@
-name: Stage 2.1 PDF targeted verification
+name: Stage 2 PDF targeted verification
 on:
   push:
     branches: [toplu-tarama-asama-2]
@@ -12,3 +12,17 @@ jobs:
           node-version: '22'
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: node tests/transit-report.mjs
+      - name: Resolve pinned PDF.js dependency
+        run: npm install --package-lock-only --ignore-scripts --save-exact pdfjs-dist@4.10.38
+      - name: Export dependency lock for integration
+        run: |
+          echo PDFJS_LOCK_BEGIN
+          base64 -w0 package-lock.json
+          echo
+          echo PDFJS_LOCK_END
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfjs-dependency-lock
+          path: |
+            package.json
+            package-lock.json
