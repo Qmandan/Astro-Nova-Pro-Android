@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+const root=resolve('www');
+const server=createServer(async(req,res)=>{
+ try{
+ const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+ if(!p.startsWith(root+'/'))throw Error('invalid path');
+ const data=await readFile(p);
+ res.setHeader('Content-Type',extname(p)==='.mjs'||extname(p)==='.js'?'text/javascript':extname(p)==='.html'?'text/html':'application/octet-stream');
+ res.end(data);
+ }catch{res.statusCode=404;res.end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+ await page.evaluate(async()=>{const {show}=await import('/pro-view.mjs');await show(2451545,2461041,'',[{id:'active',name:'Test',natal:2451545,p:{}}]);});
+ const visible=async id=>assert.equal(await page.locator(id).isVisible(),true,id);
+ const hidden=async id=>assert.equal(await page.locator(id).isVisible(),false,id);
+ await visible('#multiTransitPanel');await hidden('#personalMidpointPanel');await hidden('#dialTitle');
+ await page.locator('#dialTab').click();await visible('#dialTitle');await hidden('#multiTransitPanel');await hidden('#personalMidpointPanel');
+ await page.locator('#personalTab').click();await visible('#personalMidpointPanel');await hidden('#dialTitle');await hidden('#multiTransitPanel');
+ await visible('#sharedCharts');await visible('#sharedDates');
+ const panel=page.locator('#personalMidpointPanel');
+ await panel.locator('summary').first().click();
+ await panel.locator('input[type=time]').fill('09:30');
+ await page.locator('#fullTab').click();await page.locator('#personalTab').click();
+ assert.equal(await panel.locator('input[type=time]').inputValue(),'09:30');
+ assert.deepEqual(errors,[]);
+ console.log('Browser tab and preference retention passed');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}

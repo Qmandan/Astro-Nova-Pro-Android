@@ -12,3 +12,9 @@ jobs:
           node-version: 22
       - run: node --check src/web/pro-view.mjs
       - run: node tests/shared-chart-structure.mjs
+      - run: node --check src/web/pro-transit-ui.mjs && node --check src/web/book-panel.mjs
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/stage3-browser.mjs
