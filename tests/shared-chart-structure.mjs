@@ -19,3 +19,12 @@ assert.ok(!s.includes('Tarama başlamadan önce haritaları'));
 assert.ok(s.includes("methods:selectedValues('[data-method]')"));
 assert.ok(s.includes("targetIds:selectedValues('[data-target]')"));
 console.log('Technique-specific labels checked');
+
+assert.ok(s.includes('id="personalTab"'));
+assert.ok(s.includes("mode('personal')"));
+assert.ok(s.includes("multiTransitUi.personalElement.hidden=tab!=='personal'"));
+const ui=readFileSync(new URL('../src/web/pro-transit-ui.mjs',import.meta.url),'utf8');
+assert.ok(ui.includes('panel.after(personal.element)'));
+assert.ok(ui.includes('if(include.checked)personal.start()'));
+assert.ok(ui.includes('personal.restore(p.personal)'));
+console.log('Personal tab structure checked');

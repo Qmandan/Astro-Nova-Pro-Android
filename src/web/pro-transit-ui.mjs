@@ -354,7 +354,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  }
  function changed(){
   syncReturnVisibility();
-  if(panel.hidden)return;
+  if(panel.hidden){stopWorker();clearTimeout(autoTimer);hasRun=false;active=null;finished=false;rows=[];render();return;}
   if(!hasRun){active=null;finished=false;rows=[];render();status('Seçimler hazır. Transit analizini başlatın.');return;}
   stopWorker();active=null;finished=false;rows=[];limit=500;progress.value=0;status('Seçimler güncelleniyor…');render();
   clearTimeout(autoTimer);autoTimer=setTimeout(()=>start('auto'),650);
@@ -485,8 +485,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  view.onchange=render;anchor.onchange=render;
  readProfiles();renderProfileOptions();
  const personal=mountBook(panel,dialog,getPlan,stamp,savedCard);
+ panel.after(personal.element);personal.element.hidden=true;
  syncReturnVisibility();render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
- return Object.freeze({start,stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
+ return Object.freeze({start,personalElement:personal.element,pauseTransit:()=>{clearTimeout(autoTimer);stopWorker();hasRun=false;render();},stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
 }
 
 const color=i=>['#008979','#bc6525','#6973cb','#b84f86','#5082a2'][i%5];

@@ -91,7 +91,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  @media(max-width:650px){#multiTransitPanel>.scanGrid{grid-template-columns:minmax(0,1fr)}}
  </style>
  <button id="exit" style="float:right">Kapat</button><h2 id="proTitle">Toplu Tarama</h2><small>Astro Nova Pro · 1.0.34</small>
- <div class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button></div>
+ <div class="scanActions"><button id="fullTab" class="primary">Transit analizi</button><button id="dialTab">Kadran taraması</button><button id="personalTab">Kişisel Midpoint</button></div>
  <h2 id="dialTitle">Kadran tercihleri</h2>
  <p>Kadran taraması için yöntemleri, kadranları ve göstergeleri seçin.</p>
  <section id="scanSetup">
@@ -363,15 +363,18 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   }
   dateBlock.append(shortcuts)
   dateBlock.querySelector('p:last-of-type').textContent='Şimdi seçimi geçerli andan itibaren 24 saati kapsar. Diğer süreler UTC 00.00’da başlar.'
-  function mode(full){
-   for(const x of dialOnly)x.hidden=full
-   get('more').hidden=full||!job||rows().length<=limit
-   if(full&&worker)stop('Kadran taraması duraklatıldı.')
+  function mode(tab){
+   const full=tab==='transit',dialMode=tab==='dial'
+   for(const x of dialOnly)x.hidden=!dialMode
+   get('more').hidden=!dialMode||!job||rows().length<=limit
+   if(!dialMode&&worker)stop('Kadran taraması duraklatıldı.')
    get('multiTransitPanel').hidden=!full
-   get('fullTab').classList.toggle('primary',full);get('dialTab').classList.toggle('primary',!full)
-   if(!full)multiTransitUi.stop()
+   get('fullTab').classList.toggle('primary',full);get('dialTab').classList.toggle('primary',dialMode)
+   get('personalTab').classList.toggle('primary',tab==='personal')
+   multiTransitUi.personalElement.hidden=tab!=='personal'
+   if(!full)multiTransitUi.pauseTransit()
   }
-  get('fullTab').onclick=()=>mode(true);get('dialTab').onclick=()=>mode(false)
+  get('fullTab').onclick=()=>mode('transit');get('dialTab').onclick=()=>mode('dial');get('personalTab').onclick=()=>mode('personal')
   get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
  for(const d of dials)get('dial').add(new Option(d+'°',String(d)))
  get('pause').onclick=()=>stop('Duraklatıldı. Son tamamlanan tarama adımından devam edebilirsin.')
@@ -458,6 +461,6 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   }
  }
  planCheck();controls(false);render()
- mode(true)
+ mode('transit')
  dialog.showModal()
 }

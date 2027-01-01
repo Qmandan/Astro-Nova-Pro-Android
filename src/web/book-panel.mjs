@@ -133,6 +133,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
   }catch(e){status.textContent=e.message}
  }
  return {
+  element:box,
   reset,
   settings:()=>({personalDials:selectedDials(),mode:mode.value,clock:clock.value,orb:orb.value}),
   restore(settings){
