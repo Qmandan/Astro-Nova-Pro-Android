@@ -56,6 +56,18 @@ try{
  assert.equal(await page.locator('#print').isDisabled(),true);
  assert.equal(await page.locator('#count').textContent(),'');
  console.log('Completed worker state invalidated after shared date change');
+ await page.locator('#fullTab').click();
+ await page.route('**/pro-transit-worker.mjs',route=>route.fulfill({contentType:'text/javascript',body:`self.onmessage=()=>{const p={done:1,total:2,doneDays:30,totalDays:60,sessionDays:30,elapsedMs:10000,chartName:'Test',moverName:'Moon',targetName:'Sun',aspectName:'1 açı'};self.postMessage({progress:p});setTimeout(()=>self.postMessage({progress:{...p,done:2,doneDays:60,sessionDays:60,elapsedMs:20000}}),1500);setTimeout(()=>self.postMessage({complete:true,total:2}),3000);}`}));
+ const transit=page.locator('#multiTransitPanel'),bar=transit.locator('progress'),status=transit.locator('[role=status]');
+ await transit.getByRole('button',{name:'Transit analizini başlat',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('%50'));
+ assert.match(await status.textContent(),/Tahmini kalan 0 sa 0 dk 10 sn/);
+ assert.equal(await bar.evaluate(e=>e.value/e.max),.5);
+ await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('Sonuçlar hazırlanıyor'));
+ assert.equal(await bar.evaluate(e=>e.value/e.max),.99);
+ await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('Transit analizi tamamlandı'));
+ assert.equal(await bar.evaluate(e=>e.value/e.max),1);
+ console.log('Transit progress and ETA browser PASS');
  assert.deepEqual(errors,[]);
  console.log('Browser tab and preference retention passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
