@@ -12,7 +12,7 @@ function textRuns(bytes){
  return [...pdf.matchAll(/BT \/F([12]) [^\n]*?<([A-F0-9]+)> Tj/g)].map(m=>m[2].match(/.{4}/g).map(x=>maps[m[1]].get(x)).join(''));
 }
 const unicode=makeTextPDF(['2027-01-01','UTC'],[{title:'İĞŞÇÖÜ ığşçöü'},'İĞŞÇÖÜ ığşçöü → – −']);
-const extracted=extract(unicode);
+const extracted=process.env.PDF_POPPLER==='1'?extract(unicode):textRuns(unicode).join(' ');
 assert.ok(extracted.includes('İĞŞÇÖÜ ığşçöü'));
 assert.ok(extracted.replace(/\s+/g,' ').includes('-> – -'),JSON.stringify(extracted));
 assert.equal((Buffer.from(unicode).toString().match(/\/FontFile2 /g)||[]).length,2);

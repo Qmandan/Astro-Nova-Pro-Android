@@ -12,7 +12,7 @@ jobs:
           node-version: '22'
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: npm ci
-      - run: node tests/transit-report.mjs
+      - run: PDF_POPPLER=1 node tests/transit-report.mjs
       - run: npm run build:web
       - run: test -s www/pdfjs/pdf.mjs && test -s www/pdfjs/pdf.worker.mjs
       - run: node tests/pdf-preview-render.mjs
