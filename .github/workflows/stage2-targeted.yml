@@ -15,3 +15,4 @@ jobs:
       - run: node tests/transit-report.mjs
       - run: npm run build:web
       - run: test -s www/pdfjs/pdf.mjs && test -s www/pdfjs/pdf.worker.mjs
+      - run: node tests/pdf-preview-render.mjs
