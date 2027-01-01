@@ -39,3 +39,11 @@ assert.ok(book.includes('plan=currentPlan()'));
 assert.ok(book.includes('JSON.stringify(plan)!==JSON.stringify(currentPlan())'));
 assert.ok(ui.includes("personal.element.id='personalMidpointPanel'"));
 console.log('Personal report scope guard checked');
+
+const {personalPlan}=await import('../src/web/book-panel.mjs');
+const scope={charts:[{id:'a'}],from:1,to:2,methods:['transit'],dials:[90],bodyIds:['a'],targetIds:['b']};
+const prefs={personalDials:[90],mode:'all',minute:720,orb:30};
+assert.deepEqual(personalPlan(scope,prefs),personalPlan({...scope,dials:[45],methods:['other'],bodyIds:['c'],targetIds:['d']},prefs));
+assert.notDeepEqual(personalPlan(scope,prefs),personalPlan({...scope,to:3},prefs));
+assert.notDeepEqual(personalPlan(scope,prefs),personalPlan(scope,{...prefs,orb:40}));
+console.log('Personal plan isolation checked');

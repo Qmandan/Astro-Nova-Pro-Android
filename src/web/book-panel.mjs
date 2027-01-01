@@ -23,6 +23,7 @@ function insights(group,stamp){
  }
  return lines
 }
+export function personalPlan({charts,from,to},settings){return {charts,from,to,...settings}}
 export function mountBook(panel,dialog,getPlan,stamp,before){
  const box=document.createElement('details')
  box.className='scanCard'
@@ -110,7 +111,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  })
  function currentPlan(){
   const [h,m]=clock.value.split(':').map(Number)
-  return {...getPlan(),personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber}
+  return personalPlan(getPlan(),{personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber})
  }
  function reportLines(){
    if(!results||JSON.stringify(plan)!==JSON.stringify(currentPlan()))throw Error('Kişisel analiz ayarları değişti. Taramayı yenileyin.')
