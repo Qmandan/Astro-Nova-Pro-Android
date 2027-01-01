@@ -39,6 +39,7 @@ self.onmessage=async({data:{plan,resume=0}})=>{
      let value=positions.get(t);
      if(value===undefined){
       value=api.readPoint(moverId,t,chart.p);
+      if(positions.size>=90000)positions.clear();
       positions.set(t,value);
      }
      return value;
@@ -53,7 +54,7 @@ self.onmessage=async({data:{plan,resume=0}})=>{
      return {...aspect,orb:plan.moverOrbs?.[moverId]?.[id]??plan.orbs?.[id]??1};
     });
     for(const {from,to} of chunks){
-     if(chunks.length>1||positions.size>90000)positions.clear();
+     // Retain exact-time positions across chunks and targets, with a bounded cache.
      const groups=scanAspectPassesBatch({readMover:moverReader,readTarget:targetReader,from,to,aspects:configs,step:0.25});
      for(const group of groups){
       const list=collected.get(group.aspectId),orb=configs.find(x=>x.id===group.aspectId).orb;
