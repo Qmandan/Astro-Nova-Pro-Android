@@ -120,7 +120,8 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    <div id="scanTargetBodies"></div><p id="scanTargetCount" class="scanHint"></p>
    <p class="scanHint">Burada natal haritada temas aranacak hedefleri tek tek seçebilirsin. Hareketli göstergeler bölümünde ise zaman içinde ilerleyen gezegen, düğüm ve asteroitleri seçersin.</p>
   </details>
-  <details><summary>Tarih aralığı (UTC) <small id="rangeLabel"></small></summary>
+  <details id="sharedDates" open><summary>Ortak tarih aralığı <small id="rangeLabel"></small></summary>
+   <p class="scanHint">Saat dilimi: UTC (+00:00). Bu aralık üç tarama tekniği için ortaktır.</p>
    <div class="scanDate"><label>Başlangıç (UTC)<input type="datetime-local" step="1" id="from"></label>
    <label>Bitiş (UTC, dahil)<input type="datetime-local" step="1" id="to"></label></div>
    <p class="scanHint">Uzun aralıklar otomatik olarak en fazla 366 günlük parçalara bölünür. Her parça sırayla taranır; toplam ilerleme gösterilir.</p>
@@ -244,7 +245,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
   const selectedIds=selectedValues('[data-chart]')
   get('chosenNames').textContent=(uniqueCharts.filter(c=>selectedIds.includes(c.id)).map(c=>c.name).join(', ')||'Seçim yapın')
   const concise=id=>get(id).value.slice(0,16).replace('T',' ').replace(/(\d{4})-(\d{2})-(\d{2})/,'$3.$2.$1')
-  get('rangeLabel').textContent=concise('from')+' – '+concise('to')
+  get('rangeLabel').textContent=concise('from')+' – '+concise('to')+' UTC'
   get('scanChartCount').textContent=selectedIds.length+'/3 harita seçildi.'
 
   try{
@@ -332,7 +333,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    syncTargetPreset()
    changed()
   }
-  const setup=get('scanSetup'),sections=[...setup.children],dateBlock=get('from').closest('details')
+  const setup=get('scanSetup'),sections=[...setup.children],dateBlock=get('sharedDates')
   const sharedCharts=get('sharedCharts')
   sharedCharts.after(dateBlock)
   const dialOnly=[get('dialTitle'),get('dialTitle').nextElementSibling,...sections.filter(x=>x!==sharedCharts&&x!==dateBlock)]
@@ -361,7 +362,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    shortcuts.append(b)
   }
   dateBlock.append(shortcuts)
-  dateBlock.querySelector('p').textContent='Şimdi seçimi geçerli andan itibaren 24 saati kapsar. Diğer süreler UTC 00.00’da başlar.'
+  dateBlock.querySelector('p:last-of-type').textContent='Şimdi seçimi geçerli andan itibaren 24 saati kapsar. Diğer süreler UTC 00.00’da başlar.'
   function mode(full){
    for(const x of dialOnly)x.hidden=full
    get('more').hidden=full||!job||rows().length<=limit

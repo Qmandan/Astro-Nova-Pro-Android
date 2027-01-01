@@ -5,3 +5,10 @@ assert.equal((s.match(/id="sharedCharts"/g)||[]).length,1);
 assert.ok(s.includes('x!==sharedCharts&&x!==dateBlock'));
 assert.ok(s.indexOf("get('scanChartCount').textContent=selectedIds.length")<s.indexOf('const plan=getPlan(),tasks=buildScanTasks(plan)'));
 console.log('Shared chart structure checks passed');
+
+assert.equal((s.match(/id="sharedDates"/g)||[]).length,1);
+assert.ok(s.includes("dateBlock=get('sharedDates')"));
+assert.ok(s.includes("Date.parse(value+'Z')"));
+assert.ok(s.includes("to:fromInput(get('to').value)+1/86400"));
+assert.ok(s.includes("dateBlock.querySelector('p:last-of-type')"));
+console.log('Shared UTC date structure checks passed');
