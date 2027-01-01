@@ -28,7 +28,7 @@ export async function openMultiTransit({measure=false}={}){
  function readPoint(id,jd,profile={}){
   if(!Number.isFinite(jd))throw Error('Transit tarihi geçersiz.');
   const settings=settingsOf(profile),key=id+'|'+jd+'|'+settingsKey(settings);
-  if(cache.has(key)){if(measure)metrics.hits++;const value=cache.get(key);cache.delete(key);cache.set(key,value);return value;}
+  if(cache.has(key)){if(measure)metrics.hits++;return cache.get(key);}
   if(measure)metrics.misses++;
   if((id.startsWith('house:')||id.startsWith('axis:')||id==='point:vertex')&&
     (settings.lat===null||settings.lon===null||Math.abs(settings.lat)>=90||Math.abs(settings.lon)>180))
@@ -63,7 +63,10 @@ export async function openMultiTransit({measure=false}={}){
   }
   if(!value||!Number.isFinite(value[0])||!Number.isFinite(value[1]))throw Error('Efemeris veya harita konumu eksik · '+id);
   const result=[value[0],value[1]];
-  if(cache.size>=100000){cache.delete(cache.keys().next().value);if(measure)metrics.evictions++;}
+  if(cache.size>=100000){
+   let removed=0;for(const old of cache.keys()){cache.delete(old);if(++removed===25000)break;}
+   if(measure)metrics.evictions+=removed;
+  }
   cache.set(key,result);
   if(measure)metrics.peakEntries=Math.max(metrics.peakEntries,cache.size);
   return result;
