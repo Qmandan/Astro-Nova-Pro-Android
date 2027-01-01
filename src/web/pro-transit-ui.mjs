@@ -415,7 +415,13 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
     }
     if(m.progress){
      progress.max=Math.max(1,m.progress.total);progress.value=m.progress.done;
-     status(m.progress.done+'/'+m.progress.total+' · %'+Math.floor(m.progress.done*100/m.progress.total)+' · '+m.progress.chartName+' · '+m.progress.moverName+' → '+m.progress.targetName+' · '+m.progress.aspectName);
+     const p=m.progress,weighted=Number.isFinite(p.totalDays)&&p.totalDays>0;
+     const fraction=weighted?Math.min(1,p.doneDays/p.totalDays):p.done/p.total;
+     const percent=Math.min(99,Math.floor(fraction*100));
+     const duration=ms=>{const seconds=Math.ceil(Math.max(0,ms)/1000);return Math.floor(seconds/3600)+' sa '+Math.floor(seconds%3600/60)+' dk '+seconds%60+' sn';};
+     const timing=weighted&&p.sessionDays>0&&Number.isFinite(p.elapsedMs)?' · Geçen '+duration(p.elapsedMs)+' · '+(p.doneDays>=p.totalDays-1e-8?'Sonuçlar hazırlanıyor':p.sessionDays>=Math.min(30,p.totalDays)?'Tahmini kalan '+duration(p.elapsedMs/p.sessionDays*Math.max(0,p.totalDays-p.doneDays)):'Kalan süre hesaplanıyor'):'';
+     if(weighted){progress.max=1;progress.value=Math.min(.99,fraction);}
+     status(p.done+'/'+p.total+' · %'+percent+timing+' · '+m.progress.chartName+' · '+m.progress.moverName+' → '+m.progress.targetName+' · '+m.progress.aspectName);
      if(m.progress.done%100===0)render();
     }
     if(m.complete){
