@@ -1,0 +1,17 @@
+name: Stage 4 realistic worker benchmark
+on:
+  push:
+    branches: [toplu-tarama-asama-4-performans]
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:native
+      - run: BENCH_DAYS=30 node tests/stage4-realistic-worker.mjs
+      - run: BENCH_DAYS=365 node tests/stage4-realistic-worker.mjs
