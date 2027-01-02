@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {groupTimelinePasses} from '../src/web/transit-timeline.mjs';
+const base={chartId:'a',chartKey:'a:natal',chartType:'natal',contextFrom:0,contextTo:30,moverId:'mercury',targetId:'venus',aspectId:'conjunction',orb:1,passIndex:1,orbEntry:1,orbExit:20,exactCount:3};
+const rows=[{...base,exactTime:15,exactIndex:3,motion:'direct'},{...base,exactTime:5,exactIndex:1,motion:'direct'},{...base,exactTime:10,exactIndex:2,motion:'retrograde'}];
+const before=JSON.stringify(rows);
+const groups=groupTimelinePasses(rows);
+assert.equal(groups.length,1);
+assert.deepEqual(groups[0].contacts.map(c=>c.exactTime),[5,10,15]);
+assert.equal(JSON.stringify(rows),before);
+assert.equal(groupTimelinePasses([...rows,rows[0]] )[0].contacts.length,3);
+for(const change of [{chartId:'b'},{chartType:'solar-return'},{chartKey:'other'},{contextFrom:1},{passIndex:2},{orbEntry:2},{targetId:'sun'}])assert.equal(groupTimelinePasses([rows[0],{...rows[0],...change}]).length,2);
+assert.equal(groupTimelinePasses([{...base,orb:0,exactTime:5},{...base,orb:0,exactTime:10}]).length,2);
+assert.equal(groupTimelinePasses([{...base,exactTime:null}])[0].contacts.length,0);
+console.log('Timeline grouping PASS');
