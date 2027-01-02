@@ -3,6 +3,12 @@ import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
+function textRuns(bytes){
+ const pdf=Buffer.from(bytes).toString(),objects=new Map([...pdf.matchAll(/^(\d+) 0 obj\n([\s\S]*?)\nendobj$/gm)].map(m=>[m[1],m[2]]));
+ const fonts=[...pdf.matchAll(/\/F([12]) (\d+) 0 R/g)].slice(0,2);
+ const maps=Object.fromEntries(fonts.map(m=>{const id=objects.get(m[2]).match(/\/ToUnicode (\d+) 0 R/)[1],map=new Map();for(const block of objects.get(id).matchAll(/beginbfchar\n([\s\S]*?)\nendbfchar/g))for(const pair of block[1].matchAll(/<([A-F0-9]+)> <([A-F0-9]+)>/g))map.set(pair[1],String.fromCharCode(...pair[2].match(/.{4}/g).map(x=>parseInt(x,16))));return [m[1],map]}));
+ return [...pdf.matchAll(/BT \/F([12]) [^\n]*?<([A-F0-9]+)> Tj/g)].map(m=>m[2].match(/.{4}/g).map(x=>maps[m[1]].get(x)).join(''));
+}
 const root=resolve('www');
 const server=createServer(async(req,res)=>{
  try{
@@ -150,7 +156,40 @@ try{
  await contacts.getByLabel('Temas analiz türü').selectOption('common-theme');
  assert.equal(await contacts.locator('article').count(),1,await contacts.locator('[aria-live=polite]').textContent());
  assert.match(await contacts.locator('article').textContent(),/Solar Arc/);
+ // Download the selected report from the real UI, rather than testing only the data builder.
+ async function downloadPDF(button,expectedName){
+  await transit.getByRole('button',{name:button,exact:true}).click();
+  const preview=transit.locator('dialog').last();
+  await preview.waitFor({state:'visible'});
+  const downloadPromise=page.waitForEvent('download');
+  await preview.getByRole('button',{name:'Bu PDF’yi kaydet',exact:true}).click();
+  const download=await downloadPromise;
+  assert.match(download.suggestedFilename(),expectedName);
+  const content=textRuns(await readFile(await download.path())).join(' ');
+  await preview.getByRole('button',{name:'Kapat',exact:true}).click();
+  return content;
+ }
+ for(const [mode,title] of [['common-theme','Teknikler arası ortak gösterge çifti'],['dial-exact','Kadran kesin temas yakınlığı']]){
+  await contacts.getByLabel('Temas analiz türü').selectOption(mode);
+  assert.equal(await contacts.locator('article').count(),1);
+  const content=await downloadPDF('Seçili temas PDF önizle',new RegExp('^Temas-Analizi-'+mode+'-'));
+  assert.ok(content.includes(title));
+  assert.ok(content.includes('1 kesin temas çifti · UTC'));
+  assert.ok(content.includes('Zaman toleransı: 0 saniye'));
+  assert.ok(content.includes('11.25°'));
+  for(const forbidden of ['Kadran taraması /','Kişisel analiz','Görsel zaman çizelgesi','Tarama ayarları','Kronolojik karşılaştırma'])assert.ok(!content.includes(forbidden),forbidden);
+ }
+ const all=await downloadPDF('Tüm rapor PDF önizle',/^Transit-Analizi-/);
+ assert.ok(all.includes('Görsel zaman çizelgesi'));
+ assert.ok(all.includes('Kadran taraması / Transit'));
+ await contacts.getByLabel('Temas analiz türü').selectOption('same-mover');
+ assert.equal(await contacts.getByLabel('Minimum ortak harita sayısı').inputValue(),'2');
+ const empty=await downloadPDF('Seçili temas PDF önizle',/^Temas-Analizi-same-mover-/);
+ assert.ok(empty.includes('Minimum harita sayısı: 2'));
+ assert.ok(empty.includes('bulunamadı'));
+ assert.ok(!empty.includes('Görsel zaman çizelgesi'));
  await transit.getByLabel('Transit görünümü').selectOption('list');
+ console.log('Selected contact PDF downloads and explicit full PDF PASS');
  console.log('Six-dial and common-technique browser PASS');
  console.log('Contact analysis browser PASS');
  console.log('Timeline browser PASS');

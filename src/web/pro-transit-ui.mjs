@@ -1,6 +1,6 @@
 import {mountBook} from './book-panel.mjs'
 import {previewReport} from './pro-report.mjs';
-import {sameScope,transitReport,chartColumns,chartKey,timeOf} from './transit-report.mjs';
+import {sameScope,transitReport,transitContactReport,contactRowLabel,effectiveContactMin,chartColumns,chartKey,timeOf} from './transit-report.mjs';
 import {readTransit,saveTransit,forgetTransit} from './transit-checkpoint.mjs';
 import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
 import {periodContacts,numberExactContacts,calendarPasses,transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
@@ -172,20 +172,30 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  });
  const resume=makeButton('Kayıttan devam',()=>start(true));
  let active=null,finished=false;
- const pdf=makeButton('PDF önizle',async()=>{
+ function contactOptions(){
+  return {mode:contactMode.value,minCharts:effectiveContactMin(contactMode.value,Number(contactMin.value)),toleranceSeconds:Number(tolerance.value)*60};
+ }
+ function exportPDF(selectedOnly){
   if(!finished||!active)return;
   try{
-   const extra=include.checked?personal.report():null;
    if(!sameScope(active,getPlan()))throw Error('Kişi veya tarih değişti. Taramayı yenileyin.');
+   const now=new Date(),first=iso(active.from).slice(0,10),last=iso(active.to-1/86400).slice(0,10);
+   const dates=first+(last===first?'':'_'+last),options=contactOptions(),job=getDialJob?.();
+   if(selectedOnly){
+    previewReport(transitContactReport(active,sortRows(periodRows()),now,job,options),'Temas-Analizi-'+options.mode+'-'+dates+'.pdf',panel,status);
+    return;
+   }
+   const extra=include.checked?personal.report():null;
    if(include.checked&&!sameScope(active,extra?.config))throw Error('Kişisel analiz tamamlanmadı. Günlük saat ve doğum verilerini kontrol edin.');
-   const first=iso(active.from).slice(0,10),last=iso(active.to-1/86400).slice(0,10);const filename='Transit-Analizi-'+first+(last===first?'':'_'+last)+'.pdf';
-   previewReport(transitReport(active,rows,new Date(),getDialJob?.(),extra,{mode:contactMode.value,minCharts:Number(contactMin.value),toleranceSeconds:Number(tolerance.value)*60}),filename,panel,status);
-  }catch(err){status('PDF oluşturulamadı · '+err.message)}
- });
- pdf.disabled=true;
+   previewReport(transitReport(active,rows,now,job,extra,options),'Transit-Analizi-'+dates+'.pdf',panel,status);
+  }catch(err){status('PDF oluşturulamadı · '+err.message);}
+ }
+ const pdf=makeButton('Tüm rapor PDF önizle',()=>exportPDF(view.value==='contacts'));
+ const fullPdf=makeButton('Tüm rapor PDF önizle',()=>exportPDF(false));
+ pdf.disabled=true;fullPdf.disabled=true;fullPdf.hidden=true;
  const include=makeChoice(controlCard,'personal','Kişisel orta nokta analizini çalıştır ve PDF’ye ekle',false,'mtPersonal');
- actionRow.append(run,pause,resume,clear,more,pdf);
- const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. Tek PDF seçili haritaları, aynı kişiler ve dönem için tamamlanan kişisel analiz ile kadran taramasını içerir. Kişisel analizin günlük saati ve orbu Kişisel Midpoint sekmesinden ayarlanır.';controlCard.append(guide);
+ actionRow.append(run,pause,resume,clear,more,pdf,fullPdf);
+ const guide=document.createElement('p');guide.className='scanHint';guide.textContent='İlk analizden sonra seçimler otomatik yenilenir. Yeni sonuçlar önceki devam kaydının yerini alır. Eş zamanlı temas görünümünde seçili analiz PDF’si yalnızca seçilen temas türünü ve toleransı içerir. Tüm rapor PDF’si seçili haritaları, aynı kişiler ve dönem için tamamlanan kişisel analiz ile kadran taramasını içerir. Kişisel analizin günlük saati ve orbu Kişisel Midpoint sekmesinden ayarlanır.';controlCard.append(guide);
  const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.style.width='100%';controlCard.append(progress);
  const statusBox=document.createElement('div');statusBox.className='scanStatus';statusBox.setAttribute('role','status');controlCard.append(statusBox);
  const count=document.createElement('p');count.className='scanHint';controlCard.append(count);
@@ -207,9 +217,12 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  function renderContacts(data){
   const mode=contactMode.value,combined=techniqueContactMode(mode),exact=mode==='exact'||combined;
   contactMin.hidden=exact;tolerance.hidden=!exact;
+  const min=effectiveContactMin(mode,1);
+  contactMin.options[0].disabled=min===2;
+  if(!exact&&Number(contactMin.value)<min)contactMin.value=String(min);
   contactOutput.replaceChildren();
   if(!finished){contactOutput.textContent='Eş zamanlı analiz tarama tamamlandığında gösterilir.';return;}
-  const options={mode,minCharts:Number(contactMin.value),toleranceSeconds:Number(tolerance.value)*60};
+  const options=contactOptions();
   const result=combined?techniqueContactPairs(active,data,getDialJob?.(),options):null;
   const groups=result?result.pairs:exact?exactContactPairs(data,options):contactWindows(data,options);
   if(result){const notice=document.createElement('p');notice.className='scanHint';notice.textContent=techniqueContactNotice(result)+' '+techniqueContactExplanation(mode);contactOutput.append(notice);}
@@ -221,7 +234,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    const title=document.createElement('strong');title.textContent=dateLabel(g.from)+' — '+dateLabel(g.to)+(exact?' · '+g.differenceSeconds.toFixed(3)+' sn':' · '+g.chartCount+' harita / '+g.moverCount+' transit');
    card.append(title);
    for(const r of exact?g.contacts:g.passes.map(p=>p.row)){
-    const line=document.createElement('div');line.textContent=combined?techniqueEvidenceText(r,dateLabel):[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · ');card.append(line);
+    const line=document.createElement('div');line.textContent=combined?techniqueEvidenceText(r,dateLabel):contactRowLabel(r);card.append(line);
    }
    fragment.append(card);
   }
@@ -425,6 +438,9 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   clear.hidden=!hasRun&&!rows.length
   pause.hidden=!hasRun||finished
   pdf.hidden=!finished
+  pdf.textContent=view.value==='contacts'?'Seçili temas PDF önizle':'Tüm rapor PDF önizle';
+  fullPdf.hidden=!finished||view.value!=='contacts';
+  fullPdf.disabled=!finished||!active;
   more.hidden=true
 
   pdf.disabled=!finished||!active;const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
