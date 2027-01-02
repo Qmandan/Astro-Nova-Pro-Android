@@ -12,8 +12,9 @@ export function collectContactPasses(rows){
  }
  return [...passes.values()].map(p=>({...p,contacts:[...p.contacts.values()].sort((a,b)=>a.exactTime-b.exactTime)}));
 }
-export function contactWindows(rows,{mode='same-mover'}={}){
+export function contactWindows(rows,{mode='same-mover',minCharts=1}={}){
  if(!['same-mover','different-movers','same-target','same-target-across-charts'].includes(mode))throw new RangeError('Geçersiz analiz modu.');
+ if(!Number.isInteger(minCharts)||minCharts<1||minCharts>5)throw new RangeError('Geçersiz harita sayısı.');
  const buckets=new Map(),windows=[];
  for(const p of collectContactPasses(rows)){
   const r=p.row;
@@ -31,7 +32,7 @@ export function contactWindows(rows,{mode='same-mover'}={}){
     const passes=[...active.values()];
     const chartCount=new Set(passes.map(p=>p.row.chartType)).size;
     const moverCount=new Set(passes.map(p=>p.row.moverId)).size;
-    if(mode==='same-mover'?chartCount>1:mode==='same-target-across-charts'?chartCount>1:moverCount>1)windows.push({from:previous,to:time,passes});
+    if(chartCount>=minCharts&&(mode==='same-mover'?chartCount>1:mode==='same-target-across-charts'?chartCount>1:moverCount>1))windows.push({from:previous,to:time,passes,chartCount,moverCount});
    }
    while(i<edges.length&&edges[i][0]===time){
     const [,kind,p]=edges[i++];

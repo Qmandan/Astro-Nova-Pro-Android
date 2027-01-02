@@ -45,3 +45,19 @@ assert.equal(exactContactPairs([point('mars',10),{...base,orbEntry:9,orbExit:11,
 assert.throws(()=>exactContactPairs([],{toleranceSeconds:-1}));
 assert.equal(contactWindows(points,{mode:'different-movers'}).length,0);
 console.log('Exact contact proximity PASS');
+
+const types=['natal','solar-return','lunar-return','solar-arc','profection'];
+const five=types.map((chartType,i)=>({...base,chartType,chartKey:chartType,contextFrom:0,contextTo:20,orbEntry:1+i,orbExit:12-i,exactTime:6}));
+const all=contactWindows(five,{minCharts:5});
+assert.deepEqual(all.map(w=>[w.from,w.to,w.chartCount,w.passes.length]),[[5,8,5,5]]);
+for(let mask=1;mask<32;mask++){
+ const subset=five.filter((_,i)=>mask&(1<<i));
+ const n=subset.length;
+ const windows=contactWindows(subset,{minCharts:n});
+ assert.equal(windows.length,n===1?0:1);
+ if(n>1)assert.deepEqual([windows[0].from,windows[0].to,windows[0].chartCount],[Math.max(...subset.map(r=>r.orbEntry)),Math.min(...subset.map(r=>r.orbExit)),n]);
+}
+assert.equal(exactContactPairs(five).length,10);
+assert.equal(contactWindows(five.map((r,i)=>({...r,chartId:String(i)})),{minCharts:5}).length,0);
+assert.throws(()=>contactWindows(five,{minCharts:6}));
+console.log('Five chart combinations PASS');
