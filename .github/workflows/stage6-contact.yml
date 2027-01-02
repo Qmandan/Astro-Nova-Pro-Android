@@ -1,0 +1,32 @@
+name: Stage 6 contact analysis
+on:
+  push:
+    branches: [toplu-tarama-asama-6]
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/contact-analysis.mjs
+      - run: node --check src/web/pro-transit-ui.mjs
+      - run: node --check src/web/transit-report.mjs
+      - run: npm ci
+      - run: npm run build:native
+      - run: node tests/multi-transit-runtime.mjs
+      - run: node tests/transit-moshier.mjs
+      - run: node tests/stage6-real.mjs
+      - run: node tests/transit-report.mjs
+      - run: node tests/transit-timeline-pdf.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/stage3-browser.mjs
+      - name: Archive verified web preview (no Pages deployment, no APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: astro-nova-stage6-web-${{ github.sha }}
+          path: www/
+          if-no-files-found: error
+          retention-days: 14

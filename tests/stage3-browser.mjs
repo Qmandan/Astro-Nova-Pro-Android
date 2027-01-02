@@ -92,8 +92,70 @@ try{
  assert.equal(await timeline.getByRole('button',{name:/Kesin temas/}).count(),2);
  await transit.getByLabel('Transit görünümü').selectOption('list');
  assert.equal(await timeline.isVisible(),false);
+ await transit.getByLabel('Transit görünümü').selectOption('contacts');
+ const contacts=transit.getByRole('region',{name:'Eş zamanlı temas analizi'});
+ await contacts.waitFor({state:'visible'});
+ await contacts.getByLabel('Temas analiz türü').selectOption('exact');
+ await contacts.getByLabel('Kesin temas zaman toleransı').selectOption('60');
+ assert.match(await contacts.locator('[aria-live=polite]').textContent(),/bulunamadı/);
+ await contacts.getByLabel('Temas analiz türü').selectOption('different-movers');
+ assert.match(await contacts.locator('[aria-live=polite]').textContent(),/bulunamadı/);
+ await transit.getByLabel('Transit görünümü').selectOption('list');
+ assert.equal(await contacts.isVisible(),false);
+ // Perform a completed dial scan on the same scope with two independent
+ // methods. A mock worker isolates the result integration from astronomy.
+ await page.unroute('**/pro-worker.mjs');
+ await page.evaluate(()=>{
+  const PreviousWorker=window.Worker;
+  window.Worker=class extends PreviousWorker{
+   constructor(url,options){
+    if(!String(url).endsWith('/pro-worker.mjs'))return super(url,options);
+    super(URL.createObjectURL(new Blob(['self.onmessage=()=>{}'],{type:'text/javascript'})));
+    window.testDialWorker=this;
+   }
+   postMessage(data,...args){
+    if(this===window.testDialWorker){window.testDialPlan=data.plan;return;}
+    return super.postMessage(data,...args);
+   }
+  };
+ });
+ await page.locator('#dialTab').click();
+ await page.evaluate(()=>{
+  for(const x of document.querySelectorAll('[data-method]'))x.checked=['Transit','Solar Arc'].includes(x.value);
+  for(const x of document.querySelectorAll('[data-body]'))x.checked=x.value==='planet:0';
+  for(const x of document.querySelectorAll('[data-dial]'))x.checked=true;
+ });
+ await page.locator('#start').click();
+ await page.waitForFunction(()=>!!window.testDialPlan);
+ const dialPlan=await page.evaluate(()=>window.testDialPlan);
+ assert.deepEqual(dialPlan.methods,['Transit','Solar Arc']);
+ assert.equal(dialPlan.charts.length,1);
+ assert.deepEqual(dialPlan.bodyIds,['planet:0']);
+ assert.equal(dialPlan.dials.length,6);
+ await page.evaluate(()=>{
+  const plan=window.testDialPlan,t=plan.from+.3,total=plan.methods.length;
+  const send=data=>window.testDialWorker.dispatchEvent(new MessageEvent('message',{data}));
+  plan.methods.forEach((method,i)=>send({done:i+1,total,chartName:plan.charts[0].name,method,name:'Güneş',events:[{t,bodyId:'planet:0',bodyName:'Güneş',targetId:'planet:1',target:'Ay',direction:'Direkt',dials:plan.dials}]}));
+  send({complete:true,total});
+ });
+ await page.waitForFunction(()=>document.querySelector('#start').textContent==='Tamamlandı');
+ assert.match(await page.locator('#count').textContent(),/2 temas/);
+ await page.locator('#fullTab').click();
+ await transit.getByLabel('Transit görünümü').selectOption('contacts');
+ await contacts.getByLabel('Temas analiz türü').selectOption('dial-exact');
+ await contacts.getByLabel('Kesin temas zaman toleransı').selectOption('0');
+ assert.match(await contacts.locator('[aria-live=polite]').textContent(),/Kadran taraması dahil edildi/);
+ assert.equal(await contacts.locator('article').count(),1,await contacts.locator('[aria-live=polite]').textContent());
+ assert.match(await contacts.locator('article').textContent(),/360°.*180°.*90°.*45°.*22.5°.*11.25°/);
+ await contacts.getByLabel('Temas analiz türü').selectOption('common-theme');
+ assert.equal(await contacts.locator('article').count(),1,await contacts.locator('[aria-live=polite]').textContent());
+ assert.match(await contacts.locator('article').textContent(),/Solar Arc/);
+ await transit.getByLabel('Transit görünümü').selectOption('list');
+ console.log('Six-dial and common-technique browser PASS');
+ console.log('Contact analysis browser PASS');
  console.log('Timeline browser PASS');
  console.log('Transit progress and ETA browser PASS');
  assert.deepEqual(errors,[]);
  console.log('Browser tab and preference retention passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
+

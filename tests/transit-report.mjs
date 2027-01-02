@@ -168,3 +168,59 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  globalThis.document={createElement:element};URL.revokeObjectURL=u=>{revoked.push(u);revoke(u)};
  try{const parent=element(),d=previewReport(new Uint8Array([1,2,3]),'test.pdf',parent);assert.ok(d.open);assert.equal(d.children[1].title,'PDF önizleme');assert.equal(d.children[1].src,undefined);d.children[4].onclick();assert.ok(d.removed);assert.deepEqual(revoked,[]);}finally{globalThis.document=old;URL.revokeObjectURL=revoke}
 }
+
+{
+ const {transitReportData}=await import('../src/web/transit-report.mjs');
+ const {contactWindows,exactContactPairs}=await import('../src/api/contact-analysis.mjs');
+ const scope={...plan,chartTypes:['natal','solar-return']};
+ const a={chartId:'1',chartType:'natal',chartName:'İzmir',moverId:'planet:1',moverName:'Ay',targetId:'axis:mc',targetName:'MC',aspectId:'square',aspectName:'Kare',angle:90,orb:1,orbEntry:scope.from,orbExit:scope.to,exactTime:scope.from+.5,exactIndex:1,exactCount:1,phase:'Yaklaşan',motion:'Direkt'};
+ const rows=[a,{...a,chartType:'solar-return',moverId:'planet:0',moverName:'Güneş'}];
+ const now=new Date('2027-01-02'),before=JSON.stringify(rows);
+ for(const mode of ['different-movers','exact']){
+  const options={mode,minCharts:1,toleranceSeconds:0};
+  const groups=mode==='exact'?exactContactPairs(rows,options):contactWindows(rows,options);
+  assert.equal(groups.length,1);
+  const [,lines]=transitReportData(scope,rows,now,null,null,[],options);
+  const i=lines.findIndex(x=>x.title==='Eş zamanlı temas analizi');
+  assert.ok(i>=0);
+  assert.equal(lines[i+2],mode==='exact'?'1 kesin temas çifti · UTC':'1 ortak orb aralığı · UTC');
+  assert.equal(lines[i+3].title,'Temas ayrıntıları');
+  assert.ok(lines[i+4].cells[2].includes('Ay'));
+  assert.ok(lines[i+5].cells[2].includes('Güneş'));
+  const bytes=transitReport(scope,rows,now,null,null,options);
+  assert.ok(textRuns(bytes).join(' ').includes('Eş zamanlı temas analizi'));
+ }
+ assert.equal(JSON.stringify(rows),before);
+ console.log('Contact analysis PDF PASS');
+}
+
+
+{
+ const {transitReportData}=await import('../src/web/transit-report.mjs');
+ const {techniqueContactPairs,techniqueEvidenceText}=await import('../src/api/contact-analysis.mjs');
+ const scope={...plan,chartTypes:['natal','solar-return']},t=scope.from+.5;
+ const a={chartId:'1',chartType:'natal',chartName:'İzmir',moverId:'planet:1',moverName:'Ay',targetId:'planet:0',targetName:'Güneş',aspectId:'conjunction',aspectName:'Kavuşum',angle:0,orb:1,orbEntry:scope.from,orbExit:scope.to,exactTime:t,exactIndex:1,exactCount:1,phase:'Yaklaşan',motion:'Direkt'};
+ const rows=[a,{...a,chartType:'solar-return'}],dials=[360,180,90,45,22.5,11.25],methods=['Transit','Solar Arc','Sekonder progresyon'];
+ const event={chartId:'1',chartName:'İzmir',method:'Transit',t,bodyId:'planet:1',bodyName:'Ay',targetId:'planet:0',target:'Güneş',direction:'Direkt',dials};
+ const job={config:{...scope,methods,dials},done:3,total:3,events:methods.map(method=>({...event,method}))};
+ const now=new Date('2027-01-02');
+ for(const mode of ['dial-exact','common-theme']){
+  const options={mode,toleranceSeconds:0},result=techniqueContactPairs(scope,rows,job,options);
+  assert.equal(result.pairs.length,mode==='dial-exact'?3:6);
+  const [,lines]=transitReportData(scope,rows,now,job,null,[],options);
+  const i=lines.findIndex(x=>x.title==='Eş zamanlı temas analizi');
+  assert.equal(lines[i+2],result.pairs.length+' kesin temas çifti · UTC');
+  assert.equal(lines[i+3],'Kadran taraması dahil edildi.');
+  const reportRows=lines.slice(i+6,i+6+result.pairs.length*2);
+  const {utcStamp}=await import('../src/web/pro-report.mjs');
+  assert.deepEqual(reportRows.map(r=>r.cells),result.pairs.flatMap(g=>g.contacts.map(e=>[utcStamp(g.from),utcStamp(g.to),techniqueEvidenceText(e,utcStamp)+' / Fark: 0.000 sn'])));
+  const bytes=transitReport(scope,rows,now,job,null,options);
+  const content=textRuns(bytes).join(' ');
+  assert.ok(content.includes('Eş zamanlı temas analizi'));
+  assert.ok(content.includes('Sekonder progresyon'));
+  assert.ok(content.includes('11.25°'));
+ }
+ const [,partial]=transitReportData(scope,rows,now,{...job,done:1},null,[],{mode:'dial-exact',toleranceSeconds:0});
+ assert.ok(partial.some(x=>typeof x==='string'&&x.includes('kadran verileri dahil edilmedi')));
+ console.log('Six-dial and common-technique PDF parity PASS');
+}

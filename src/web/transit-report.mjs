@@ -1,3 +1,4 @@
+import {contactWindows,exactContactPairs,techniqueContactPairs,techniqueContactMode,techniqueContactTitle,techniqueEvidenceText,techniqueContactNotice,techniqueContactExplanation} from '../api/contact-analysis.mjs';
 import {groupTimelinePasses} from './transit-timeline.mjs';
 import {makeTextPDF,utcStamp,reportLine} from './pro-report.mjs';
 import {simultaneousWindows,transitChartTypes,transitAspects} from '../api/multi-transit.mjs';
@@ -12,13 +13,13 @@ export function sameScope(plan,cfg){
  return !!cfg&&cfg.from===plan.from&&cfg.to===plan.to&&
   JSON.stringify(cfg.charts)===JSON.stringify(plan.charts)
 }
-export function transitReport(plan,rows,now=new Date(),dialJob=null,personal=null){
- return renderTransitReport(plan,rows,now,dialJob,personal,plan.chartTypes.length>1?simultaneousWindows(rows):[])
+export function transitReport(plan,rows,now=new Date(),dialJob=null,personal=null,contactOptions=null){
+ return renderTransitReport(plan,rows,now,dialJob,personal,plan.chartTypes.length>1?simultaneousWindows(rows):[],contactOptions)
 }
-export function renderTransitReport(plan,rows,now,dialJob,personal,windows){
- return makeTextPDF(...transitReportData(plan,rows,now,dialJob,personal,windows));
+export function renderTransitReport(plan,rows,now,dialJob,personal,windows,contactOptions=null){
+ return makeTextPDF(...transitReportData(plan,rows,now,dialJob,personal,windows,contactOptions));
 }
-export function transitReportData(plan,rows,now,dialJob,personal,windows){
+export function transitReportData(plan,rows,now,dialJob,personal,windows,contactOptions=null){
  if(!Number.isFinite(plan.from)||!Number.isFinite(plan.to)||plan.to<=plan.from)throw Error('PDF: geçersiz tarama dönemi.');
  const keys=new Set(chartColumns(plan).map(c=>c.key));
  for(const e of rows){
@@ -124,6 +125,23 @@ export function transitReportData(plan,rows,now,dialJob,personal,windows){
     e.endsAtContextEnd&&e.orb?'Sürüyor':end(e.orbExit),e.phase+'\n'+e.motion+(e.sampleTime!=null?'\n'+when(e.sampleTime):'')],highlight:4})
   }
  }
+ if(contactOptions){
+  const {mode,minCharts,toleranceSeconds}=contactOptions;
+  const combined=techniqueContactMode(mode),exactMode=mode==='exact'||combined;
+  const modes={'same-mover':'Aynı transit · farklı haritalar','different-movers':'Farklı transit gezegenleri','same-target':'Aynı haritada ortak hedef','same-target-across-charts':'Farklı haritalarda aynı isimli hedef',exact:'Kesin temas yakınlığı'};
+  const result=combined?techniqueContactPairs(plan,rows,dialJob,contactOptions):null;
+  const groups=result?result.pairs:exactMode?exactContactPairs(rows,{toleranceSeconds}):contactWindows(rows,{mode,minCharts});
+  lines.push({title:'Eş zamanlı temas analizi',newPage:true},(combined?techniqueContactTitle(mode):modes[mode])+' · '+(exactMode?'Zaman toleransı: '+toleranceSeconds+' saniye':'Minimum harita sayısı: '+minCharts),groups.length+(exactMode?' kesin temas çifti':' ortak orb aralığı')+' · UTC');
+  if(result)lines.push(techniqueContactNotice(result),techniqueContactExplanation(mode));
+  if(!groups.length)lines.push('Seçilen koşullarda eş zamanlı temas bulunamadı.');
+  else{
+   table('Temas ayrıntıları',['Başlangıç (UTC)','Bitiş (UTC)','Temaslar'],[112,112,305]);
+   for(const g of groups){
+    const items=exactMode?g.contacts:g.passes.map(p=>p.row);
+    for(const r of items)lines.push({cells:[utcStamp(g.from),utcStamp(g.to),(combined?techniqueEvidenceText(r,utcStamp):[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · '))+(combined?' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':exactMode?' / Kesin: '+utcStamp(r.exactTime)+' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':' / '+g.chartCount+' harita / '+g.moverCount+' transit')],highlight:2});
+   }
+  }
+ }
  const cfg=dialJob?.config;
  if(sameScope(plan,cfg)&&dialJob.done===dialJob.total){
   for(const method of cfg.methods){
@@ -151,3 +169,4 @@ export function transitReportData(plan,rows,now,dialJob,personal,windows){
  }
  return [header,lines];
 }
+
