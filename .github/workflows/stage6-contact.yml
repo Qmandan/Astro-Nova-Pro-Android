@@ -17,5 +17,6 @@ jobs:
       - run: npm run build:native
       - run: node tests/transit-report.mjs
       - run: node tests/transit-timeline-pdf.mjs
+      - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/stage3-browser.mjs
