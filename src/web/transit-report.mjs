@@ -19,7 +19,7 @@ export function transitReport(plan,rows,now=new Date(),dialJob=null,personal=nul
 export function renderTransitReport(plan,rows,now,dialJob,personal,windows,contactOptions=null){
  return makeTextPDF(...transitReportData(plan,rows,now,dialJob,personal,windows,contactOptions));
 }
-export function transitReportData(plan,rows,now,dialJob,personal,windows){
+export function transitReportData(plan,rows,now,dialJob,personal,windows,contactOptions=null){
  if(!Number.isFinite(plan.from)||!Number.isFinite(plan.to)||plan.to<=plan.from)throw Error('PDF: geçersiz tarama dönemi.');
  const keys=new Set(chartColumns(plan).map(c=>c.key));
  for(const e of rows){
