@@ -2,7 +2,7 @@
 export function layout(header,content,encode,measure=(s,size)=>Array.from(s).reduce((n,ch)=>n+size*('ilı.:, /|'.includes(ch)?.31:'MW@%'.includes(ch)?.96:/[A-ZĞÜŞİÖÇ]/.test(ch)?.76:.59),0)){
  const ink='0.065 0.15 0.24',teal='0.01 0.39 0.40',muted='0.26 0.35 0.42',white='1 1 1',pale='0.92 0.96 0.96'
  const pages=[]
- let page,y,section='',table,index=0
+ let page,y,section='',table,index=0,timelineAxis=null
  const rect=(x,t,w,h,c)=>page.push(c+' rg '+x+' '+(842-t-h)+' '+w+' '+h+' re f')
  const text=(x,t,s,size=10,c=ink,bold=false)=>page.push('BT /F'+(bold?2:1)+' '+size+' Tf '+c+' rg '+x+' '+(842-t)+' Td <'+encode(String(s),bold)+'> Tj ET')
  function split(value,width,size,bold=false){
@@ -22,7 +22,7 @@ export function layout(header,content,encode,measure=(s,size)=>Array.from(s).red
   text(x,t,s,actual>width?size*width/actual:size,c,bold)
  }
  function start(){
-  page=[];pages.push(page)
+  page=[];pages.push(page);timelineAxis=null
   rect(0,0,595,70,ink);rect(0,70,595,3,'0.81 0.61 0.30')
   text(33,28,'ASTRO NOVA PRO',13,white,true)
   fit(33,52,header[1]||'',9,385,white)
@@ -89,24 +89,36 @@ export function layout(header,content,encode,measure=(s,size)=>Array.from(s).red
   }else if(item?.timeline){
    table=null;
    const t=item.timeline,x=39,w=517;
-   space(86);
-   fit(x,y+12,t.label,10,w,ink,true);
-   for(let i=0;i<5;i++){
-    const px=x+w*i/4;
-    const label=t.axis[i];
-    const lx=Math.max(x,Math.min(x+w-95,px-47.5));
-    fit(lx,y+28,label,7,95,muted);
-    rect(px,y+32,.5,25,pale);
+   const details=(t.details||[]).flatMap(s=>split(s,w,8.5));
+   const labels=split(t.label,w,9,true);
+   const base=labels.length*12+18;
+   const axisKey=JSON.stringify(t.axis);
+   space(Math.min(650,base+details.length*11+8+(timelineAxis===axisKey?0:22)));
+   function axis(){
+    if(timelineAxis===axisKey)return;
+    for(let i=0;i<5;i++){
+     const px=x+w*i/4,lx=Math.max(x,Math.min(x+w-95,px-47.5));
+     fit(lx,y+10,t.axis[i],7.5,95,muted);
+    }
+    y+=18;timelineAxis=axisKey;
    }
-   rect(x,y+43,w,3,pale);
-   if(t.bar)rect(x+w*t.bar[0],y+39,w*(t.bar[1]-t.bar[0]),11,t.color);
+   axis();
+   labels.forEach(s=>{text(x,y+10,s,9,t.color,true);y+=12});
+   for(let i=0;i<5;i++)rect(x+w*i/4,y,.5,13,pale);
+   rect(x,y+5,w,2,pale);
+   if(t.bar)rect(x+w*t.bar[0],y+2,w*(t.bar[1]-t.bar[0]),8,t.color);
    for(const f of t.markers){
-    const px=x+w*f,py=842-y-44;
-    page.push('0.706 0.325 0.035 rg '+px+' '+(py+5)+' m '+(px+5)+' '+py+' l '+px+' '+(py-5)+' l '+(px-5)+' '+py+' l h f');
+    const px=x+w*f,py=842-y-6;
+    page.push('0.706 0.325 0.035 rg '+px+' '+(py+4)+' m '+(px+4)+' '+py+' l '+px+' '+(py-4)+' l '+(px-4)+' '+py+' l h f');
    }
-   if(t.left)text(x+w*t.bar[0],y+65,'←',10,ink,true);
-   if(t.right)text(x+w*t.bar[1]-9,y+65,'→',10,ink,true);
-   y+=72;
+   if(t.left)text(x+w*t.bar[0],y+15,'←',8,ink,true);
+   if(t.right)text(x+w*t.bar[1]-8,y+15,'→',8,ink,true);
+   y+=18;
+   for(const s of details){
+    if(y+11>790){space(35);axis();fit(x,y+10,t.label+' / devam',9,w,t.color,true);y+=12}
+    text(x,y+9,s,8.5,muted);y+=11;
+   }
+   rect(x,y+2,w,.5,pale);y+=8;
   }else if(item?.metrics){
    space(58)
    item.metrics.forEach(([label,v],i)=>{
