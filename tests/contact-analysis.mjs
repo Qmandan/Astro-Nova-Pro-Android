@@ -12,3 +12,12 @@ assert.equal(contactWindows([base,{...base,chartId:'b',chartType:'solar-return'}
 assert.equal(contactWindows([base,{...base,chartType:'solar-return',orbEntry:3,orbExit:3,exactTime:3}]).length,0);
 assert.throws(()=>collectContactPasses([{...base,orbExit:0}]));
 console.log('Contact analysis core PASS');
+
+const venus={...base,moverId:'venus',orbEntry:2,orbExit:4,exactTime:3};
+assert.deepEqual(contactWindows([base,venus],{mode:'different-movers'}).map(w=>[w.from,w.to]),[[2,4]]);
+assert.equal(contactWindows([base,venus]).length,0);
+assert.equal(contactWindows([base,{...venus,chartId:'b'}],{mode:'different-movers'}).length,0);
+assert.equal(contactWindows([base,{...base,chartType:'solar-return'}],{mode:'different-movers'}).length,0);
+assert.deepEqual(contactWindows([base,{...venus,chartType:'solar-return'}],{mode:'different-movers'}).map(w=>[w.from,w.to]),[[2,4]]);
+assert.throws(()=>contactWindows([],{mode:'invalid'}));
+console.log('Different movers PASS');

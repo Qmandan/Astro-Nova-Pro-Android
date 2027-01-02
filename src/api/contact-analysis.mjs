@@ -12,12 +12,13 @@ export function collectContactPasses(rows){
  }
  return [...passes.values()].map(p=>({...p,contacts:[...p.contacts.values()].sort((a,b)=>a.exactTime-b.exactTime)}));
 }
-export function contactWindows(rows){
+export function contactWindows(rows,{mode='same-mover'}={}){
+ if(!['same-mover','different-movers'].includes(mode))throw new RangeError('Geçersiz analiz modu.');
  const buckets=new Map(),windows=[];
  for(const p of collectContactPasses(rows)){
   const r=p.row;
   if(r.orbExit===r.orbEntry)continue;
-  const key=JSON.stringify([r.chartId,r.moverId]);
+  const key=JSON.stringify(mode==='same-mover'?[r.chartId,r.moverId]:[r.chartId]);
   if(!buckets.has(key))buckets.set(key,[]);
   buckets.get(key).push([r.orbEntry,1,p],[r.orbExit,-1,p]);
  }
@@ -28,7 +29,7 @@ export function contactWindows(rows){
    const time=edges[i][0];
    if(time>previous&&active.size>1){
     const passes=[...active.values()];
-    if(new Set(passes.map(p=>p.row.chartType)).size>1)windows.push({from:previous,to:time,passes});
+    if(mode==='same-mover'?new Set(passes.map(p=>p.row.chartType)).size>1:new Set(passes.map(p=>p.row.moverId)).size>1)windows.push({from:previous,to:time,passes});
    }
    while(i<edges.length&&edges[i][0]===time){
     const [,kind,p]=edges[i++];
