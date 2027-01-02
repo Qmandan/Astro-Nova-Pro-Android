@@ -1,0 +1,13 @@
+name: Stage 6 contact analysis
+on:
+  push:
+    branches: [toplu-tarama-asama-6]
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/contact-analysis.mjs

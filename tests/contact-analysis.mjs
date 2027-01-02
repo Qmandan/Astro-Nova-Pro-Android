@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {collectContactPasses,contactWindows} from '../src/api/contact-analysis.mjs';
+const base={chartId:'a',chartType:'natal',moverId:'mercury',targetId:'sun',aspectId:'square',orb:1,orbEntry:1,orbExit:5};
+const rows=[{...base,exactTime:2},{...base,exactTime:3},{...base,exactTime:3},{...base,chartType:'solar-return',orbEntry:3,orbExit:6,exactTime:4}];
+const before=JSON.stringify(rows);
+assert.equal(collectContactPasses(rows).length,2);
+assert.deepEqual(collectContactPasses(rows)[0].contacts.map(r=>r.exactTime),[2,3]);
+assert.deepEqual(contactWindows(rows).map(w=>[w.from,w.to,w.passes.length]),[[3,5,2]]);
+assert.equal(JSON.stringify(rows),before);
+assert.equal(contactWindows([base,{...base,chartType:'solar-return',orbEntry:5,orbExit:6}]).length,0);
+assert.equal(contactWindows([base,{...base,chartId:'b',chartType:'solar-return'}]).length,0);
+assert.equal(contactWindows([base,{...base,chartType:'solar-return',orbEntry:3,orbExit:3,exactTime:3}]).length,0);
+assert.throws(()=>collectContactPasses([{...base,orbExit:0}]));
+console.log('Contact analysis core PASS');
