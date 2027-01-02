@@ -86,6 +86,27 @@ export function layout(header,content,encode,measure=(s,size)=>Array.from(s).red
     y+=height
     if(offset<count)space(18)
    }
+  }else if(item?.timeline){
+   table=null;
+   const t=item.timeline,x=39,w=517;
+   space(86);
+   fit(x,y+12,t.label,10,w,ink,true);
+   for(let i=0;i<5;i++){
+    const px=x+w*i/4;
+    const label=t.axis[i];
+    const lx=Math.max(x,Math.min(x+w-95,px-47.5));
+    fit(lx,y+28,label,7,95,muted);
+    rect(px,y+32,.5,25,pale);
+   }
+   rect(x,y+43,w,3,pale);
+   if(t.bar)rect(x+w*t.bar[0],y+39,w*(t.bar[1]-t.bar[0]),11,t.color);
+   for(const f of t.markers){
+    const px=x+w*f,py=842-y-44;
+    page.push('0.706 0.325 0.035 rg '+px+' '+(py+5)+' m '+(px+5)+' '+py+' l '+px+' '+(py-5)+' l '+(px-5)+' '+py+' l h f');
+   }
+   if(t.left)text(x+w*t.bar[0],y+65,'←',10,ink,true);
+   if(t.right)text(x+w*t.bar[1]-9,y+65,'→',10,ink,true);
+   y+=72;
   }else if(item?.metrics){
    space(58)
    item.metrics.forEach(([label,v],i)=>{

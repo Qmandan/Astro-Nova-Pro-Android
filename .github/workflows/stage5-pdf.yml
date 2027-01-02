@@ -1,0 +1,17 @@
+name: Stage 5 PDF timeline tests
+on:
+  push:
+    branches: [toplu-tarama-asama-5-pdf]
+jobs:
+  pdf:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:native
+      - run: node tests/transit-timeline-pdf.mjs
+      - run: node tests/transit-report.mjs
+      - run: node tests/transit-timeline.mjs
