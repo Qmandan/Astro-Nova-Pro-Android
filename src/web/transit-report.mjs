@@ -1,3 +1,4 @@
+import {groupTimelinePasses} from './transit-timeline.mjs';
 import {makeTextPDF,utcStamp,reportLine} from './pro-report.mjs';
 import {simultaneousWindows,transitChartTypes,transitAspects} from '../api/multi-transit.mjs';
 import {transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
@@ -134,6 +135,20 @@ export function transitReportData(plan,rows,now,dialJob,personal,windows){
  if(sameScope(plan,personal?.config)){
   lines.push({title:'Kişisel analiz',newPage:true});
   for(const line of personal.lines)lines.push(line);
+ }
+ lines.push({title:'Görsel zaman çizelgesi',newPage:true},'Tüm tarama dönemi · UTC · Renkli çubuk: orb aralığı; elmas: kesin temas; ok: dönem sınırında orb içinde.');
+ const colors=['0 0.537 0.475','0.737 0.396 0.145','0.412 0.451 0.796','0.722 0.31 0.525','0.314 0.51 0.635'];
+ const fraction=t=>Math.max(0,Math.min(1,(t-plan.from)/(plan.to-plan.from)));
+ for(const [i,col] of cols.entries()){
+  lines.push({title:col.label+' / Zaman çizelgesi',newPage:true});
+  const passes=groupTimelinePasses(grouped.get(col.key)).sort((a,b)=>a.row.orbEntry-b.row.orbEntry);
+  if(!passes.length){lines.push('Seçilen aralıkta temas yok.');continue;}
+  for(const {row:e,contacts} of passes){
+   lines.push({timeline:{label:e.moverName+' '+e.aspectName+' '+e.targetName+' · Orb '+e.orb+'°',color:colors[i%colors.length],axis:[0,.25,.5,.75,1].map(f=>utcStamp(plan.from+(plan.to-plan.from)*f).slice(0,16)),bar:e.orb>0?[fraction(e.orbEntry),fraction(e.orbExit)]:null,markers:contacts.map(c=>fraction(c.exactTime)),left:e.orb>0&&e.startsAtContextStart,right:e.orb>0&&e.endsAtContextEnd}});
+   if(e.orb>0)lines.push('Orb giriş: '+utcStamp(e.orbEntry)+(e.startsAtContextStart?' (devam)':'')+' / Çıkış: '+utcStamp(e.orbExit)+(e.endsAtContextEnd?' (sürüyor)':''));
+   if(!contacts.length)lines.push('Kesin temas yok.');
+   for(const c of contacts)lines.push('Kesin: '+utcStamp(c.exactTime)+' · '+c.motion+' · '+c.phase+' · '+c.exactIndex+'/'+c.exactCount);
+  }
  }
  return [header,lines];
 }
