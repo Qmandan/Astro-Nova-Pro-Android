@@ -13,6 +13,52 @@ export function sameScope(plan,cfg){
  return !!cfg&&cfg.from===plan.from&&cfg.to===plan.to&&
   JSON.stringify(cfg.charts)===JSON.stringify(plan.charts)
 }
+// Presentation only: different-chart modes inherently require at least two chart types.
+export const effectiveContactMin=(mode,minCharts=1)=>['same-mover','same-target-across-charts'].includes(mode)?Math.max(2,minCharts):minCharts;
+export function contactRowLabel(r){
+ const type=transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType;
+ const name=String(r.chartName??'');
+ const chart=name.split(' · ').includes(type)?name:[name,type].filter(Boolean).join(' · ');
+ return [chart,r.moverName,r.aspectName,r.targetName].join(' · ');
+}
+function validateReportRows(plan,rows){
+ if(!Number.isFinite(plan.from)||!Number.isFinite(plan.to)||plan.to<=plan.from)throw Error('PDF: geçersiz tarama dönemi.');
+ const keys=new Set(chartColumns(plan).map(c=>c.key));
+ for(const e of rows){
+  if(!keys.has(chartKey(e)))throw Error('PDF: kayıt seçilen haritalara ait değil.');
+  if(!Number.isFinite(e.orbEntry)||!Number.isFinite(e.orbExit)||e.orbExit<e.orbEntry||e.exactTime!=null&&(!Number.isFinite(e.exactTime)||e.exactTime<e.orbEntry-1e-8||e.exactTime>e.orbExit+1e-8||e.exactTime<plan.from||e.exactTime>=plan.to))throw Error('PDF: geçersiz temas zamanı.');
+ }
+}
+function appendContactSection(lines,plan,rows,dialJob,contactOptions,newPage){
+  const {mode,toleranceSeconds}=contactOptions;
+  const minCharts=effectiveContactMin(mode,contactOptions.minCharts);
+  const combined=techniqueContactMode(mode),exactMode=mode==='exact'||combined;
+  const modes={'same-mover':'Aynı transit · farklı haritalar','different-movers':'Farklı transit gezegenleri','same-target':'Aynı haritada ortak hedef','same-target-across-charts':'Farklı haritalarda aynı isimli hedef',exact:'Kesin temas yakınlığı'};
+  const result=combined?techniqueContactPairs(plan,rows,dialJob,contactOptions):null;
+  const groups=result?result.pairs:exactMode?exactContactPairs(rows,{toleranceSeconds}):contactWindows(rows,{mode,minCharts});
+  lines.push({title:'Eş zamanlı temas analizi',newPage},(combined?techniqueContactTitle(mode):modes[mode])+' · '+(exactMode?'Zaman toleransı: '+toleranceSeconds+' saniye':'Minimum harita sayısı: '+minCharts),groups.length+(exactMode?' kesin temas çifti':' ortak orb aralığı')+' · UTC');
+  if(result)lines.push(techniqueContactNotice(result),techniqueContactExplanation(mode));
+  if(!groups.length)lines.push('Seçilen koşullarda eş zamanlı temas bulunamadı.');
+  else{
+   lines.push({title:'Temas ayrıntıları',names:['Başlangıç (UTC)','Bitiş (UTC)','Temaslar'],widths:[112,112,305]});
+   for(const g of groups){
+    const items=exactMode?g.contacts:g.passes.map(p=>p.row);
+    for(const r of items)lines.push({cells:[utcStamp(g.from),utcStamp(g.to),(combined?techniqueEvidenceText(r,utcStamp):contactRowLabel(r))+(combined?' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':exactMode?' / Kesin: '+utcStamp(r.exactTime)+' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':' / '+g.chartCount+' harita / '+g.moverCount+' transit')],highlight:2});
+   }
+  }
+}
+export function transitContactReportData(plan,rows,now=new Date(),dialJob=null,contactOptions){
+ validateReportRows(plan,rows);
+ if(!contactOptions)throw Error('PDF: temas analiz türü seçilmedi.');
+ const header=['Astro Nova Pro  /  Toplu Tarama     '+now.toISOString().slice(0,10),
+  utcStamp(plan.from)+' - '+utcStamp(plan.to-1/86400)+' (dahil)','Seçili temas analizi  /  Swiss Ephemeris'];
+ const lines=[];
+ appendContactSection(lines,plan,rows,dialJob,contactOptions,false);
+ return [header,lines];
+}
+export function transitContactReport(plan,rows,now,dialJob,contactOptions){
+ return makeTextPDF(...transitContactReportData(plan,rows,now,dialJob,contactOptions));
+}
 export function transitReport(plan,rows,now=new Date(),dialJob=null,personal=null,contactOptions=null){
  return renderTransitReport(plan,rows,now,dialJob,personal,plan.chartTypes.length>1?simultaneousWindows(rows):[],contactOptions)
 }
@@ -20,12 +66,7 @@ export function renderTransitReport(plan,rows,now,dialJob,personal,windows,conta
  return makeTextPDF(...transitReportData(plan,rows,now,dialJob,personal,windows,contactOptions));
 }
 export function transitReportData(plan,rows,now,dialJob,personal,windows,contactOptions=null){
- if(!Number.isFinite(plan.from)||!Number.isFinite(plan.to)||plan.to<=plan.from)throw Error('PDF: geçersiz tarama dönemi.');
- const keys=new Set(chartColumns(plan).map(c=>c.key));
- for(const e of rows){
-  if(!keys.has(chartKey(e)))throw Error('PDF: kayıt seçilen haritalara ait değil.');
-  if(!Number.isFinite(e.orbEntry)||!Number.isFinite(e.orbExit)||e.orbExit<e.orbEntry||e.exactTime!=null&&(!Number.isFinite(e.exactTime)||e.exactTime<e.orbEntry-1e-8||e.exactTime>e.orbExit+1e-8||e.exactTime<plan.from||e.exactTime>=plan.to))throw Error('PDF: geçersiz temas zamanı.');
- }
+ validateReportRows(plan,rows);
  const names=new Map([...transitMovers,...transitTargetExtras].map(b=>[b.id,b.name]));
  const header=['Astro Nova Pro  /  Toplu Tarama     '+now.toISOString().slice(0,10),
   utcStamp(plan.from)+' - '+utcStamp(plan.to-1/86400)+' (dahil)',rows.length+' satır  /  Swiss Ephemeris'];
@@ -125,23 +166,7 @@ export function transitReportData(plan,rows,now,dialJob,personal,windows,contact
     e.endsAtContextEnd&&e.orb?'Sürüyor':end(e.orbExit),e.phase+'\n'+e.motion+(e.sampleTime!=null?'\n'+when(e.sampleTime):'')],highlight:4})
   }
  }
- if(contactOptions){
-  const {mode,minCharts,toleranceSeconds}=contactOptions;
-  const combined=techniqueContactMode(mode),exactMode=mode==='exact'||combined;
-  const modes={'same-mover':'Aynı transit · farklı haritalar','different-movers':'Farklı transit gezegenleri','same-target':'Aynı haritada ortak hedef','same-target-across-charts':'Farklı haritalarda aynı isimli hedef',exact:'Kesin temas yakınlığı'};
-  const result=combined?techniqueContactPairs(plan,rows,dialJob,contactOptions):null;
-  const groups=result?result.pairs:exactMode?exactContactPairs(rows,{toleranceSeconds}):contactWindows(rows,{mode,minCharts});
-  lines.push({title:'Eş zamanlı temas analizi',newPage:true},(combined?techniqueContactTitle(mode):modes[mode])+' · '+(exactMode?'Zaman toleransı: '+toleranceSeconds+' saniye':'Minimum harita sayısı: '+minCharts),groups.length+(exactMode?' kesin temas çifti':' ortak orb aralığı')+' · UTC');
-  if(result)lines.push(techniqueContactNotice(result),techniqueContactExplanation(mode));
-  if(!groups.length)lines.push('Seçilen koşullarda eş zamanlı temas bulunamadı.');
-  else{
-   table('Temas ayrıntıları',['Başlangıç (UTC)','Bitiş (UTC)','Temaslar'],[112,112,305]);
-   for(const g of groups){
-    const items=exactMode?g.contacts:g.passes.map(p=>p.row);
-    for(const r of items)lines.push({cells:[utcStamp(g.from),utcStamp(g.to),(combined?techniqueEvidenceText(r,utcStamp):[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · '))+(combined?' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':exactMode?' / Kesin: '+utcStamp(r.exactTime)+' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':' / '+g.chartCount+' harita / '+g.moverCount+' transit')],highlight:2});
-   }
-  }
- }
+ if(contactOptions)appendContactSection(lines,plan,rows,dialJob,contactOptions,true);
  const cfg=dialJob?.config;
  if(sameScope(plan,cfg)&&dialJob.done===dialJob.total){
   for(const method of cfg.methods){

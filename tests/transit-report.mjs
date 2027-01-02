@@ -224,3 +224,35 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  assert.ok(partial.some(x=>typeof x==='string'&&x.includes('kadran verileri dahil edilmedi')));
  console.log('Six-dial and common-technique PDF parity PASS');
 }
+
+{
+ const {transitContactReport,transitContactReportData,transitReportData,contactRowLabel}=await import('../src/web/transit-report.mjs');
+ const scope={...plan,chartTypes:['natal','solar-return']},t=scope.from+.5,now=new Date('2027-01-02');
+ const a={chartId:'1',chartType:'natal',chartName:'İzmir · Natal',moverId:'planet:1',moverName:'Ay',targetId:'planet:0',targetName:'Güneş',aspectId:'conjunction',aspectName:'Kavuşum',angle:0,orb:1,orbEntry:scope.from,orbExit:scope.to,exactTime:t,exactIndex:1,exactCount:1,phase:'Yaklaşan',motion:'Direkt'};
+ const rows=[a,{...a,chartType:'solar-return',chartName:'İzmir · Solar Return · 2027-01-01'}, {...a,moverId:'planet:2',moverName:'Merkür',exactTime:t+30/86400}];
+ const dials=[360,180,90,45,22.5,11.25],methods=['Transit','Solar Arc'];
+ const job={config:{...scope,methods,dials},done:2,total:2,events:methods.map(method=>({chartId:'1',chartName:'İzmir',method,t,bodyId:'planet:1',bodyName:'Ay',targetId:'planet:0',target:'Güneş',direction:'Direkt',dials}))};
+ const personal={config:scope,lines:['PERSONAL_TEST']};
+ const before=JSON.stringify({rows,job});
+ assert.equal(contactRowLabel(a),'İzmir · Natal · Ay · Kavuşum · Güneş');
+ assert.equal(contactRowLabel(rows[1]),'İzmir · Solar Return · 2027-01-01 · Ay · Kavuşum · Güneş');
+ for(const mode of ['same-mover','different-movers','same-target','same-target-across-charts','exact','dial-exact','common-theme']){
+  const options={mode,minCharts:1,toleranceSeconds:60};
+  const [,selected]=transitContactReportData(scope,rows,now,job,options);
+  const [,full]=transitReportData(scope,rows,now,job,personal,[],options);
+  const start=full.findIndex(x=>x.title==='Eş zamanlı temas analizi');
+  const end=full.findIndex(x=>x.title?.startsWith('Kadran taraması /'));
+  assert.deepEqual(selected,[{...full[start],newPage:false},...full.slice(start+1,end)]);
+  const content=textRuns(transitContactReport(scope,rows,now,job,options)).join(' ');
+  assert.ok(content.includes('Eş zamanlı temas analizi'));
+  assert.ok(content.includes(selected[2]));
+  for(const forbidden of ['Dönem özeti','Günlük kesinleşmeler','Haritalara göre dağılım','Tarama ayarları','Kronolojik karşılaştırma','Eş zamanlı orb aralıkları','Kadran taraması /','Kişisel analiz','PERSONAL_TEST','Görsel zaman çizelgesi'])assert.ok(!content.includes(forbidden),mode+' · '+forbidden);
+  if(['same-mover','same-target-across-charts'].includes(mode))assert.ok(content.includes('Minimum harita sayısı: 2'));
+ }
+ const [,empty]=transitContactReportData(scope,[],now,null,{mode:'dial-exact',toleranceSeconds:0});
+ assert.ok(empty.some(x=>typeof x==='string'&&x.includes('bulunamadı')));
+ assert.equal(JSON.stringify({rows,job}),before);
+ const fullContent=textRuns(transitReport(scope,rows,now,job,personal,{mode:'common-theme',toleranceSeconds:60})).join(' ');
+ for(const expected of ['Kadran taraması /','PERSONAL_TEST','Görsel zaman çizelgesi'])assert.ok(fullContent.includes(expected),expected);
+ console.log('Selected-only contact PDF: seven modes, no unrelated sections, full-report compatibility PASS');
+}
