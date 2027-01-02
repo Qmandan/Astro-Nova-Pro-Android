@@ -6,6 +6,7 @@ import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.
 import {periodContacts,numberExactContacts,calendarPasses,transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
 
 // Group only rows belonging to the same physical orb pass; zero-orb events remain distinct.
+import {contactWindows,exactContactPairs} from '../api/contact-analysis.mjs';
 import {groupTimelinePasses} from './transit-timeline.mjs';
 
 const PROFILE_KEY='anova.multi-transit.profile.v1';
@@ -154,7 +155,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const [savedCard]=fold('Kayıtlı filtreler');const controlCard=makeCard('Tarama');
  const viewRow=document.createElement('div');viewRow.className='scanActions';controlCard.append(viewRow);
  const view=document.createElement('select');view.setAttribute('aria-label','Transit görünümü');
- for(const [v,label] of [['list','Kronolojik liste'],['timeline','Görsel zaman çizelgesi'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması'],['overlap','Eş zamanlı orb aralıkları'],['activeDay','Seçili gün · orb içindeki haritalar']])view.add(new Option(label,v));
+ for(const [v,label] of [['list','Kronolojik liste'],['timeline','Görsel zaman çizelgesi'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması'],['overlap','Eş zamanlı orb aralıkları'],['contacts','Eş zamanlı temas analizi'],['activeDay','Seçili gün · orb içindeki haritalar']])view.add(new Option(label,v));
  const anchor=makeInput('date',(dialog.querySelector('#from')?.value||'2000-01-01').slice(0,10));
  anchor.setAttribute('aria-label','Takvim tarihi');
  const profileName=makeInput('text','');profileName.placeholder='Filtre kombinasyonuna ad ver';profileName.maxLength=60;
@@ -192,6 +193,37 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const resultsCard=makeCard('Transit sonuçları');resultsCard.append(viewRow,calendar,count);panel.append(notes);
  const graph=document.createElement('div');resultsCard.append(graph);
  const timeline=document.createElement('section');timeline.hidden=true;timeline.setAttribute('aria-label','Görsel zaman çizelgesi');resultsCard.append(timeline);
+ const contactPanel=document.createElement('section');contactPanel.hidden=true;contactPanel.setAttribute('aria-label','Eş zamanlı temas analizi');resultsCard.append(contactPanel);
+ const contactControls=document.createElement('div');contactControls.className='scanActions';
+ const contactMode=document.createElement('select');contactMode.setAttribute('aria-label','Temas analiz türü');
+ for(const [id,label] of [['same-mover','Aynı transit · farklı haritalar'],['different-movers','Farklı transit gezegenleri'],['same-target','Aynı haritada ortak hedef'],['same-target-across-charts','Farklı haritalarda aynı isimli hedef'],['exact','Kesin temas yakınlığı']])contactMode.add(new Option(label,id));
+ const contactMin=document.createElement('select');contactMin.setAttribute('aria-label','Minimum ortak harita sayısı');
+ for(let i=1;i<=5;i++)contactMin.add(new Option(i+' harita',String(i)));
+ const tolerance=document.createElement('select');tolerance.setAttribute('aria-label','Kesin temas zaman toleransı');
+ for(const i of [0,1,5,15,30,60])tolerance.add(new Option(i+' dakika',String(i)));
+ const contactOutput=document.createElement('div');contactOutput.setAttribute('aria-live','polite');
+ contactControls.append(contactMode,contactMin,tolerance);contactPanel.append(contactControls,contactOutput);
+ for(const control of [contactMode,contactMin,tolerance])control.onchange=()=>{limit=500;render();};
+ function renderContacts(data){
+  const exact=contactMode.value==='exact';
+  contactMin.hidden=exact;tolerance.hidden=!exact;
+  contactOutput.replaceChildren();
+  if(!finished){contactOutput.textContent='Eş zamanlı analiz tarama tamamlandığında gösterilir.';return;}
+  const groups=exact?exactContactPairs(data,{toleranceSeconds:Number(tolerance.value)*60}):contactWindows(data,{mode:contactMode.value,minCharts:Number(contactMin.value)});
+  count.textContent=groups.length+(exact?' kesin temas çifti':' ortak orb aralığı');
+  if(!groups.length){contactOutput.textContent='Seçilen koşullarda eş zamanlı temas bulunamadı.';return;}
+  const fragment=document.createDocumentFragment();
+  for(const g of groups.slice(0,limit)){
+   const card=document.createElement('article');card.className='scanCard';
+   const title=document.createElement('strong');title.textContent=dateLabel(g.from)+' — '+dateLabel(g.to)+(exact?' · '+g.differenceSeconds.toFixed(3)+' sn':' · '+g.chartCount+' harita / '+g.moverCount+' transit');
+   card.append(title);
+   for(const r of exact?g.contacts:g.passes.map(p=>p.row)){
+    const line=document.createElement('div');line.textContent=[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · ');card.append(line);
+   }
+   fragment.append(card);
+  }
+  contactOutput.append(fragment);more.hidden=groups.length<=limit;
+ }
  let timelinePlan=null,timelineFrom=0,timelineTo=0;
  function renderTimeline(data){
   timeline.replaceChildren();
@@ -383,8 +415,8 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  }
  function render(){
   syncChoices()
-  anchor.hidden=['list','timeline','compare','overlap'].includes(view.value)
-  timeline.hidden=view.value!=='timeline';timeline.replaceChildren();tableWrap.hidden=view.value==='timeline';
+  anchor.hidden=['list','timeline','compare','overlap','contacts'].includes(view.value)
+  timeline.hidden=view.value!=='timeline';timeline.replaceChildren();tableWrap.hidden=['timeline','contacts'].includes(view.value);contactPanel.hidden=view.value!=='contacts';
   resultsCard.hidden=!rows.length
   progress.hidden=!worker&&!finished
   clear.hidden=!hasRun&&!rows.length
@@ -401,6 +433,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    count.textContent='Bu dönemde transit bulunamadı. Tarihi veya görünümü değiştirin.';
    return;
   }
+  if(view.value==='contacts'){renderContacts(data);tableWrap.replaceChildren();return;}
   if(view.value==='timeline'){renderTimeline(data);tableWrap.replaceChildren();return;}
   if(view.value!=='overlap')drawGraph(data);
   if(['compare','activeDay','overlap'].includes(view.value))renderComparison(data);else makeTable(data);
