@@ -1,7 +1,7 @@
 // Stage 7: exact timed pictures against fixed natal points and midpoint axes.
 // A daily orb measurement is not an exact contact. Reuse the existing crossing
 // solver and progression/direction providers without changing either engine.
-import {crossings} from './event-search-core.mjs';
+import {crossings,createIndexedCrossingSearch} from './event-search-core.mjs';
 import {bodies,dials,uncertainBirthTime} from './pro-scan-profile.mjs';
 import {uranianSymbolismId,uranianMidpointId,uranianPictureId} from './uranian-symbolism-identity.mjs';
 
@@ -67,13 +67,14 @@ export function exactMidpointPlan(plan){
  if(n<3&&ids.some(k=>k==='sum-difference'||k==='midpoint-equality'))throw Error('Dört bileşenli gezegen resimleri için en az üç natal gösterge seçin.');
  const rootCount=k=>k==='midpoint'?midpointAxisTargets(0,0,personalDials).length:pictureEquationTargets(0,personalDials,k).length;
  const candidates=kinds.reduce((a,k)=>a+rootCount(k.id)*(k.id==='midpoint'?pairs:k.id==='double-difference'?2*pairs:triples),0);
- if(candidates>24000)throw Error('Gezegen resmi hedef sayısı çok büyük ('+candidates+'); natal göstergeleri, formül türlerini veya kadranları azaltın.');
+ // The fixed catalog bounds this at 243,936 candidate roots per chart.
+ // A separate result-row guard still protects large reports from exhaustion.
  const tasks=methods.flatMap(method=>movers.filter(m=>!(method.id==='D'&&m.id==='planet:0'&&methods.some(x=>x.id==='P'))).map(mover=>({method,mover})));
  const chunks=Math.ceil((to-from)/31),total=charts.length*tasks.length*chunks;
  if(!Number.isSafeInteger(total)||total>100000)throw Error('Tarama planı çok büyük; tarih aralığını veya göstergeleri azaltın.');
  return {charts,from,to,personalDials:[...personalDials],targets,tasks,total,methods,movers,kinds,candidates};
 }
-export function scanExactMidpoints(api,plan,engine,onProgress=()=>{}){
+export function scanExactMidpoints(api,plan,engine,onProgress=()=>{},options={}){
  const p=exactMidpointPlan(plan);
  if(!api||typeof api.readPoint!=='function'||!engine||typeof engine.uranianSolarMover!=='function'||typeof engine.uranianProgressMover!=='function')throw Error('Hesaplama motoru hazır değil.');
  let done=0,totalRows=0;
@@ -84,10 +85,13 @@ export function scanExactMidpoints(api,plan,engine,onProgress=()=>{}){
   if([...positions.values()].some(x=>!validLongitude(x)))throw Error('Natal boylam geçersiz.');
   const axes=new Map(),pairCount=p.targets.length*(p.targets.length-1)/2,types=new Set(p.kinds.map(k=>k.id));
   const add=(kind,components,roots)=>{
-   const midpointId=uranianMidpointId(components[0].symbolismId,components[1].symbolismId);
+   // Share immutable formula metadata across the dial roots of each equation.
+   const formula={pictureKind:kind,midpointId:uranianMidpointId(components[0].symbolismId,components[1].symbolismId),componentIds:components.map(b=>b.id),componentSymbolismIds:components.map(b=>b.symbolismId),components:components.map(b=>b.name)};
    for(const axis of roots){
-    if(!axes.has(axis.angle))axes.set(axis.angle,[]);
-    axes.get(axis.angle).push({...axis,pictureKind:kind,midpointId,componentIds:components.map(b=>b.id),componentSymbolismIds:components.map(b=>b.symbolismId),components:components.map(b=>b.name)});
+    const entry={axis,formula},old=axes.get(axis.angle);
+    if(!old)axes.set(axis.angle,entry);
+    else if(Array.isArray(old))old.push(entry);
+    else axes.set(axis.angle,[old,entry]);
    }
   };
   for(let i=0;i<p.targets.length;i++)for(let j=i+1;j<p.targets.length;j++){
@@ -105,6 +109,7 @@ export function scanExactMidpoints(api,plan,engine,onProgress=()=>{}){
    }
   }
   const angles=[...axes.keys()];
+  const search=options.indexTargets===false?(move,from,to,step)=>crossings(move,angles,from,to,step):createIndexedCrossingSearch(angles);
   const pictureCode={'midpoint':3,'sum-difference':0,'double-difference':1,'midpoint-equality':2};
   const formulaFor=(axis,method,mover)=>{
    const [a,b,c]=axis.components, moving=method.name+' '+mover.name;
@@ -120,10 +125,12 @@ export function scanExactMidpoints(api,plan,engine,onProgress=()=>{}){
    const move=method.id==='T'?t=>read(mover.id,t):method.id==='P'?engine.uranianProgressMover(chart.natal,t=>read(mover.id,t)):engine.uranianSolarMover(natal(mover.id),sun,chart.natal,t=>read('planet:0',t));
    for(let from=p.from;from<p.to;){
     const to=Math.min(p.to,from+31);if(!(to>from))throw Error('Geçersiz tarama adımı.');
-    for(const hit of crossings(move,angles,from,to,1)){
+    for(const hit of search(move,from,to,1)){
      const v=move(hit.t),residual=Math.abs(wrap(v?.[0]-hit.angle));
      if(!Number.isFinite(residual)||residual>1e-6||!Number.isFinite(v?.[1]))throw Error('Kesin orta nokta kalıntısı geçersiz.');
-     for(const axis of axes.get(hit.angle)){
+     const bucket=axes.get(hit.angle);
+     for(const entry of Array.isArray(bucket)?bucket:[bucket]){
+      const axis={...entry.axis,...entry.formula};
       const pictureId=uranianPictureId(pictureCode[axis.pictureKind],method.id+':'+mover.symbolismId,axis.componentSymbolismIds);
       const key=JSON.stringify([chart.id,pictureId,axis.angle,hit.t]);
       if(seen.has(key))continue;seen.add(key);

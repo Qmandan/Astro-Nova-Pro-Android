@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {crossings,createIndexedCrossingSearch} from '../src/api/event-search-core.mjs';
+import {performance} from 'node:perf_hooks';
 import {midpointAxis,midpointAxisTargets,pictureEquationTargets,exactMidpointPlan,scanExactMidpoints,midpointPoints} from '../src/api/midpoint-picture-scan.mjs';
 import {exactMidpointReportLines} from '../src/web/book-panel.mjs';
 import {makeTextPDF,utcStamp} from '../src/web/pro-report.mjs';
@@ -91,5 +93,73 @@ assert.ok(report.filter(x=>x.cells).every(x=>x.cells[1].includes('/ Natal')));
 assert.ok(report.some(x=>typeof x==='string'&&x.includes('Formül türleri: M/C = A/B')));
 assert.throws(()=>exactMidpointPlan({...plan,exactPictureKinds:['midpoint-equality']}),/üç natal/);
 assert.throws(()=>exactMidpointPlan({...extended,exactPictureKinds:[]}));
-assert.throws(()=>exactMidpointPlan({...extended,exactTargetIds:midpointPoints.map(p=>p.id)}),/hedef sayısı/);
+assert.equal(exactMidpointPlan({...extended,exactTargetIds:midpointPoints.map(p=>p.id)}).candidates,243936);
 console.log('Stage 7 four picture families, 63 dial selections, role IDs, selected-only PDF, workload guard PASS');
+
+// Indexed search must match the unchanged exhaustive search, including
+// stable roots, wrap, direction, tangent, stationary intervals and boundaries.
+function compareSearch(sample,targets,from,to,step=1){
+ const fullStats={},fastStats={};
+ const before=performance.now(),full=crossings(sample,targets,from,to,step,{stats:fullStats}),middle=performance.now();
+ const fast=crossings(sample,targets,from,to,step,{stats:fastStats,indexTargets:true});
+ const after=performance.now();
+ assert.deepEqual(fast,full);
+ assert.equal(fast.completenessCertified,false);
+ return {rows:fast.length,fullChecks:fullStats.targetChecks,fastChecks:fastStats.targetChecks,fullMs:Math.round(middle-before),fastMs:Math.round(after-middle)};
+}
+const edgeTargets=[0,1e-12,1e-10,5,10,180,350,359.9999999999,359.999999999999,0,360,-10];
+const dense=Array.from({length:20000},(_,i)=>i*360/20000).concat(edgeTargets.filter(x=>x>=0&&x<360));
+for(const sample of [
+ t=>[norm(350+20*t),20],
+ t=>[norm(10-20*t),-20],
+ t=>[norm(350+20*Math.sin(t)),20*Math.cos(t)],
+ t=>[norm(5+20*(t-1)**2),40*(t-1)],
+ t=>[norm(5+20*Math.max(0,t-1)**2),40*Math.max(0,t-1)],
+ ()=>[5,0]
+]){
+ compareSearch(sample,dense.slice(-12).concat(Array.from({length:97},(_,i)=>i*360/97)),0,2);
+ // Noncanonical target inputs must also remain exactly equivalent.
+ compareSearch(sample,edgeTargets,0,2);
+}
+compareSearch(t=>[360+20*t,20],dense.slice(0,100),0,2);
+for(const sample of [t=>t>.3?null:[1,0],t=>[t<.5?0:180,0]]){
+ assert.throws(()=>crossings(sample,[0,1],0,1,1,{indexTargets:true}));
+ assert.throws(()=>crossings(sample,[0,1],0,1,1));
+}
+const indexedBenchmark=compareSearch(t=>[norm(350+20*t),20],dense,0,3);
+assert.ok(indexedBenchmark.rows>1000);
+assert.ok(indexedBenchmark.fastChecks<indexedBenchmark.fullChecks/100);
+console.log(JSON.stringify({result:'Stage 7 indexed and exhaustive exact roots PASS',...indexedBenchmark}));
+const allPlan={...extended,from:0,to:0.25,exactTargetIds:midpointPoints.map(p=>p.id)};
+const allAPI={readPoint(id,t){
+ const i=midpointPoints.findIndex(x=>x.id===id);
+ const birth=norm(2+Math.sqrt(i+1)*97);
+ return [norm(birth+(id==='planet:2'?t*0.3:0)),id==='planet:2'?0.3:0];
+}};
+const fullStart=performance.now(),allIndexed=scanExactMidpoints(allAPI,allPlan,transitOnly);
+const fullIndexedMs=Math.round(performance.now()-fullStart);
+const fullReference=scanExactMidpoints(allAPI,allPlan,transitOnly,()=>{},{indexTargets:false});
+assert.deepEqual(allIndexed,fullReference);
+assert.equal(allIndexed[0].pairCount,231);
+assert.ok(allIndexed[0].rows.length>10);
+assert.ok(allIndexed[0].rows.some(r=>r.componentIds.includes('axis:asc')));
+assert.ok(allIndexed[0].rows.some(r=>r.componentIds.includes('point:aries')));
+const allReport=exactMidpointReportLines(allPlan,allIndexed,utcStamp);
+assert.equal(allReport.filter(x=>x.cells).length,allIndexed[0].rows.length);
+console.log(JSON.stringify({result:'Stage 7 full 22-point catalog, 243936 candidates and PDF parity PASS',rows:allIndexed[0].rows.length,indexedMs:fullIndexedMs}));
+
+const snapshotTargets=[0,15,20,350],snapshot=createIndexedCrossingSearch(snapshotTargets);
+snapshotTargets.push(10);
+for(const sample of [t=>[norm(350+20*t),20],t=>[norm(10-20*t),-20]]){
+ assert.deepEqual(snapshot(sample,0,2,1),crossings(sample,[0,15,20,350],0,2,1));
+}
+console.log('Stage 7 reusable fixed target index and immutability PASS');
+let seed=7654;
+const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+for(let i=0;i<30;i++){
+ const start=random()*360,amp=random()*100,freq=.1+random()*4;
+ const targets=Array.from({length:210},()=>random()*360).concat([0,180,359.999999999,start]);
+ const sample=t=>[norm(start+amp*Math.sin(freq*t)),amp*freq*Math.cos(freq*t)];
+ compareSearch(sample,targets,0,3);
+}
+console.log('Stage 7 30 seeded station and wrap comparison fixtures PASS');

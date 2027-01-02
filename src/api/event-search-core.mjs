@@ -1,12 +1,47 @@
-export function crossings(sample, targets, from, to, step = 1/8) {
-  if(![from,to,step].every(Number.isFinite)||!(from<to)||!(step>0))throw Error("Geçersiz zaman aralığı");
+const canonicalLongitude=x=>x>=0&&x<360;
+function prepareCrossingTargets(targets,indexTargets){
   if(!Array.isArray(targets)||!targets.every(Number.isFinite))throw Error("Geçersiz hedef açısı");
-  const wrap=x=>{const r=x%360;return r>=180?r-360:r< -180?r+360:r===0?0:r;};
   const norm=x=>{const r=x%360;return r<0?(r+360)%360:r===0?0:r;};
   const unique=new Map();
   for(const angle of targets)if(!unique.has(norm(angle)))unique.set(norm(angle),angle);
   const list=[...unique.values()];
+  const ordered=indexTargets&&list.every(canonicalLongitude)?list.slice().sort((a,b)=>a-b):null;
+  return {list,ordered};
+}
+// An immutable snapshot of a chart's fixed target list is reused across
+// movers and chunks. Station search, residuals and result state remain per call.
+export function createIndexedCrossingSearch(targets){
+  const prepared=prepareCrossingTargets(targets,true);
+  return (sample,from,to,step=1/8,options={})=>searchCrossings(sample,null,from,to,step,options,prepared);
+}
+export function crossings(sample,targets,from,to,step=1/8,options={}){
+  return searchCrossings(sample,targets,from,to,step,options);
+}
+function searchCrossings(sample,targets,from,to,step,options,prepared){
+  if(![from,to,step].every(Number.isFinite)||!(from<to)||!(step>0))throw Error("Geçersiz zaman aralığı");
+  const wrap=x=>{const r=x%360;return r>=180?r-360:r< -180?r+360:r===0?0:r;};
+  const {list,ordered}=prepared??prepareCrossingTargets(targets,options.indexTargets);
   if(!list.length)return [];
+  // Opt-in index: select a conservative superset of targets on the short
+  // arc of a segment. Original sign, station and root tests remain authoritative.
+  const stats=options.stats;
+  if(stats)Object.assign(stats,{segments:0,targetChecks:0});
+  const bound=(x,upper=false)=>{
+    let a=0,b=ordered.length;
+    while(a<b){const m=a+Math.floor((b-a)/2);if(ordered[m]<x||(upper&&ordered[m]===x))a=m+1;else b=m;}
+    return a;
+  };
+  const interval=(a,b)=>ordered.slice(bound(a),bound(b,true));
+  const candidates=(u,v)=>{
+    if(!ordered||!canonicalLongitude(u)||!canonicalLongitude(v))return list;
+    const end=u+wrap(v-u);
+    // Much larger than double precision roundoff at 360°, and larger
+    // than the existing 1e-10 stationary tangent tolerance. Not an orb.
+    const pad=1e-8,lo=Math.min(u,end)-pad,hi=Math.max(u,end)+pad;
+    if(lo<0)return [...interval(0,hi),...interval(lo+360,360)];
+    if(hi>=360)return [...interval(lo,360),...interval(0,hi-360)];
+    return interval(lo,hi);
+  };
   const delta=Math.min(step/256,1/256);
   const read=t=>{
     const r=sample(t);
@@ -41,7 +76,11 @@ export function crossings(sample, targets, from, to, step = 1/8) {
     if(!(b>a))return;
     const movement=wrap(v[0]-u[0]);
     if(Math.abs(movement)>=179.999999||Math.max(Math.abs(u[1]),Math.abs(v[1]))*(b-a)>=180)throw Error("Açısal örnekleme belirsiz; adımı küçültün");
-    for(const angle of list){
+    let active=candidates(u[0],v[0]);
+    // An earlier plateau must be expired even if now outside the short arc.
+    if(active!==list&&flat.size)active=[...new Set([...active,...flat])];
+    if(stats){stats.segments++;stats.targetChecks+=active.length;}
+    for(const angle of active){
       const x=wrap(u[0]-angle),y=wrap(v[0]-angle);
       // A plateau is one exact interval, not a series of new events.
       if(x===0&&y===0&&u[1]===0&&v[1]===0){
@@ -81,7 +120,9 @@ export function crossings(sample, targets, from, to, step = 1/8) {
       // represent a tangent once; do not turn a nonzero near miss into a contact.
       segment(a,m,u,z);
       if(m>a&&m<b) {
-        for(const angle of list){
+        const active=candidates(z[0],z[0]);
+        if(stats)stats.targetChecks+=active.length;
+        for(const angle of active){
           const x=wrap(u[0]-angle),y=wrap(v[0]-angle),w=wrap(z[0]-angle);
           if(Math.abs(w)<=1e-10&&x!==0&&y!==0&&Math.sign(x)===Math.sign(y)&&(w===0||Math.sign(w)===Math.sign(x)))emit(m,angle,0);
         }
@@ -156,3 +197,4 @@ export function motionStations(read,from,to,step=.25){
   }
   return {events,missing,resolutionDays:delta,diagnostics,extraProbes:extra.length,unresolved,completenessCertified:false};
 }
+

@@ -15,6 +15,9 @@ jobs:
       - run: node --check src/web/book-panel.mjs
       - run: npm ci --no-audit --no-fund
       - run: npm run build:web
+      - run: node tests/r225-uranian-exact.cjs
+      - run: node tests/r226-event-search.cjs
+      - run: node tests/uranian-direction.cjs
       - run: node tests/book-scan.mjs
       - run: node tests/stage7-real.mjs
       - run: node tests/stage6-real.mjs

@@ -75,7 +75,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  }
  mode.parentElement.before(choices)
  const exactControls=document.createElement('section')
- exactControls.innerHTML='<p>M hareketli gezegen; A, B ve C natal göstergelerdir. Formül türlerini seç. Orta nokta eşitliği katlı kadranlarda iki kat periyotla hesaplanır; eşdeğer denklemler bağımsız temas değildir. Günlük saat ve orb bu modda kullanılmaz.</p>'
+ exactControls.innerHTML='<p>M hareketli gezegen; A, B ve C natal göstergelerdir. Formül türlerini seç. Orta nokta eşitliği katlı kadranlarda iki kat periyotla hesaplanır; eşdeğer denklemler bağımsız temas değildir. Günlük saat ve orb bu modda kullanılmaz. Uzun ve yoğun taramalarda 250.000 toplam kayıt sınırı vardır; süreyi veya seçimleri azaltabilirsiniz.</p>'
  function exactChoices(title,items,defaults){
   const field=document.createElement('details'),head=document.createElement('summary')
   field.append(head);exactControls.append(field)
@@ -86,6 +86,11 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
   })
   const selected=()=>inputs.filter(x=>x.checked).map(x=>x.value)
   const sync=()=>head.textContent=title+' · '+selected().length+' seçili'
+  for(const [text,value] of [['Tümünü işaretle',true],['Seçimi kaldır',false]]){
+   const button=document.createElement('button');button.type='button';button.textContent=text
+   button.onclick=()=>{for(const input of inputs)input.checked=value;field.dispatchEvent(new Event('change',{bubbles:true}))}
+   field.append(button)
+  }
   field.addEventListener('change',sync);sync()
   return {selected,restore(ids){for(const x of inputs)x.checked=ids.includes(x.value);sync()}}
  }

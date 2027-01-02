@@ -202,6 +202,13 @@ try{
  await panel.getByLabel('Yöntem').selectOption('exact');
  assert.equal(await panel.locator('input[type=time]').isVisible(),false);
  await panel.getByRole('button',{name:'Tümünü seç',exact:true}).click();
+ const targetsPicker=panel.locator('summary').filter({hasText:'Natal orta nokta bileşenleri'}).locator('..');
+ await targetsPicker.locator('summary').click();
+ await targetsPicker.getByRole('button',{name:'Tümünü işaretle',exact:true}).click();
+ assert.equal(await targetsPicker.locator('input:checked').count(),22);
+ await targetsPicker.getByRole('button',{name:'Seçimi kaldır',exact:true}).click();
+ assert.equal(await targetsPicker.locator('input:checked').count(),0);
+ for(const id of ['planet:0','planet:1','planet:2','planet:3'])await targetsPicker.locator('input[value="'+id+'"]').check();
  const picturePicker=panel.locator('summary').filter({hasText:'Gezegen resmi türleri'}).locator('..');
  await picturePicker.locator('summary').click();
  await picturePicker.locator('input[value="midpoint"]').uncheck();

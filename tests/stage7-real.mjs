@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {Worker} from 'node:worker_threads';
 import {openMultiTransit} from '../src/api/pro-transit.mjs';
 import {chartEngine} from '../src/api/chart-engine.mjs';
-import {midpointAxisTargets,scanExactMidpoints} from '../src/api/midpoint-picture-scan.mjs';
+import {midpointAxisTargets,scanExactMidpoints,midpointPoints} from '../src/api/midpoint-picture-scan.mjs';
 import {exactMidpointReportLines} from '../src/web/book-panel.mjs';
 import {makeTextPDF,utcStamp} from '../src/web/pro-report.mjs';
 
@@ -86,4 +86,16 @@ try{
  assert.equal(extendedLines.filter(x=>x.cells).length,extended.rows.length);
  assert.ok(makeTextPDF(['2027-01-02','UTC'],extendedLines).length>10000);
  console.log(JSON.stringify({result:'Stage 7 real Solar Arc and expanded picture worker and PDF PASS',solarArcRows:arc.rows.length,solarArcTimeErrorSeconds:Math.abs(event.t-expected)*86400,extendedRows:extended.rows.length,kinds:Object.fromEntries(kinds.map(k=>[k,extended.rows.filter(r=>r.pictureKind===k).length]))}));
+
+ // All natal components, all formulas, all six dials; use a short interval
+ // so the large catalog can be compared exhaustively on a real ephemeris.
+ const broad={...extendedPlan,from:plan.from,to:plan.from+0.25,exactMoverIds:['planet:2'],exactTargetIds:midpointPoints.map(p=>p.id)};
+ const startTime=performance.now(),broadResult=scanExactMidpoints(api,broad,chartEngine),indexedMs=Math.round(performance.now()-startTime);
+ const referenceStart=performance.now(),reference=scanExactMidpoints(api,broad,chartEngine,()=>{},{indexTargets:false}),referenceMs=Math.round(performance.now()-referenceStart);
+ assert.deepEqual(broadResult,reference);
+ assert.ok(broadResult[0].rows.length>10);
+ assert.equal(broadResult[0].pairCount,231);
+ assert.deepEqual(await scanWorker(broad),broadResult);
+ assert.equal(exactMidpointReportLines(broad,broadResult,utcStamp).filter(x=>x.cells).length,broadResult[0].rows.length);
+ console.log(JSON.stringify({result:'Stage 7 real full 22-point indexed and exhaustive worker parity PASS',rows:broadResult[0].rows.length,indexedMs,referenceMs}));
 }finally{api.close()}
