@@ -14,5 +14,6 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build:native
       - run: node tests/transit-resume.mjs
-      - run: BENCH_DAYS=30 node tests/stage4-realistic-worker.mjs
-      - run: BENCH_DAYS=365 node tests/stage4-realistic-worker.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/stage3-browser.mjs

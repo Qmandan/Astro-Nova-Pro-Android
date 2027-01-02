@@ -65,9 +65,12 @@ try{
  await page.waitForFunction(()=>!!window.testTransitWorker);
  const send=async data=>page.evaluate(data=>window.testTransitWorker.dispatchEvent(new MessageEvent('message',{data})),data);
  const progress={done:1,total:2,doneDays:30,totalDays:60,sessionDays:30,elapsedMs:10000,chartName:'Test',moverName:'Moon',targetName:'Sun',aspectName:'1 açı'};
+ await send({progress:{...progress,done:1,total:3120,doneDays:30,totalDays:93600,sessionDays:30,elapsedMs:10000}});
+ await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('Kalan süre hesaplanıyor'));
+ assert.doesNotMatch(await status.textContent(),/Tahmini kalan/i);
  await send({progress});
  try{await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('%50'));}catch(e){console.error('Transit status:',await status.textContent(),'Page errors:',errors);throw e;}
- assert.match(await status.textContent(),/Tahmini kalan 0 sa 0 dk 10 sn/);
+ assert.match(await status.textContent(),/Yaklaşık tahmini kalan 0 sa 0 dk 10 sn/);
  assert.equal(await bar.evaluate(e=>e.value/e.max),.5);
  await send({progress:{...progress,done:2,doneDays:60,sessionDays:60,elapsedMs:20000}});
  await page.waitForFunction(()=>document.querySelector('#multiTransitPanel [role=status]').textContent.includes('Sonuçlar hazırlanıyor'));
