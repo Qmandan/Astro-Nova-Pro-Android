@@ -15,8 +15,12 @@ jobs:
       - run: node --check src/web/transit-report.mjs
       - run: npm ci
       - run: npm run build:native
+      - run: node tests/multi-transit-runtime.mjs
+      - run: node tests/transit-moshier.mjs
+      - run: node tests/stage6-real.mjs
       - run: node tests/transit-report.mjs
       - run: node tests/transit-timeline-pdf.mjs
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/stage3-browser.mjs
+
