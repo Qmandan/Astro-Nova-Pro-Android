@@ -374,7 +374,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
    get('fullTab').classList.toggle('primary',full);get('dialTab').classList.toggle('primary',dialMode)
    get('personalTab').classList.toggle('primary',tab==='personal')
    multiTransitUi.personalElement.hidden=tab!=='personal'
-   if(!full)multiTransitUi.pauseTransit()
+   if(!full)multiTransitUi.pauseTransit();else multiTransitUi.refreshResults()
   }
   get('fullTab').onclick=()=>mode('transit');get('dialTab').onclick=()=>mode('dial');get('personalTab').onclick=()=>mode('personal')
   get('dial').replaceChildren(new Option('Seçilen tüm kadranlar','0'))
@@ -423,7 +423,7 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
      return
     }
     job.done=m.done;job.total=m.total
-    for(const e of m.events)job.events.push({...e,chartName:m.chartName,method:m.method})
+    for(const e of m.events)job.events.push({...e,chartId:tasks[m.done-1].chart.id,chartName:m.chartName,method:m.method})
     const snapshot={...job,events:job.events.slice()}
     persist=persist.then(()=>writeCheckpoint(snapshot)).then(()=>{storageWarning=''},()=>{storageWarning=' · Kayıt başarısız, ekranı kapatmayın.';state(snapshot.done+'/'+snapshot.total+' tamamlandı')})
     render();state(m.done+'/'+m.total+' · '+m.chartName+' · '+m.method+' · '+m.name+' tamamlandı · %'+Math.floor(m.done*100/m.total))
@@ -466,3 +466,4 @@ export async function show(natal,transit,status,availableCharts=[],searchCities)
  mode('transit')
  dialog.showModal()
 }
+

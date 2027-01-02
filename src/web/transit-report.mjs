@@ -1,4 +1,4 @@
-import {contactWindows,exactContactPairs} from '../api/contact-analysis.mjs';
+import {contactWindows,exactContactPairs,techniqueContactPairs,techniqueContactMode,techniqueContactTitle,techniqueEvidenceText,techniqueContactNotice,techniqueContactExplanation} from '../api/contact-analysis.mjs';
 import {groupTimelinePasses} from './transit-timeline.mjs';
 import {makeTextPDF,utcStamp,reportLine} from './pro-report.mjs';
 import {simultaneousWindows,transitChartTypes,transitAspects} from '../api/multi-transit.mjs';
@@ -127,16 +127,18 @@ export function transitReportData(plan,rows,now,dialJob,personal,windows,contact
  }
  if(contactOptions){
   const {mode,minCharts,toleranceSeconds}=contactOptions;
-  const exactMode=mode==='exact';
+  const combined=techniqueContactMode(mode),exactMode=mode==='exact'||combined;
   const modes={'same-mover':'Aynı transit · farklı haritalar','different-movers':'Farklı transit gezegenleri','same-target':'Aynı haritada ortak hedef','same-target-across-charts':'Farklı haritalarda aynı isimli hedef',exact:'Kesin temas yakınlığı'};
-  const groups=exactMode?exactContactPairs(rows,{toleranceSeconds}):contactWindows(rows,{mode,minCharts});
-  lines.push({title:'Eş zamanlı temas analizi',newPage:true},modes[mode]+' · '+(exactMode?'Zaman toleransı: '+toleranceSeconds+' saniye':'Minimum harita sayısı: '+minCharts),groups.length+(exactMode?' kesin temas çifti':' ortak orb aralığı')+' · UTC');
+  const result=combined?techniqueContactPairs(plan,rows,dialJob,contactOptions):null;
+  const groups=result?result.pairs:exactMode?exactContactPairs(rows,{toleranceSeconds}):contactWindows(rows,{mode,minCharts});
+  lines.push({title:'Eş zamanlı temas analizi',newPage:true},(combined?techniqueContactTitle(mode):modes[mode])+' · '+(exactMode?'Zaman toleransı: '+toleranceSeconds+' saniye':'Minimum harita sayısı: '+minCharts),groups.length+(exactMode?' kesin temas çifti':' ortak orb aralığı')+' · UTC');
+  if(result)lines.push(techniqueContactNotice(result),techniqueContactExplanation(mode));
   if(!groups.length)lines.push('Seçilen koşullarda eş zamanlı temas bulunamadı.');
   else{
    table('Temas ayrıntıları',['Başlangıç (UTC)','Bitiş (UTC)','Temaslar'],[112,112,305]);
    for(const g of groups){
     const items=exactMode?g.contacts:g.passes.map(p=>p.row);
-    for(const r of items)lines.push({cells:[utcStamp(g.from),utcStamp(g.to),[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · ')+(exactMode?' / Kesin: '+utcStamp(r.exactTime)+' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':' / '+g.chartCount+' harita / '+g.moverCount+' transit')],highlight:2});
+    for(const r of items)lines.push({cells:[utcStamp(g.from),utcStamp(g.to),(combined?techniqueEvidenceText(r,utcStamp):[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · '))+(combined?' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':exactMode?' / Kesin: '+utcStamp(r.exactTime)+' / Fark: '+g.differenceSeconds.toFixed(3)+' sn':' / '+g.chartCount+' harita / '+g.moverCount+' transit')],highlight:2});
    }
   }
  }
@@ -167,3 +169,4 @@ export function transitReportData(plan,rows,now,dialJob,personal,windows,contact
  }
  return [header,lines];
 }
+

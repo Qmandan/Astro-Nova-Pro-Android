@@ -6,7 +6,7 @@ import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.
 import {periodContacts,numberExactContacts,calendarPasses,transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
 
 // Group only rows belonging to the same physical orb pass; zero-orb events remain distinct.
-import {contactWindows,exactContactPairs} from '../api/contact-analysis.mjs';
+import {contactWindows,exactContactPairs,techniqueContactPairs,techniqueContactMode,techniqueContactTitle,techniqueEvidenceText,techniqueContactNotice,techniqueContactExplanation} from '../api/contact-analysis.mjs';
 import {groupTimelinePasses} from './transit-timeline.mjs';
 
 const PROFILE_KEY='anova.multi-transit.profile.v1';
@@ -196,7 +196,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const contactPanel=document.createElement('section');contactPanel.hidden=true;contactPanel.setAttribute('aria-label','Eş zamanlı temas analizi');resultsCard.append(contactPanel);
  const contactControls=document.createElement('div');contactControls.className='scanActions';
  const contactMode=document.createElement('select');contactMode.setAttribute('aria-label','Temas analiz türü');
- for(const [id,label] of [['same-mover','Aynı transit · farklı haritalar'],['different-movers','Farklı transit gezegenleri'],['same-target','Aynı haritada ortak hedef'],['same-target-across-charts','Farklı haritalarda aynı isimli hedef'],['exact','Kesin temas yakınlığı']])contactMode.add(new Option(label,id));
+ for(const [id,label] of [['same-mover','Aynı transit · farklı haritalar'],['different-movers','Farklı transit gezegenleri'],['same-target','Aynı haritada ortak hedef'],['same-target-across-charts','Farklı haritalarda aynı isimli hedef'],['exact','Kesin temas yakınlığı'],['dial-exact',techniqueContactTitle('dial-exact')],['common-theme',techniqueContactTitle('common-theme')]])contactMode.add(new Option(label,id));
  const contactMin=document.createElement('select');contactMin.setAttribute('aria-label','Minimum ortak harita sayısı');
  for(let i=1;i<=5;i++)contactMin.add(new Option(i+' harita',String(i)));
  const tolerance=document.createElement('select');tolerance.setAttribute('aria-label','Kesin temas zaman toleransı');
@@ -205,20 +205,23 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  contactControls.append(contactMode,contactMin,tolerance);contactPanel.append(contactControls,contactOutput);
  for(const control of [contactMode,contactMin,tolerance])control.onchange=()=>{limit=500;render();};
  function renderContacts(data){
-  const exact=contactMode.value==='exact';
+  const mode=contactMode.value,combined=techniqueContactMode(mode),exact=mode==='exact'||combined;
   contactMin.hidden=exact;tolerance.hidden=!exact;
   contactOutput.replaceChildren();
   if(!finished){contactOutput.textContent='Eş zamanlı analiz tarama tamamlandığında gösterilir.';return;}
-  const groups=exact?exactContactPairs(data,{toleranceSeconds:Number(tolerance.value)*60}):contactWindows(data,{mode:contactMode.value,minCharts:Number(contactMin.value)});
+  const options={mode,minCharts:Number(contactMin.value),toleranceSeconds:Number(tolerance.value)*60};
+  const result=combined?techniqueContactPairs(active,data,getDialJob?.(),options):null;
+  const groups=result?result.pairs:exact?exactContactPairs(data,options):contactWindows(data,options);
+  if(result){const notice=document.createElement('p');notice.className='scanHint';notice.textContent=techniqueContactNotice(result)+' '+techniqueContactExplanation(mode);contactOutput.append(notice);}
   count.textContent=groups.length+(exact?' kesin temas çifti':' ortak orb aralığı');
-  if(!groups.length){contactOutput.textContent='Seçilen koşullarda eş zamanlı temas bulunamadı.';return;}
+  if(!groups.length){contactOutput.append(document.createTextNode('Seçilen koşullarda eş zamanlı temas bulunamadı.'));return;}
   const fragment=document.createDocumentFragment();
   for(const g of groups.slice(0,limit)){
    const card=document.createElement('article');card.className='scanCard';
    const title=document.createElement('strong');title.textContent=dateLabel(g.from)+' — '+dateLabel(g.to)+(exact?' · '+g.differenceSeconds.toFixed(3)+' sn':' · '+g.chartCount+' harita / '+g.moverCount+' transit');
    card.append(title);
    for(const r of exact?g.contacts:g.passes.map(p=>p.row)){
-    const line=document.createElement('div');line.textContent=[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · ');card.append(line);
+    const line=document.createElement('div');line.textContent=combined?techniqueEvidenceText(r,dateLabel):[r.chartName,transitChartTypes.find(t=>t.id===r.chartType)?.name??r.chartType,r.moverName,r.aspectName,r.targetName].join(' · ');card.append(line);
    }
    fragment.append(card);
   }
@@ -417,7 +420,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   syncChoices()
   anchor.hidden=['list','timeline','compare','overlap','contacts'].includes(view.value)
   timeline.hidden=view.value!=='timeline';timeline.replaceChildren();tableWrap.hidden=['timeline','contacts'].includes(view.value);contactPanel.hidden=view.value!=='contacts';
-  resultsCard.hidden=!rows.length
+  resultsCard.hidden=!rows.length&&!finished
   progress.hidden=!worker&&!finished
   clear.hidden=!hasRun&&!rows.length
   pause.hidden=!hasRun||finished
@@ -425,7 +428,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   more.hidden=true
 
   pdf.disabled=!finished||!active;const data=sortRows(periodRows());count.textContent=rows.length+' transit sonucu · '+data.length+' görünür';
-  if(!rows.length){tableWrap.replaceChildren();return;}
+  if(!rows.length){graph.replaceChildren();calendar.replaceChildren();tableWrap.replaceChildren();if(view.value==='contacts'&&finished)renderContacts(data);return;}
   renderCalendar();
   graph.replaceChildren();
   if(!data.length){
@@ -584,7 +587,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const personal=mountBook(panel,dialog,getPlan,stamp,savedCard);
  personal.element.id='personalMidpointPanel';panel.after(personal.element);personal.element.hidden=true;
  syncReturnVisibility();render();status('Hazır · harita, tarih ve filtreleri seçip analizi başlat.');
- return Object.freeze({start,personalElement:personal.element,pauseTransit:()=>{clearTimeout(autoTimer);stopWorker();hasRun=false;render();},stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
+ return Object.freeze({start,refreshResults:render,personalElement:personal.element,pauseTransit:()=>{clearTimeout(autoTimer);stopWorker();hasRun=false;render();},stop:()=>{personal.reset();clearTimeout(autoTimer);stopWorker();hasRun=false;active=null;finished=false;rows=[];render();}});
 }
 
 const color=i=>['#008979','#bc6525','#6973cb','#b84f86','#5082a2'][i%5];
@@ -623,3 +626,4 @@ export function comparisonTable(plan,data,selectedDay,overlap,limit,dateLabel,fi
  }
  return {table,total:groups.length};
 }
+

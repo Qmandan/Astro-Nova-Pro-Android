@@ -61,3 +61,44 @@ assert.equal(exactContactPairs(five).length,10);
 assert.equal(contactWindows(five.map((r,i)=>({...r,chartId:String(i)})),{minCharts:5}).length,0);
 assert.throws(()=>contactWindows(five,{minCharts:6}));
 console.log('Five chart combinations PASS');
+
+
+{
+ const {dialContactEvidence,techniqueContactPairs,techniqueEvidenceText}=await import('../src/api/contact-analysis.mjs');
+ const six=[360,180,90,45,22.5,11.25],t=2460000.5;
+ const charts=[{id:'a',name:'Ada'},{id:'b',name:'Ada'}];
+ const plan={charts,from:t-1,to:t+1};
+ const methods=['Transit','Solar Arc','Sekonder progresyon'];
+ const event={chartId:'a',chartName:'Ada',bodyId:'mercury',bodyName:'Merkür',targetId:'sun',target:'Güneş',method:'Transit',t,dials:six};
+ const job={config:{...plan,dials:six,methods},done:3,total:3,events:[event,{...event,dials:[90,45]},{...event,method:'Solar Arc'},{...event,method:'Sekonder progresyon'},{...event,chartId:'b'}]};
+ const state=JSON.stringify(job);
+ for(let mask=1;mask<64;mask++){
+  const dials=six.filter((_,i)=>mask&(1<<i)),config={...job.config,dials};
+  const result=dialContactEvidence(plan,{...job,config});
+  assert.equal(result.events.length,4);
+  assert.deepEqual(result.events[0].dials,dials);
+  assert.equal(techniqueContactPairs(plan,[],{...job,config},{mode:'dial-exact'}).pairs.length,3);
+ }
+ const natal={...base,chartName:'Ada',orbEntry:t-.1,orbExit:t+.1,exactTime:t,moverName:'Merkür',targetName:'Güneş',aspectName:'Kavuşum',angle:0};
+ const transit=types.map(chartType=>({...natal,chartType}));
+ const themes=techniqueContactPairs(plan,transit,job);
+ assert.equal(themes.pairs.length,21); // 7 independent techniques, not 8
+ assert.ok(themes.pairs.some(p=>p.contacts.some(e=>e.dials?.length===6&&e.aspect==='Kavuşum')));
+ assert.deepEqual(techniqueContactPairs(plan,[...transit].reverse(),job).pairs,themes.pairs);
+ assert.equal(techniqueContactPairs(plan,[natal,{...natal,chartType:'solar-return',targetId:'moon'}],null).pairs.length,0);
+ assert.equal(techniqueContactPairs(plan,[natal],{...job,events:[event]}).pairs.length,0);
+ assert.equal(techniqueContactPairs(plan,[],{...job,done:2}).ready,false);
+ assert.equal(techniqueContactPairs({...plan,to:t+2},[],job).ready,false);
+ const legacy={...event};delete legacy.chartId;
+ assert.equal(dialContactEvidence(plan,{...job,events:[legacy]}).skipped,1);
+ const one={...plan,charts:[charts[0]]};
+ assert.equal(dialContactEvidence(one,{...job,config:{...job.config,charts:one.charts},events:[legacy]}).events.length,1);
+ const invalid=[{...event,t:plan.to},{...event,chartId:'c'},{...event,dials:[12]},{...event,targetId:null}];
+ assert.equal(dialContactEvidence(plan,{...job,events:invalid}).skipped,4);
+ const near={...event,method:'Solar Arc',t:t+60/86400};
+ assert.equal(techniqueContactPairs(plan,[],{...job,events:[event,near]},{mode:'dial-exact',toleranceSeconds:60}).pairs.length,1);
+ assert.equal(techniqueContactPairs(plan,[],{...job,events:[event,near]},{mode:'dial-exact',toleranceSeconds:59}).pairs.length,0);
+ assert.equal(JSON.stringify(job),state);
+ assert.match(techniqueEvidenceText(themes.pairs[0].contacts[0],String),/Ada/);
+ console.log('Six dials (63 selections), technique pairs, identity and scope PASS');
+}

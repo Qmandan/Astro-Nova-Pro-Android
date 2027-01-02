@@ -102,9 +102,38 @@ try{
  assert.match(await contacts.locator('[aria-live=polite]').textContent(),/bulunamadı/);
  await transit.getByLabel('Transit görünümü').selectOption('list');
  assert.equal(await contacts.isVisible(),false);
+ // Perform a completed dial scan on the same scope with two independent
+ // methods. A mock worker isolates the result integration from astronomy.
+ await page.unroute('**/pro-worker.mjs');
+ await page.route('**/pro-worker.mjs',route=>route.fulfill({contentType:'text/javascript',body:`self.onmessage=({data:{plan}})=>{
+ const t=plan.from+.3, total=plan.methods.length;
+ plan.methods.forEach((method,i)=>self.postMessage({done:i+1,total,chartName:plan.charts[0].name,method,name:'Güneş',events:[{t,bodyId:'planet:0',bodyName:'Güneş',targetId:'planet:1',target:'Ay',direction:'Direkt',dials:plan.dials}]}));
+ self.postMessage({complete:true,total});
+ }`}));
+ await page.locator('#dialTab').click();
+ await page.evaluate(()=>{
+  for(const x of document.querySelectorAll('[data-method]'))x.checked=['Transit','Solar Arc'].includes(x.value);
+  for(const x of document.querySelectorAll('[data-body]'))x.checked=x.value==='planet:0';
+  for(const x of document.querySelectorAll('[data-dial]'))x.checked=true;
+ });
+ await page.locator('#start').click();
+ await page.waitForFunction(()=>document.querySelector('#start').textContent==='Tamamlandı');
+ await page.locator('#fullTab').click();
+ await transit.getByLabel('Transit görünümü').selectOption('contacts');
+ await contacts.getByLabel('Temas analiz türü').selectOption('dial-exact');
+ await contacts.getByLabel('Kesin temas zaman toleransı').selectOption('0');
+ assert.match(await contacts.locator('[aria-live=polite]').textContent(),/Kadran taraması dahil edildi/);
+ assert.equal(await contacts.locator('article').count(),1);
+ assert.match(await contacts.locator('article').textContent(),/360°.*180°.*90°.*45°.*22.5°.*11.25°/);
+ await contacts.getByLabel('Temas analiz türü').selectOption('common-theme');
+ assert.equal(await contacts.locator('article').count(),1);
+ assert.match(await contacts.locator('article').textContent(),/Solar Arc/);
+ await transit.getByLabel('Transit görünümü').selectOption('list');
+ console.log('Six-dial and common-technique browser PASS');
  console.log('Contact analysis browser PASS');
  console.log('Timeline browser PASS');
  console.log('Transit progress and ETA browser PASS');
  assert.deepEqual(errors,[]);
  console.log('Browser tab and preference retention passed');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
+
