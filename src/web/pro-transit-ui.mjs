@@ -5,6 +5,19 @@ import {readTransit,saveTransit,forgetTransit} from './transit-checkpoint.mjs';
 import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.mjs';
 import {periodContacts,numberExactContacts,calendarPasses,transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
 
+// Group only rows belonging to the same physical orb pass; zero-orb events remain distinct.
+export function groupTimelinePasses(rows){
+ const groups=new Map();
+ for(const row of rows){
+  const key=JSON.stringify([row.chartId,row.chartKey,row.chartType,row.contextFrom,row.contextTo,row.moverId,row.targetId,row.aspectId,row.orb,row.passIndex,row.orbEntry,row.orbExit,row.orb===0?row.exactTime:null]);
+  let group=groups.get(key);
+  if(!group){group={row,contacts:[]};groups.set(key,group);}
+  if(row.exactTime!=null&&!group.contacts.some(c=>c.exactTime===row.exactTime&&c.exactIndex===row.exactIndex))group.contacts.push(row);
+ }
+ for(const group of groups.values())group.contacts.sort((a,b)=>a.exactTime-b.exactTime||a.exactIndex-b.exactIndex);
+ return [...groups.values()];
+}
+
 const PROFILE_KEY='anova.multi-transit.profile.v1';
 const jdFromDate=value=>Date.parse(value+'T00:00:00Z')/86400000+2440587.5;
 const dateFromJD=jd=>new Date((jd-2440587.5)*86400000).toISOString().slice(0,10);
@@ -199,7 +212,8 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   timeline.append(title,range,axis);
   const hint=document.createElement('p');hint.className='scanHint';hint.textContent='Çubuk: orb aralığı · ◆ kesin temas · Ok: aralık sınırında orb içinde';timeline.append(hint);
   const position=t=>100*Math.max(0,Math.min(1,(t-active.from)/(active.to-active.from)));
-  for(const e of data.slice(0,limit)){
+  const passes=groupTimelinePasses(data);
+  for(const {row:e,contacts} of passes.slice(0,limit)){
    const line=document.createElement('div');line.style.cssText='margin:12px 0';
    const label=document.createElement('div');label.textContent=e.chartName+' · '+e.chartType+' · '+e.moverName+' '+e.aspectName+' '+e.targetName;
    label.style.fontSize='12px';
@@ -213,13 +227,13 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
      const edge=document.createElement('span');edge.textContent=arrow;edge.style.cssText='position:absolute;top:3px;transform:translateX(-50%);font-weight:bold';edge.style.left=position(time)+'%';track.append(edge);
     }
    }
-   if(e.exactTime!=null){
-    const marker=document.createElement('span');marker.textContent='◆';marker.style.cssText='position:absolute;top:3px;transform:translateX(-50%);color:#b45309;font-weight:bold';marker.style.left=position(e.exactTime)+'%';marker.title=dateLabel(e.exactTime);track.append(marker);
+   for(const contact of contacts){
+    const marker=document.createElement('span');marker.textContent='◆';marker.style.cssText='position:absolute;top:3px;transform:translateX(-50%);color:#b45309;font-weight:bold';marker.style.left=position(contact.exactTime)+'%';marker.title=dateLabel(contact.exactTime)+' · '+contact.motion+' · '+contact.exactIndex+'/'+contact.exactCount;track.append(marker);
    }
-   const dates=document.createElement('div');dates.className='scanHint';dates.textContent=(e.orb>0?'Giriş: '+dateLabel(e.orbEntry)+(e.startsAtContextStart?' (sınırda orb içinde)':'')+' · Çıkış: '+dateLabel(e.orbExit)+(e.endsAtContextEnd?' (sınırda orb içinde)':'')+' · ':'')+(e.exactTime==null?'Kesin temas yok':'Kesin: '+dateLabel(e.exactTime));
+   const dates=document.createElement('div');dates.className='scanHint';dates.textContent=(e.orb>0?'Giriş: '+dateLabel(e.orbEntry)+(e.startsAtContextStart?' (sınırda orb içinde)':'')+' · Çıkış: '+dateLabel(e.orbExit)+(e.endsAtContextEnd?' (sınırda orb içinde)':'')+' · ':'')+(!contacts.length?'Kesin temas yok':contacts.map(c=>'Kesin: '+dateLabel(c.exactTime)+' · '+c.motion+(c.exactCount>1?' · '+c.exactIndex+'/'+c.exactCount:'')).join(' | '));
    line.append(label,track,dates);timeline.append(line);
   }
-  more.hidden=data.length<=limit;
+  more.hidden=passes.length<=limit;
  }
 
  function drawGraph(data){
