@@ -6,17 +6,7 @@ import {bodies,transitMovers,transitTargetExtras} from '../api/pro-scan-profile.
 import {periodContacts,numberExactContacts,calendarPasses,transitAspects,transitChartTypes,validateMultiTransitPlan,simultaneousWindows,buildTransitComparison} from '../api/multi-transit.mjs';
 
 // Group only rows belonging to the same physical orb pass; zero-orb events remain distinct.
-export function groupTimelinePasses(rows){
- const groups=new Map();
- for(const row of rows){
-  const key=JSON.stringify([row.chartId,row.chartKey,row.chartType,row.contextFrom,row.contextTo,row.moverId,row.targetId,row.aspectId,row.orb,row.passIndex,row.orbEntry,row.orbExit,row.orb===0?row.exactTime:null]);
-  let group=groups.get(key);
-  if(!group){group={row,contacts:[]};groups.set(key,group);}
-  if(row.exactTime!=null&&!group.contacts.some(c=>c.exactTime===row.exactTime&&c.exactIndex===row.exactIndex))group.contacts.push(row);
- }
- for(const group of groups.values())group.contacts.sort((a,b)=>a.exactTime-b.exactTime||a.exactIndex-b.exactIndex);
- return [...groups.values()];
-}
+import {groupTimelinePasses} from './transit-timeline.mjs';
 
 const PROFILE_KEY='anova.multi-transit.profile.v1';
 const jdFromDate=value=>Date.parse(value+'T00:00:00Z')/86400000+2440587.5;
@@ -217,13 +207,13 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   const out=makeButton('Uzaklaştır −',()=>windowAt(timelineFrom-span/2,span*2));out.disabled=span>=active.to-active.from-1e-9;
   controls.append(prev,next,zoom,out,makeButton('Tüm dönem',()=>windowAt(active.from,active.to-active.from)));
   const range=document.createElement('p');range.className='scanHint';range.textContent=dateLabel(timelineFrom)+' — '+dateLabel(timelineTo)+(finished?'':' · Kısmi sonuçlar');
-  const axis=document.createElement('div');axis.style.cssText='display:flex;justify-content:space-between;gap:8px;font-size:11px';
+  const axis=document.createElement('div');axis.style.cssText='display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;font-size:10px;overflow-wrap:anywhere;text-align:center';
   for(let i=0;i<=4;i++){const label=document.createElement('span');label.textContent=dateLabel(timelineFrom+(timelineTo-timelineFrom)*i/4);axis.append(label);}
   timeline.append(title,controls,range,axis);
   const hint=document.createElement('p');hint.className='scanHint';hint.textContent='Çubuk: orb aralığı · ◆ kesin temas · Ok: aralık sınırında orb içinde';timeline.append(hint);
   const position=t=>100*Math.max(0,Math.min(1,(t-timelineFrom)/(timelineTo-timelineFrom)));
   const columns=chartColumns(active),order=new Map(columns.map((c,i)=>[c.key,i]));
-  const passes=groupTimelinePasses(data).filter(({row:e})=>e.orb===0?e.exactTime>=timelineFrom&&e.exactTime<timelineTo:e.orbEntry<timelineTo&&e.orbExit>timelineFrom).sort((a,b)=>(order.get(chartKey(a.row))??columns.length)-(order.get(chartKey(b.row))??columns.length)||a.row.orbEntry-b.row.orbEntry);
+  const passes=groupTimelinePasses(data).filter(({row:e})=>e.orb===0?e.exactTime!=null&&e.exactTime>=timelineFrom&&e.exactTime<timelineTo:e.orbEntry<timelineTo&&e.orbExit>timelineFrom).sort((a,b)=>(order.get(chartKey(a.row))??columns.length)-(order.get(chartKey(b.row))??columns.length)||a.row.orbEntry-b.row.orbEntry);
   let previousKey=null;
   for(const {row:e,contacts} of passes.slice(0,limit)){
    const key=chartKey(e),index=order.get(key)??columns.length,tint=color(index);
