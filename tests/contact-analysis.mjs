@@ -21,3 +21,15 @@ assert.equal(contactWindows([base,{...base,chartType:'solar-return'}],{mode:'dif
 assert.deepEqual(contactWindows([base,{...venus,chartType:'solar-return'}],{mode:'different-movers'}).map(w=>[w.from,w.to]),[[2,4]]);
 assert.throws(()=>contactWindows([],{mode:'invalid'}));
 console.log('Different movers PASS');
+
+assert.deepEqual(contactWindows([base,venus],{mode:'same-target'}).map(w=>[w.from,w.to]),[[2,4]]);
+assert.equal(contactWindows([base,{...venus,targetId:'moon'}],{mode:'same-target'}).length,0);
+assert.equal(contactWindows([base,{...venus,chartType:'solar-return'}],{mode:'same-target'}).length,0);
+assert.equal(contactWindows([base,{...venus,contextFrom:0}],{mode:'same-target'}).length,0);
+assert.equal(contactWindows([base,{...venus,chartId:'b'}],{mode:'same-target'}).length,0);
+assert.equal(contactWindows([base,{...base,aspectId:'trine'}],{mode:'same-target'}).length,0);
+assert.deepEqual(contactWindows([base,{...venus,chartType:'solar-return'}],{mode:'same-target-across-charts'}).map(w=>[w.from,w.to]),[[2,4]]);
+assert.equal(contactWindows([base,venus],{mode:'same-target-across-charts'}).length,0);
+assert.equal(contactWindows([base,{...venus,chartType:'solar-return',targetId:'moon'}],{mode:'same-target-across-charts'}).length,0);
+assert.equal(contactWindows([base,{...venus,chartType:'solar-return',chartId:'b'}],{mode:'same-target-across-charts'}).length,0);
+console.log('Common targets PASS');
