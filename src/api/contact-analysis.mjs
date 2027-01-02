@@ -42,3 +42,27 @@ export function contactWindows(rows,{mode='same-mover'}={}){
  }
  return windows.sort((a,b)=>a.from-b.from||a.to-b.to);
 }
+
+// Pairwise exact proximity, not transitive clusters. Tolerance is in seconds.
+export function exactContactPairs(rows,{toleranceSeconds=0}={}){
+ if(!Number.isFinite(toleranceSeconds)||toleranceSeconds<0)throw new RangeError('Geçersiz zaman toleransı.');
+ const buckets=new Map(),pairs=[];
+ for(const p of collectContactPasses(rows)){
+  const id=p.row.chartId;
+  if(!buckets.has(id))buckets.set(id,[]);
+  for(const row of p.contacts)buckets.get(id).push({row,passKey:p.key});
+ }
+ for(const contacts of buckets.values()){
+  contacts.sort((a,b)=>a.row.exactTime-b.row.exactTime);
+  for(let i=0;i<contacts.length;i++){
+   const a=contacts[i];
+   for(let j=i+1;j<contacts.length;j++){
+    const b=contacts[j],seconds=(b.row.exactTime-a.row.exactTime)*86400;
+    if(seconds>toleranceSeconds)break;
+    if(a.passKey===b.passKey)continue;
+    pairs.push({from:a.row.exactTime,to:b.row.exactTime,differenceSeconds:seconds,contacts:[a.row,b.row]});
+   }
+  }
+ }
+ return pairs.sort((a,b)=>a.from-b.from||a.to-b.to);
+}

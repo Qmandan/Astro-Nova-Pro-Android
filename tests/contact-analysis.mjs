@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {collectContactPasses,contactWindows} from '../src/api/contact-analysis.mjs';
+import {collectContactPasses,contactWindows,exactContactPairs} from '../src/api/contact-analysis.mjs';
 const base={chartId:'a',chartType:'natal',moverId:'mercury',targetId:'sun',aspectId:'square',orb:1,orbEntry:1,orbExit:5};
 const rows=[{...base,exactTime:2},{...base,exactTime:3},{...base,exactTime:3},{...base,chartType:'solar-return',orbEntry:3,orbExit:6,exactTime:4}];
 const before=JSON.stringify(rows);
@@ -33,3 +33,15 @@ assert.equal(contactWindows([base,venus],{mode:'same-target-across-charts'}).len
 assert.equal(contactWindows([base,{...venus,chartType:'solar-return',targetId:'moon'}],{mode:'same-target-across-charts'}).length,0);
 assert.equal(contactWindows([base,{...venus,chartType:'solar-return',chartId:'b'}],{mode:'same-target-across-charts'}).length,0);
 console.log('Common targets PASS');
+
+const point=(moverId,t,extra={})=>({...base,moverId,orb:0,orbEntry:t,orbExit:t,exactTime:t,...extra});
+const points=[point('mars',10),point('venus',10),point('saturn',10+1/1440),point('jupiter',10+2/1440)];
+assert.equal(exactContactPairs(points).length,1);
+assert.equal(exactContactPairs(points,{toleranceSeconds:61}).length,4);
+assert.equal(exactContactPairs([points[0],{...points[1],chartId:'b'}]).length,0);
+assert.equal(exactContactPairs([points[0],points[0]]).length,0);
+assert.equal(exactContactPairs([{...base,exactTime:2},{...base,exactTime:3}],{toleranceSeconds:86400}).length,0);
+assert.equal(exactContactPairs([point('mars',10),{...base,orbEntry:9,orbExit:11,exactTime:10}]).length,1);
+assert.throws(()=>exactContactPairs([],{toleranceSeconds:-1}));
+assert.equal(contactWindows(points,{mode:'different-movers'}).length,0);
+console.log('Exact contact proximity PASS');
