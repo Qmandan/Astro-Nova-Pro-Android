@@ -202,18 +202,28 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const resultsCard=makeCard('Transit sonuçları');resultsCard.append(viewRow,calendar,count);panel.append(notes);
  const graph=document.createElement('div');resultsCard.append(graph);
  const timeline=document.createElement('section');timeline.hidden=true;timeline.setAttribute('aria-label','Görsel zaman çizelgesi');resultsCard.append(timeline);
+ let timelinePlan=null,timelineFrom=0,timelineTo=0;
  function renderTimeline(data){
   timeline.replaceChildren();
   if(!active)return;
+  if(timelinePlan!==active){timelinePlan=active;timelineFrom=active.from;timelineTo=active.to;}
   const title=document.createElement('h4');title.textContent='Görsel zaman çizelgesi';
-  const range=document.createElement('p');range.className='scanHint';range.textContent=dateLabel(active.from)+' — '+dateLabel(active.to)+(finished?'':' · Kısmi sonuçlar');
+  const controls=document.createElement('div');controls.className='scanActions';
+  const span=timelineTo-timelineFrom;
+  const windowAt=(from,width)=>{width=Math.min(active.to-active.from,width);timelineFrom=Math.max(active.from,Math.min(from,active.to-width));timelineTo=timelineFrom+width;render();};
+  const prev=makeButton('← Önceki',()=>windowAt(timelineFrom-span,span));prev.disabled=timelineFrom<=active.from;
+  const next=makeButton('Sonraki →',()=>windowAt(timelineFrom+span,span));next.disabled=timelineTo>=active.to-1e-9;
+  const zoom=makeButton('Yakınlaştır +',()=>windowAt(timelineFrom+span/4,span/2));zoom.disabled=span<=1/24;
+  const out=makeButton('Uzaklaştır −',()=>windowAt(timelineFrom-span/2,span*2));out.disabled=span>=active.to-active.from-1e-9;
+  controls.append(prev,next,zoom,out,makeButton('Tüm dönem',()=>windowAt(active.from,active.to-active.from)));
+  const range=document.createElement('p');range.className='scanHint';range.textContent=dateLabel(timelineFrom)+' — '+dateLabel(timelineTo)+(finished?'':' · Kısmi sonuçlar');
   const axis=document.createElement('div');axis.style.cssText='display:flex;justify-content:space-between;gap:8px;font-size:11px';
-  for(let i=0;i<=4;i++){const label=document.createElement('span');label.textContent=dateFromJD(active.from+(active.to-active.from)*i/4);axis.append(label);}
-  timeline.append(title,range,axis);
+  for(let i=0;i<=4;i++){const label=document.createElement('span');label.textContent=dateLabel(timelineFrom+(timelineTo-timelineFrom)*i/4);axis.append(label);}
+  timeline.append(title,controls,range,axis);
   const hint=document.createElement('p');hint.className='scanHint';hint.textContent='Çubuk: orb aralığı · ◆ kesin temas · Ok: aralık sınırında orb içinde';timeline.append(hint);
-  const position=t=>100*Math.max(0,Math.min(1,(t-active.from)/(active.to-active.from)));
+  const position=t=>100*Math.max(0,Math.min(1,(t-timelineFrom)/(timelineTo-timelineFrom)));
   const columns=chartColumns(active),order=new Map(columns.map((c,i)=>[c.key,i]));
-  const passes=groupTimelinePasses(data).sort((a,b)=>(order.get(chartKey(a.row))??columns.length)-(order.get(chartKey(b.row))??columns.length)||a.row.orbEntry-b.row.orbEntry);
+  const passes=groupTimelinePasses(data).filter(({row:e})=>e.orb===0?e.exactTime>=timelineFrom&&e.exactTime<timelineTo:e.orbEntry<timelineTo&&e.orbExit>timelineFrom).sort((a,b)=>(order.get(chartKey(a.row))??columns.length)-(order.get(chartKey(b.row))??columns.length)||a.row.orbEntry-b.row.orbEntry);
   let previousKey=null;
   for(const {row:e,contacts} of passes.slice(0,limit)){
    const key=chartKey(e),index=order.get(key)??columns.length,tint=color(index);
@@ -229,17 +239,19 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
     const bar=document.createElement('div');bar.style.cssText='position:absolute;top:6px;height:14px;background:'+tint+';border-radius:3px';
     bar.style.left=position(e.orbEntry)+'%';bar.style.width=Math.max(0,position(e.orbExit)-position(e.orbEntry))+'%';
     bar.title=dateLabel(e.orbEntry)+' — '+dateLabel(e.orbExit);track.append(bar);
-    for(const [time,clipped,arrow] of [[e.orbEntry,e.startsAtContextStart,'←'],[e.orbExit,e.endsAtContextEnd,'→']]){
+    for(const [time,clipped,arrow] of [[e.orbEntry,e.startsAtContextStart||e.orbEntry<timelineFrom,'←'],[e.orbExit,e.endsAtContextEnd||e.orbExit>timelineTo,'→']]){
      if(!clipped)continue;
      const edge=document.createElement('span');edge.textContent=arrow;edge.style.cssText='position:absolute;top:3px;transform:translateX(-50%);font-weight:bold';edge.style.left=position(time)+'%';track.append(edge);
     }
    }
-   for(const contact of contacts){
-    const marker=document.createElement('span');marker.textContent='◆';marker.style.cssText='position:absolute;top:3px;transform:translateX(-50%);color:#b45309;font-weight:bold';marker.style.left=position(contact.exactTime)+'%';marker.title=dateLabel(contact.exactTime)+' · '+contact.motion+' · '+contact.exactIndex+'/'+contact.exactCount;track.append(marker);
+   for(const contact of contacts.filter(c=>c.exactTime>=timelineFrom&&c.exactTime<timelineTo)){
+    const marker=makeButton('◆',()=>{detail.textContent=dateLabel(contact.exactTime)+' · '+contact.motion+' · '+contact.phase+' · '+contact.exactIndex+'/'+contact.exactCount;});marker.setAttribute('aria-label','Kesin temas '+dateLabel(contact.exactTime));marker.style.cssText='position:absolute;top:3px;transform:translateX(-50%);color:#b45309;font-weight:bold;padding:0;border:0;background:transparent;min-width:0;min-height:0';marker.style.left=position(contact.exactTime)+'%';marker.title=dateLabel(contact.exactTime)+' · '+contact.motion+' · '+contact.exactIndex+'/'+contact.exactCount;track.append(marker);
    }
+   const detail=document.createElement('div');detail.className='scanHint';detail.setAttribute('aria-live','polite');
    const dates=document.createElement('div');dates.className='scanHint';dates.textContent=(e.orb>0?'Giriş: '+dateLabel(e.orbEntry)+(e.startsAtContextStart?' (sınırda orb içinde)':'')+' · Çıkış: '+dateLabel(e.orbExit)+(e.endsAtContextEnd?' (sınırda orb içinde)':'')+' · ':'')+(!contacts.length?'Kesin temas yok':contacts.map(c=>'Kesin: '+dateLabel(c.exactTime)+' · '+c.motion+(c.exactCount>1?' · '+c.exactIndex+'/'+c.exactCount:'')).join(' | '));
-   line.append(label,track,dates);timeline.append(line);
+   line.append(label,track,dates,detail);timeline.append(line);
   }
+  if(!passes.length){const empty=document.createElement('p');empty.textContent='Bu zaman penceresinde transit bulunamadı.';timeline.append(empty);}
   more.hidden=passes.length<=limit;
  }
 
