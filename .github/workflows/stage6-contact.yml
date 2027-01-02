@@ -12,3 +12,4 @@ jobs:
           node-version: '22'
       - run: node tests/contact-analysis.mjs
       - run: node --check src/web/pro-transit-ui.mjs
+      - run: node --check src/web/transit-report.mjs
