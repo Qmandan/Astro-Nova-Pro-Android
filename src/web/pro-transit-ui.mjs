@@ -197,7 +197,29 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   const axis=document.createElement('div');axis.style.cssText='display:flex;justify-content:space-between;gap:8px;font-size:11px';
   for(let i=0;i<=4;i++){const label=document.createElement('span');label.textContent=dateFromJD(active.from+(active.to-active.from)*i/4);axis.append(label);}
   timeline.append(title,range,axis);
-  const hint=document.createElement('p');hint.className='scanHint';hint.textContent='Orb aralıkları ve kesin temas işaretleri sonraki geliştirme adımında eklenecek.';timeline.append(hint);
+  const hint=document.createElement('p');hint.className='scanHint';hint.textContent='Çubuk: orb aralığı · ◆ kesin temas · Ok: aralık sınırında orb içinde';timeline.append(hint);
+  const position=t=>100*Math.max(0,Math.min(1,(t-active.from)/(active.to-active.from)));
+  for(const e of data.slice(0,limit)){
+   const line=document.createElement('div');line.style.cssText='margin:12px 0';
+   const label=document.createElement('div');label.textContent=e.chartName+' · '+e.chartType+' · '+e.moverName+' '+e.aspectName+' '+e.targetName;
+   label.style.fontSize='12px';
+   const track=document.createElement('div');track.style.cssText='position:relative;height:26px;margin:4px 8px;background:rgba(128,128,128,.12);border-radius:4px';
+   if(e.orb>0){
+    const bar=document.createElement('div');bar.style.cssText='position:absolute;top:6px;height:14px;background:#6095df;border-radius:3px';
+    bar.style.left=position(e.orbEntry)+'%';bar.style.width=Math.max(0,position(e.orbExit)-position(e.orbEntry))+'%';
+    bar.title=dateLabel(e.orbEntry)+' — '+dateLabel(e.orbExit);track.append(bar);
+    for(const [time,clipped,arrow] of [[e.orbEntry,e.startsAtContextStart,'←'],[e.orbExit,e.endsAtContextEnd,'→']]){
+     if(!clipped)continue;
+     const edge=document.createElement('span');edge.textContent=arrow;edge.style.cssText='position:absolute;top:3px;transform:translateX(-50%);font-weight:bold';edge.style.left=position(time)+'%';track.append(edge);
+    }
+   }
+   if(e.exactTime!=null){
+    const marker=document.createElement('span');marker.textContent='◆';marker.style.cssText='position:absolute;top:3px;transform:translateX(-50%);color:#b45309;font-weight:bold';marker.style.left=position(e.exactTime)+'%';marker.title=dateLabel(e.exactTime);track.append(marker);
+   }
+   const dates=document.createElement('div');dates.className='scanHint';dates.textContent=(e.orb>0?'Giriş: '+dateLabel(e.orbEntry)+(e.startsAtContextStart?' (sınırda orb içinde)':'')+' · Çıkış: '+dateLabel(e.orbExit)+(e.endsAtContextEnd?' (sınırda orb içinde)':'')+' · ':'')+(e.exactTime==null?'Kesin temas yok':'Kesin: '+dateLabel(e.exactTime));
+   line.append(label,track,dates);timeline.append(line);
+  }
+  more.hidden=data.length<=limit;
  }
 
  function drawGraph(data){
