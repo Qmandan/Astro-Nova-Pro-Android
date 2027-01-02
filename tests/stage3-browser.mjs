@@ -202,6 +202,11 @@ try{
  await panel.getByLabel('Yöntem').selectOption('exact');
  assert.equal(await panel.locator('input[type=time]').isVisible(),false);
  await panel.getByRole('button',{name:'Tümünü seç',exact:true}).click();
+ const picturePicker=panel.locator('summary').filter({hasText:'Gezegen resmi türleri'}).locator('..');
+ await picturePicker.locator('summary').click();
+ await picturePicker.locator('input[value="midpoint"]').uncheck();
+ await picturePicker.locator('input[value="sum-difference"]').check();
+ await picturePicker.locator('input[value="midpoint-equality"]').check();
  await panel.getByRole('button',{name:'Kişisel analizi başlat',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#personalMidpointPanel [role=status]').textContent.includes('Kesin orta nokta taraması tamamlandı'),{},{timeout:120000});
  assert.match(await panel.locator('[data-results] h4').first().textContent(),/[1-9][0-9]* kesin temas/);
@@ -216,6 +221,10 @@ try{
  assert.ok(exactText.includes('Kesin orta nokta / gezegen resmi'));
  assert.ok(exactText.includes('11.25°'));
  assert.ok(exactText.includes('Natal'));
+ assert.ok(exactText.includes('Toplam-fark'));
+ assert.ok(exactText.includes('İki orta nokta'));
+ assert.ok(!exactText.includes('Çift fark'));
+ assert.ok(!exactText.includes('M = A/B · Orta nokta'));
  assert.ok(!exactText.includes('Görsel zaman çizelgesi'));
  await exactPreview.getByRole('button',{name:'Kapat',exact:true}).click();
  assert.deepEqual(errors,[]);

@@ -1,6 +1,6 @@
 import {note,overview} from './book-notes.mjs'
 import {makeTextPDF,saveReport,previewReport} from './pro-report.mjs'
-import {midpointMovers,midpointPoints,midpointMethods,midpointDefaults} from '../api/midpoint-picture-scan.mjs'
+import {midpointMovers,midpointPoints,midpointMethods,pictureKinds,midpointDefaults} from '../api/midpoint-picture-scan.mjs'
 
 const interpretation=(group,r)=>group.dial===90?note(r.code):'Bu kadran için doğrulanmış yorum yok.'
 const methods={T:'Transit',P:'İkincil ilerletim',D:'İleri Güneş yayı'}
@@ -25,15 +25,16 @@ function insights(group,stamp){
  return lines
 }
 export function exactDetail(r){
- return r.axis+' · Konum '+r.position.toFixed(6)+'° · Natal eksen '+r.angle.toFixed(6)+'° · '+r.direction+' · Kalıntı '+r.residual.toExponential(2)+'°'
+ return (pictureKinds.find(k=>k.id===r.pictureKind)?.name??pictureKinds[0].name)+' · '+r.axis+' · Konum '+r.position.toFixed(6)+'° · Natal hedef '+r.angle.toFixed(6)+'° · '+r.direction+' · Kalıntı '+r.residual.toExponential(2)+'°'
 }
 export function exactMidpointReportLines(plan,results,stamp){
  const labels=(ids,catalog)=>catalog.filter(b=>ids.includes(b.id)).map(b=>b.name).join(', ')
  const lines=['Kesin orta nokta / gezegen resmi · Kadranlar: '+plan.personalDials.map(d=>d+'°').join(' / '),
  'Teknikler: '+labels(plan.exactMethods,midpointMethods),
+ 'Formül türleri: '+labels(plan.exactPictureKinds??midpointDefaults.exactPictureKinds,pictureKinds),
  'Hareketli göstergeler: '+labels(plan.exactMoverIds,midpointMovers),
  'Natal bileşenler: '+labels(plan.exactTargetIds,midpointPoints),
- 'Kesinleşme UTC · Hareketli gezegen = natal orta nokta ekseni. Bir temasın birden çok kadranda görünmesi tek kayıttır.',
+ 'Kesinleşme UTC · Her denklem aynı fiziksel temas için tek kayıt, ilgili tüm kadranlarla gösterilir. Eşdeğer denklemler bağımsız temas kanıtı değildir.',
  'Sembolik geometrik temaslar olay kanıtı değildir. Bu zamanlı formüller için doğrulanmış kaynak yorumu yok.']
  for(const group of results){
   lines.push({title:group.name+' · '+group.pairCount+' natal orta nokta · '+group.rows.length+' kesin temas'})
@@ -74,7 +75,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  }
  mode.parentElement.before(choices)
  const exactControls=document.createElement('section')
- exactControls.innerHTML='<p>Hareketli gösterge = iki natal gösterge orta noktası. 360° kadranda doğrudan ve karşı eksen ayrı gösterilir; aynı fiziksel temas birden çok kadranda tek satırdır. Günlük örnekleme ve orb ayarları bu modda kullanılmaz.</p>'
+ exactControls.innerHTML='<p>M hareketli gezegen; A, B ve C natal göstergelerdir. Formül türlerini seç. Orta nokta eşitliği katlı kadranlarda iki kat periyotla hesaplanır; eşdeğer denklemler bağımsız temas değildir. Günlük saat ve orb bu modda kullanılmaz.</p>'
  function exactChoices(title,items,defaults){
   const field=document.createElement('details'),head=document.createElement('summary')
   field.append(head);exactControls.append(field)
@@ -91,6 +92,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  const exactMover=exactChoices('Hareketli gezegenler',midpointMovers,midpointDefaults.exactMoverIds)
  const exactTarget=exactChoices('Natal orta nokta bileşenleri',midpointPoints,midpointDefaults.exactTargetIds)
  const exactMethod=exactChoices('Tarama teknikleri',midpointMethods,midpointDefaults.exactMethods)
+ const exactKind=exactChoices('Gezegen resmi türleri',pictureKinds,midpointDefaults.exactPictureKinds)
  mode.parentElement.after(exactControls)
  function syncMode(){
   const exact=mode.value==='exact'
@@ -173,7 +175,7 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  function currentPlan(){
   const [h,m]=clock.value.split(':').map(Number)
   const settings={personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber}
-  if(mode.value==='exact')Object.assign(settings,{minute:null,orb:null,exactMoverIds:exactMover.selected(),exactTargetIds:exactTarget.selected(),exactMethods:exactMethod.selected()})
+  if(mode.value==='exact')Object.assign(settings,{minute:null,orb:null,exactMoverIds:exactMover.selected(),exactTargetIds:exactTarget.selected(),exactMethods:exactMethod.selected(),exactPictureKinds:exactKind.selected()})
   return personalPlan(getPlan(),settings)
  }
  function reportLines(){
@@ -208,12 +210,12 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  return {
   element:box,
   reset,
-  settings:()=>({personalDials:selectedDials(),mode:mode.value,clock:clock.value,orb:orb.value,exactMoverIds:exactMover.selected(),exactTargetIds:exactTarget.selected(),exactMethods:exactMethod.selected()}),
+  settings:()=>({personalDials:selectedDials(),mode:mode.value,clock:clock.value,orb:orb.value,exactMoverIds:exactMover.selected(),exactTargetIds:exactTarget.selected(),exactMethods:exactMethod.selected(),exactPictureKinds:exactKind.selected()}),
   restore(settings){
    reset()
    for(const c of checks)c.checked=(settings?.personalDials??[90]).includes(Number(c.value))
    mode.value=settings?.mode??'all';clock.value=settings?.clock??'12:00';orb.value=settings?.orb??'30'
-   exactMover.restore(settings?.exactMoverIds??midpointDefaults.exactMoverIds);exactTarget.restore(settings?.exactTargetIds??midpointDefaults.exactTargetIds);exactMethod.restore(settings?.exactMethods??midpointDefaults.exactMethods);syncMode()
+   exactMover.restore(settings?.exactMoverIds??midpointDefaults.exactMoverIds);exactTarget.restore(settings?.exactTargetIds??midpointDefaults.exactTargetIds);exactMethod.restore(settings?.exactMethods??midpointDefaults.exactMethods);exactKind.restore(settings?.exactPictureKinds??midpointDefaults.exactPictureKinds);syncMode()
   },
   start(){box.open=true;run.click()},
   report(){
