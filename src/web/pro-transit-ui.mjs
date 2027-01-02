@@ -577,7 +577,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    profileName.value='';renderProfileOptions();status('“'+name+'” filtresi silindi.');
   }catch(e){status('Filtre silinemedi · '+e.message);}
  }
- for(const input of panel.querySelectorAll('input,select'))if(!input.dataset.column&&![view,anchor,search,customMover,customAspect,customOrb,profileName,profileSelect].includes(input))input.addEventListener('change',changed);
+ for(const input of panel.querySelectorAll('input,select'))if(!input.dataset.column&&![view,anchor,search,customMover,customAspect,customOrb,profileName,profileSelect,contactMode,contactMin,tolerance].includes(input))input.addEventListener('change',changed);
  dialog.addEventListener('change',e=>{if(e.target.matches('[data-chart],#from,#to'))changed()});
  view.onchange=render;anchor.onchange=render;
  readProfiles();renderProfileOptions();
