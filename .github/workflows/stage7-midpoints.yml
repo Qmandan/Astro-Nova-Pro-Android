@@ -1,0 +1,25 @@
+name: Stage 7 midpoint pictures
+on:
+  push:
+    branches: [toplu-tarama-asama-7]
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/stage7-midpoints.mjs
+      - run: node tests/contact-analysis.mjs
+      - run: node --check src/web/book-panel.mjs
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+      - run: node tests/book-scan.mjs
+      - run: node tests/stage7-real.mjs
+      - run: node tests/stage6-real.mjs
+      - run: node tests/transit-report.mjs
+      - run: node tests/transit-timeline-pdf.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/stage3-browser.mjs

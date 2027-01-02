@@ -196,5 +196,29 @@ try{
  console.log('Transit progress and ETA browser PASS');
  assert.deepEqual(errors,[]);
  console.log('Browser tab and preference retention passed');
+ // Stage 7: use the production midpoint worker (no mock for this worker).
+ await page.locator('#personalTab').click();
+ if(!await panel.evaluate(e=>e.open))await panel.locator('summary').first().click();
+ await panel.getByLabel('Yöntem').selectOption('exact');
+ assert.equal(await panel.locator('input[type=time]').isVisible(),false);
+ await panel.getByRole('button',{name:'Tümünü seç',exact:true}).click();
+ await panel.getByRole('button',{name:'Kişisel analizi başlat',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#personalMidpointPanel [role=status]').textContent.includes('Kesin orta nokta taraması tamamlandı'),{},{timeout:120000});
+ assert.match(await panel.locator('[data-results] h4').first().textContent(),/[1-9][0-9]* kesin temas/);
+ await panel.getByRole('button',{name:'Kesin temas PDF önizle',exact:true}).click();
+ const exactPreview=panel.locator('dialog').last();
+ await exactPreview.waitFor({state:'visible'});
+ const exactDownload=page.waitForEvent('download');
+ await exactPreview.getByRole('button',{name:'Bu PDF’yi kaydet',exact:true}).click();
+ const exactFile=await exactDownload;
+ assert.match(exactFile.suggestedFilename(),/^Kesin-Orta-Nokta-/);
+ const exactText=textRuns(await readFile(await exactFile.path())).join(' ');
+ assert.ok(exactText.includes('Kesin orta nokta / gezegen resmi'));
+ assert.ok(exactText.includes('11.25°'));
+ assert.ok(exactText.includes('Natal'));
+ assert.ok(!exactText.includes('Görsel zaman çizelgesi'));
+ await exactPreview.getByRole('button',{name:'Kapat',exact:true}).click();
+ assert.deepEqual(errors,[]);
+ console.log('Stage 7 exact midpoint browser and PDF download PASS');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 

@@ -1,5 +1,6 @@
 import {note,overview} from './book-notes.mjs'
-import {makeTextPDF,saveReport} from './pro-report.mjs'
+import {makeTextPDF,saveReport,previewReport} from './pro-report.mjs'
+import {midpointMovers,midpointPoints,midpointMethods,midpointDefaults} from '../api/midpoint-picture-scan.mjs'
 
 const interpretation=(group,r)=>group.dial===90?note(r.code):'Bu kadran için doğrulanmış yorum yok.'
 const methods={T:'Transit',P:'İkincil ilerletim',D:'İleri Güneş yayı'}
@@ -23,14 +24,34 @@ function insights(group,stamp){
  }
  return lines
 }
+export function exactDetail(r){
+ return r.axis+' · Konum '+r.position.toFixed(6)+'° · Natal eksen '+r.angle.toFixed(6)+'° · '+r.direction+' · Kalıntı '+r.residual.toExponential(2)+'°'
+}
+export function exactMidpointReportLines(plan,results,stamp){
+ const labels=(ids,catalog)=>catalog.filter(b=>ids.includes(b.id)).map(b=>b.name).join(', ')
+ const lines=['Kesin orta nokta / gezegen resmi · Kadranlar: '+plan.personalDials.map(d=>d+'°').join(' / '),
+ 'Teknikler: '+labels(plan.exactMethods,midpointMethods),
+ 'Hareketli göstergeler: '+labels(plan.exactMoverIds,midpointMovers),
+ 'Natal bileşenler: '+labels(plan.exactTargetIds,midpointPoints),
+ 'Kesinleşme UTC · Hareketli gezegen = natal orta nokta ekseni. Bir temasın birden çok kadranda görünmesi tek kayıttır.',
+ 'Sembolik geometrik temaslar olay kanıtı değildir. Bu zamanlı formüller için doğrulanmış kaynak yorumu yok.']
+ for(const group of results){
+  lines.push({title:group.name+' · '+group.pairCount+' natal orta nokta · '+group.rows.length+' kesin temas'})
+  if(group.duplicateSunExcluded)lines.push('İlerletilmiş Güneş ve yöneltilmiş Güneş aynı konum olduğundan tek yöntem olarak sayıldı.')
+  if(!group.rows.length){lines.push('Seçilen koşullarda kesin orta nokta teması bulunamadı.');continue}
+  lines.push({title:'Kesin temaslar',names:['UTC','Gezegen resmi','Kadranlar','Konum ve eksen'],widths:[91,157,91,190]})
+  for(const r of group.rows)lines.push({cells:[stamp(r.t).replace(' UTC',''),r.formula,r.dials.map(d=>d+'°').join(' / '),exactDetail(r)],highlight:1})
+ }
+ return lines
+}
 export function personalPlan({charts,from,to},settings){return {charts,from,to,...settings}}
 export function mountBook(panel,dialog,getPlan,stamp,before){
  const box=document.createElement('details')
  box.className='scanCard'
  box.innerHTML=`<summary>Kişisel analiz · Kadran ve orta nokta seçimi</summary>
- <p>Üstte seçtiğin kişiler ve tarih aralığı kullanılır. Her gün yalnızca belirlediğin saatte ölçüm yapılır. Bu ölçümler kesinleşme zamanı veya bağımsız olay sayısı vermez.</p>
- <label>Yöntem <select><option value="all">231 çift × 3 gösterge × 3 yöntem</option><option value="ab">A ve B koşulları</option></select></label>
- <p>A = Transit Merkür ile MC/Koç. B = Transit Ay ile Merkür/Apollon. Hedefler doğum haritasındandır.</p>
+ <p>Üstte seçtiğin kişiler ve tarih aralığı kullanılır. Günlük ölçüm ile kesin orta nokta temasını ayrı ayrı tarayabilirsin.</p>
+ <label>Yöntem <select><option value="all">231 çift × 3 gösterge × 3 yöntem</option><option value="ab">A ve B koşulları</option><option value="exact">Kesin orta nokta / gezegen resmi</option></select></label>
+ <p data-daily-note>A = Transit Merkür ile MC/Koç. B = Transit Ay ile Merkür/Apollon. Hedefler doğum haritasındandır.</p>
  <label>Günlük saat (UTC) <input type="time" value="12:00"></label>
  <label>Orb (yay dakikası) <input type="number" min="0.01" max="2700" step="any" value="30"></label>
  <div><button type="button">Kişisel analizi başlat</button> <button type="button" disabled>Durdur</button> <button type="button" disabled>Analiz PDF indir</button></div>
@@ -52,6 +73,32 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
   choices.append(button)
  }
  mode.parentElement.before(choices)
+ const exactControls=document.createElement('section')
+ exactControls.innerHTML='<p>Hareketli gösterge = iki natal gösterge orta noktası. 360° kadranda doğrudan ve karşı eksen ayrı gösterilir; aynı fiziksel temas birden çok kadranda tek satırdır. Günlük örnekleme ve orb ayarları bu modda kullanılmaz.</p>'
+ function exactChoices(title,items,defaults){
+  const field=document.createElement('details'),head=document.createElement('summary')
+  field.append(head);exactControls.append(field)
+  const inputs=items.map(item=>{
+   const label=document.createElement('label'),input=document.createElement('input')
+   label.className='scanChoice';input.type='checkbox';input.value=item.id;input.checked=defaults.includes(item.id)
+   label.append(input,item.name);field.append(label);return input
+  })
+  const selected=()=>inputs.filter(x=>x.checked).map(x=>x.value)
+  const sync=()=>head.textContent=title+' · '+selected().length+' seçili'
+  field.addEventListener('change',sync);sync()
+  return {selected,restore(ids){for(const x of inputs)x.checked=ids.includes(x.value);sync()}}
+ }
+ const exactMover=exactChoices('Hareketli gezegenler',midpointMovers,midpointDefaults.exactMoverIds)
+ const exactTarget=exactChoices('Natal orta nokta bileşenleri',midpointPoints,midpointDefaults.exactTargetIds)
+ const exactMethod=exactChoices('Tarama teknikleri',midpointMethods,midpointDefaults.exactMethods)
+ mode.parentElement.after(exactControls)
+ function syncMode(){
+  const exact=mode.value==='exact'
+  exactControls.hidden=!exact
+  for(const el of [clock.parentElement,orb.parentElement,box.querySelector('[data-daily-note]')])el.hidden=exact
+  pdf.textContent=exact?'Kesin temas PDF önizle':'Analiz PDF indir'
+ }
+ syncMode()
  const dialLabel=()=>plan.personalDials.map(d=>d+'°').join(' / ')
  const status=box.querySelector('p[role]'),out=box.querySelector('[data-results]')
  let worker,results,limit,plan
@@ -64,6 +111,19 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
   more.hidden=true
   for(const group of results){
    const title=document.createElement('h4')
+   if(group.kind==='exact'){
+    title.textContent=group.name+' · '+group.pairCount+' natal orta nokta · '+group.rows.length+' kesin temas';out.append(title)
+    if(group.duplicateSunExcluded){const p=document.createElement('p');p.textContent='İlerletilmiş Güneş ve yöneltilmiş Güneş aynı konum olduğundan tek yöntem olarak sayıldı.';out.append(p)}
+    if(!group.rows.length){const p=document.createElement('p');p.textContent='Seçilen koşullarda kesin orta nokta teması bulunamadı.';out.append(p)}
+    for(const r of group.rows.slice(0,limit)){
+     const item=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('p')
+     head.textContent=stamp(r.t)+' · '+r.formula+' · '+r.dials.map(d=>d+'°').join(' / ')
+     body.textContent=exactDetail(r)+' · Bu zamanlı formül için doğrulanmış kaynak yorumu yok.'
+     item.append(head,body);out.append(item)
+    }
+    if(group.rows.length>limit)more.hidden=false
+    continue
+   }
    title.textContent=summary(group,plan.mode==='ab');out.append(title)
    const overviewBox=document.createElement('details'),heading=document.createElement('summary')
    const [first,...rest]=group.insights
@@ -90,10 +150,11 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
    stop.disabled=false;status.textContent='Orta noktalar taranıyor…'
    w.onmessage=({data})=>{
     if(w!==worker)return
+    if(data.progress){const p=data.progress;status.textContent='Kesin orta noktalar · '+p.done+'/'+p.total+' · '+p.chart+' · '+p.method+' / '+p.mover;return}
     stop.disabled=true;worker=null
     if(data.error){status.textContent=data.error;return}
-    results=data.results;for(const group of results)group.insights=insights(group,stamp);pdf.disabled=false
-    status.textContent='Tamamlandı. T = transit, P = ikincil ilerletim, D = ileri Güneş yayı. Konum / hedef / fark. Satırı açarak inceleme notunu görebilirsin. Sembolik temalar olay kanıtı değildir.'
+    results=data.results;for(const group of results)if(group.kind!=='exact')group.insights=insights(group,stamp);pdf.disabled=false
+    status.textContent=plan.mode==='exact'?'Kesin orta nokta taraması tamamlandı. Eşleşmeler olay kanıtı veya kaynak yorumu değildir.':'Tamamlandı. T = transit, P = ikincil ilerletim, D = ileri Güneş yayı. Konum / hedef / fark. Satırı açarak inceleme notunu görebilirsin. Sembolik temalar olay kanıtı değildir.'
     render()
    }
    w.onerror=e=>{if(worker===w){reset();status.textContent=e.message||'Tarama başlatılamadı.'}}
@@ -105,16 +166,19 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
  dialog.addEventListener('change',e=>{
   if(box.contains(e.target)||e.target.matches('[data-chart],#from,#to')){
    const active=worker||results
-   reset()
+   syncMode();reset()
    if(active)run.click()
   }
  })
  function currentPlan(){
   const [h,m]=clock.value.split(':').map(Number)
-  return personalPlan(getPlan(),{personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber})
+  const settings={personalDials:selectedDials(),mode:mode.value,minute:h*60+m,orb:orb.valueAsNumber}
+  if(mode.value==='exact')Object.assign(settings,{minute:null,orb:null,exactMoverIds:exactMover.selected(),exactTargetIds:exactTarget.selected(),exactMethods:exactMethod.selected()})
+  return personalPlan(getPlan(),settings)
  }
  function reportLines(){
    if(!results||JSON.stringify(plan)!==JSON.stringify(currentPlan()))throw Error('Kişisel analiz ayarları değişti. Taramayı yenileyin.')
+   if(plan.mode==='exact')return exactMidpointReportLines(plan,results,stamp)
    const lines=['Kadranlar · '+dialLabel(),plan.mode==='ab'?'A ve B koşulları':'231 doğum çifti / Transit, ikincil ilerletim ve ileri Güneş yayı',
     'Günlük örnekler, kesinleşme anı değildir. Sembolik temalar olay kanıtı değildir.',
     'Sıra: konum / natal orta nokta / fark. Aynı hareketli konumu kullanan satırlar bağımsız kanıt sayılmaz.']
@@ -134,23 +198,29 @@ export function mountBook(panel,dialog,getPlan,stamp,before){
   try{
    const date=new Date().toISOString().slice(0,10)
    const lines=reportLines()
+   if(plan.mode==='exact'){
+    const bytes=makeTextPDF(['Astro Nova Pro / Kesin orta nokta / '+date,stamp(plan.from)+' - '+stamp(plan.to-1/86400),dialLabel()],[{title:'Kesin orta nokta / gezegen resmi'},...lines])
+    previewReport(bytes,'Kesin-Orta-Nokta-'+date+'.pdf',box,message=>status.textContent=message);return
+   }
    status.textContent=await saveReport(makeTextPDF(['Astro Nova Pro / Kişisel analiz / '+date,stamp(plan.from)+' - '+stamp(plan.to-1/86400),dialLabel()+' / '+clock.value+' UTC / orb '+plan.orb+" dakika"],[{title:'Kişisel analiz'},...lines]),'Analiz-'+date+'.pdf',box)
   }catch(e){status.textContent=e.message}
  }
  return {
   element:box,
   reset,
-  settings:()=>({personalDials:selectedDials(),mode:mode.value,clock:clock.value,orb:orb.value}),
+  settings:()=>({personalDials:selectedDials(),mode:mode.value,clock:clock.value,orb:orb.value,exactMoverIds:exactMover.selected(),exactTargetIds:exactTarget.selected(),exactMethods:exactMethod.selected()}),
   restore(settings){
    reset()
    for(const c of checks)c.checked=(settings?.personalDials??[90]).includes(Number(c.value))
    mode.value=settings?.mode??'all';clock.value=settings?.clock??'12:00';orb.value=settings?.orb??'30'
+   exactMover.restore(settings?.exactMoverIds??midpointDefaults.exactMoverIds);exactTarget.restore(settings?.exactTargetIds??midpointDefaults.exactTargetIds);exactMethod.restore(settings?.exactMethods??midpointDefaults.exactMethods);syncMode()
   },
   start(){box.open=true;run.click()},
   report(){
    if(worker)throw Error('Kişisel analiz devam ediyor. Tamamlandığında tekrar indirin.')
    if(!results)return null
-   return {config:plan,lines:['Kişisel analiz / '+dialLabel()+' / '+clock.value+' UTC / orb '+plan.orb+' dakika',...reportLines()]}
+   return {config:plan,lines:[plan.mode==='exact'?'Kesin orta nokta / gezegen resmi · '+dialLabel():'Kişisel analiz / '+dialLabel()+' / '+clock.value+' UTC / orb '+plan.orb+' dakika',...reportLines()]}
   }
  }
 }
+
