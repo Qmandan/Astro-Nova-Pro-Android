@@ -6,5 +6,5 @@ assert.ok(pages.length>1 && pages.length<=5);
 assert.equal(pages.join('\n').match(/<41> Tj/g).length,pages.length);
 assert.equal(pages.join('\n').match(/<4b6573696e3a20323032372d30312d30332030303a30303a3030> Tj/g).length,40);
 assert.equal(pages.join('\n').match(/ l h f/g).length,120);
-assert.equal(pages.join('\n').match(/0 0\.537 0\.475 rg/g).length,40);
+assert.equal(pages.join('\n').match(/0 0\.537 0\.475 rg [\d.]+ [\d.]+ [\d.]+ 8 re f/g).length,40);
 console.log('Timeline PDF vector and pagination PASS');
