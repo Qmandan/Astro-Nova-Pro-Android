@@ -151,7 +151,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const [savedCard]=fold('Kayıtlı filtreler');const controlCard=makeCard('Tarama');
  const viewRow=document.createElement('div');viewRow.className='scanActions';controlCard.append(viewRow);
  const view=document.createElement('select');view.setAttribute('aria-label','Transit görünümü');
- for(const [v,label] of [['list','Kronolojik liste'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması'],['overlap','Eş zamanlı orb aralıkları'],['activeDay','Seçili gün · orb içindeki haritalar']])view.add(new Option(label,v));
+ for(const [v,label] of [['list','Kronolojik liste'],['timeline','Görsel zaman çizelgesi'],['day','Günlük'],['week','Haftalık'],['month','Aylık takvim'],['year','Yıllık takvim'],['compare','Çoklu harita karşılaştırması'],['overlap','Eş zamanlı orb aralıkları'],['activeDay','Seçili gün · orb içindeki haritalar']])view.add(new Option(label,v));
  const anchor=makeInput('date',(dialog.querySelector('#from')?.value||'2000-01-01').slice(0,10));
  anchor.setAttribute('aria-label','Takvim tarihi');
  const profileName=makeInput('text','');profileName.placeholder='Filtre kombinasyonuna ad ver';profileName.maxLength=60;
@@ -188,6 +188,17 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  const calendar=document.createElement('div');calendar.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0';controlCard.append(calendar);
  const resultsCard=makeCard('Transit sonuçları');resultsCard.append(viewRow,calendar,count);panel.append(notes);
  const graph=document.createElement('div');resultsCard.append(graph);
+ const timeline=document.createElement('section');timeline.hidden=true;timeline.setAttribute('aria-label','Görsel zaman çizelgesi');resultsCard.append(timeline);
+ function renderTimeline(data){
+  timeline.replaceChildren();
+  if(!active)return;
+  const title=document.createElement('h4');title.textContent='Görsel zaman çizelgesi';
+  const range=document.createElement('p');range.className='scanHint';range.textContent=dateLabel(active.from)+' — '+dateLabel(active.to)+(finished?'':' · Kısmi sonuçlar');
+  const axis=document.createElement('div');axis.style.cssText='display:flex;justify-content:space-between;gap:8px;font-size:11px';
+  for(let i=0;i<=4;i++){const label=document.createElement('span');label.textContent=dateFromJD(active.from+(active.to-active.from)*i/4);axis.append(label);}
+  timeline.append(title,range,axis);
+  const hint=document.createElement('p');hint.className='scanHint';hint.textContent='Orb aralıkları ve kesin temas işaretleri sonraki geliştirme adımında eklenecek.';timeline.append(hint);
+ }
 
  function drawGraph(data){
   graph.replaceChildren();if(!active)return;
@@ -327,7 +338,8 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
  }
  function render(){
   syncChoices()
-  anchor.hidden=['list','compare','overlap'].includes(view.value)
+  anchor.hidden=['list','timeline','compare','overlap'].includes(view.value)
+  timeline.hidden=view.value!=='timeline';timeline.replaceChildren();tableWrap.hidden=view.value==='timeline';
   resultsCard.hidden=!rows.length
   progress.hidden=!worker&&!finished
   clear.hidden=!hasRun&&!rows.length
@@ -344,6 +356,7 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
    count.textContent='Bu dönemde transit bulunamadı. Tarihi veya görünümü değiştirin.';
    return;
   }
+  if(view.value==='timeline'){renderTimeline(data);tableWrap.replaceChildren();return;}
   if(view.value!=='overlap')drawGraph(data);
   if(['compare','activeDay','overlap'].includes(view.value))renderComparison(data);else makeTable(data);
  }
