@@ -92,6 +92,17 @@ try{
  assert.equal(await timeline.getByRole('button',{name:/Kesin temas/}).count(),2);
  await transit.getByLabel('Transit görünümü').selectOption('list');
  assert.equal(await timeline.isVisible(),false);
+ await transit.getByLabel('Transit görünümü').selectOption('contacts');
+ const contacts=transit.getByRole('region',{name:'Eş zamanlı temas analizi'});
+ await contacts.waitFor({state:'visible'});
+ await contacts.getByLabel('Temas analiz türü').selectOption('exact');
+ await contacts.getByLabel('Kesin temas zaman toleransı').selectOption('60');
+ assert.match(await contacts.locator('[aria-live=polite]').textContent(),/bulunamadı/);
+ await contacts.getByLabel('Temas analiz türü').selectOption('different-movers');
+ assert.match(await contacts.locator('[aria-live=polite]').textContent(),/bulunamadı/);
+ await transit.getByLabel('Transit görünümü').selectOption('list');
+ assert.equal(await contacts.isVisible(),false);
+ console.log('Contact analysis browser PASS');
  console.log('Timeline browser PASS');
  console.log('Transit progress and ETA browser PASS');
  assert.deepEqual(errors,[]);

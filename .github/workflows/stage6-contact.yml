@@ -13,3 +13,9 @@ jobs:
       - run: node tests/contact-analysis.mjs
       - run: node --check src/web/pro-transit-ui.mjs
       - run: node --check src/web/transit-report.mjs
+      - run: npm ci
+      - run: npm run build:native
+      - run: node tests/transit-report.mjs
+      - run: node tests/transit-timeline-pdf.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/stage3-browser.mjs

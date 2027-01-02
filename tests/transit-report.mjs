@@ -168,3 +168,28 @@ assert.ok(!hasExtra({...plan,charts:[{...plan.charts[0],id:'other'}]}))
  globalThis.document={createElement:element};URL.revokeObjectURL=u=>{revoked.push(u);revoke(u)};
  try{const parent=element(),d=previewReport(new Uint8Array([1,2,3]),'test.pdf',parent);assert.ok(d.open);assert.equal(d.children[1].title,'PDF önizleme');assert.equal(d.children[1].src,undefined);d.children[4].onclick();assert.ok(d.removed);assert.deepEqual(revoked,[]);}finally{globalThis.document=old;URL.revokeObjectURL=revoke}
 }
+
+{
+ const {transitReportData}=await import('../src/web/transit-report.mjs');
+ const {contactWindows,exactContactPairs}=await import('../src/api/contact-analysis.mjs');
+ const scope={...plan,chartTypes:['natal','solar-return']};
+ const a={chartId:'1',chartType:'natal',chartName:'İzmir',moverId:'planet:1',moverName:'Ay',targetId:'axis:mc',targetName:'MC',aspectId:'square',aspectName:'Kare',angle:90,orb:1,orbEntry:scope.from,orbExit:scope.to,exactTime:scope.from+.5,exactIndex:1,exactCount:1,phase:'Yaklaşan',motion:'Direkt'};
+ const rows=[a,{...a,chartType:'solar-return',moverId:'planet:0',moverName:'Güneş'}];
+ const now=new Date('2027-01-02'),before=JSON.stringify(rows);
+ for(const mode of ['different-movers','exact']){
+  const options={mode,minCharts:1,toleranceSeconds:0};
+  const groups=mode==='exact'?exactContactPairs(rows,options):contactWindows(rows,options);
+  assert.equal(groups.length,1);
+  const [,lines]=transitReportData(scope,rows,now,null,null,[],options);
+  const i=lines.findIndex(x=>x.title==='Eş zamanlı temas analizi');
+  assert.ok(i>=0);
+  assert.equal(lines[i+2],mode==='exact'?'1 kesin temas çifti · UTC':'1 ortak orb aralığı · UTC');
+  assert.equal(lines[i+3].title,'Temas ayrıntıları');
+  assert.ok(lines[i+4].cells[2].includes('Ay'));
+  assert.ok(lines[i+5].cells[2].includes('Güneş'));
+  const bytes=transitReport(scope,rows,now,null,null,options);
+  assert.ok(textRuns(bytes).join(' ').includes('Eş zamanlı temas analizi'));
+ }
+ assert.equal(JSON.stringify(rows),before);
+ console.log('Contact analysis PDF PASS');
+}
