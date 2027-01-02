@@ -212,14 +212,21 @@ export function mountMultiTransitPanel(dialog,{getPlan,uniqueCharts,iso,stamp,re
   timeline.append(title,range,axis);
   const hint=document.createElement('p');hint.className='scanHint';hint.textContent='Çubuk: orb aralığı · ◆ kesin temas · Ok: aralık sınırında orb içinde';timeline.append(hint);
   const position=t=>100*Math.max(0,Math.min(1,(t-active.from)/(active.to-active.from)));
-  const passes=groupTimelinePasses(data);
+  const columns=chartColumns(active),order=new Map(columns.map((c,i)=>[c.key,i]));
+  const passes=groupTimelinePasses(data).sort((a,b)=>(order.get(chartKey(a.row))??columns.length)-(order.get(chartKey(b.row))??columns.length)||a.row.orbEntry-b.row.orbEntry);
+  let previousKey=null;
   for(const {row:e,contacts} of passes.slice(0,limit)){
+   const key=chartKey(e),index=order.get(key)??columns.length,tint=color(index);
+   if(key!==previousKey){
+    const heading=document.createElement('h4');heading.textContent=columns[index]?.label??(e.chartName+' · '+e.chartType);
+    heading.style.cssText='border-inline-start:4px solid '+tint+';padding-inline-start:8px;margin:16px 0 8px';timeline.append(heading);previousKey=key;
+   }
    const line=document.createElement('div');line.style.cssText='margin:12px 0';
-   const label=document.createElement('div');label.textContent=e.chartName+' · '+e.chartType+' · '+e.moverName+' '+e.aspectName+' '+e.targetName;
+   const label=document.createElement('div');label.textContent=e.moverName+' '+e.aspectName+' '+e.targetName;
    label.style.fontSize='12px';
    const track=document.createElement('div');track.style.cssText='position:relative;height:26px;margin:4px 8px;background:rgba(128,128,128,.12);border-radius:4px';
    if(e.orb>0){
-    const bar=document.createElement('div');bar.style.cssText='position:absolute;top:6px;height:14px;background:#6095df;border-radius:3px';
+    const bar=document.createElement('div');bar.style.cssText='position:absolute;top:6px;height:14px;background:'+tint+';border-radius:3px';
     bar.style.left=position(e.orbEntry)+'%';bar.style.width=Math.max(0,position(e.orbExit)-position(e.orbEntry))+'%';
     bar.title=dateLabel(e.orbEntry)+' — '+dateLabel(e.orbExit);track.append(bar);
     for(const [time,clipped,arrow] of [[e.orbEntry,e.startsAtContextStart,'←'],[e.orbExit,e.endsAtContextEnd,'→']]){
