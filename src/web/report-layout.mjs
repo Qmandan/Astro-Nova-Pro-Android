@@ -97,8 +97,9 @@ export function layout(header,content,encode,measure=(s,size)=>Array.from(s).red
    function axis(){
     if(timelineAxis===axisKey)return;
     for(let i=0;i<5;i++){
-     const px=x+w*i/4,lx=Math.max(x,Math.min(x+w-95,px-47.5));
-     fit(lx,y+10,t.axis[i],7.5,95,muted);
+     const px=x+w*i/4,label=t.axis[i],size=Math.min(7.5,95*7.5/Math.max(1,measure(label,7.5))),width=measure(label,size);
+     const lx=Math.max(x,Math.min(x+w-width,px-width/2));
+     text(lx,y+10,label,size,muted);
     }
     y+=18;timelineAxis=axisKey;
    }
@@ -111,8 +112,12 @@ export function layout(header,content,encode,measure=(s,size)=>Array.from(s).red
     const px=x+w*f,py=842-y-6;
     page.push('0.706 0.325 0.035 rg '+px+' '+(py+4)+' m '+(px+4)+' '+py+' l '+px+' '+(py-4)+' l '+(px-4)+' '+py+' l h f');
    }
-   if(t.left)text(x+w*t.bar[0],y+15,'←',8,ink,true);
-   if(t.right)text(x+w*t.bar[1]-8,y+15,'→',8,ink,true);
+   function arrow(px,dir){
+    const py=842-y-15,tail=px-dir*8,wing=px-dir*3;
+    page.push('q '+ink+' RG 0.8 w '+tail+' '+py+' m '+px+' '+py+' l '+wing+' '+(py+2.5)+' m '+px+' '+py+' l '+wing+' '+(py-2.5)+' l S Q');
+   }
+   if(t.bar&&t.left)arrow(Math.max(x,Math.min(x+w-8,x+w*t.bar[0])),-1);
+   if(t.bar&&t.right)arrow(Math.max(x+8,Math.min(x+w,x+w*t.bar[1])),1);
    y+=18;
    for(const s of details){
     if(y+11>790){space(35);axis();fit(x,y+10,t.label+' / devam',9,w,t.color,true);y+=12}
